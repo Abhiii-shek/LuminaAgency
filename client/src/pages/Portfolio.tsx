@@ -1,78 +1,147 @@
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
-import { useState } from "react";
+import { ImageModal } from "@/components/ImageModal";
+import { useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Import actual portfolio images
-import mockup1 from "@assets/Mockup 1.jpg";
-import mockup2 from "@assets/Mockup 2.jpg";
-import mockup3 from "@assets/Mockup 3.jpg";
+// Import all available images
+import mockup1 from "@assets/Mockup_1.jpg";
+import mockup2 from "@assets/Mockup_2.jpg";
+import mockup3 from "@assets/Mockup_3.jpg";
+import mockupAshis1 from "@assets/ashis_arzoo_mockup_2.jpg";
+import mockupAshis2 from "@assets/ashis_arzoo_mockup_.png";
+import post from "@assets/post.jpg";
+import thumbnailIG from "@assets/Wedosrize_Thumbnail_Instagram_.jpg";
+import wedsorize123 from "@assets/Wedsorize_123.jpg";
+import wedsorizeBeach from "@assets/Wedsorize_beach_pockup.jpg";
 
-import saveDate1 from "@assets/1 days to Go Shresth & Anjali.jpg";
-import saveDate2 from "@assets/3days to Go Shresth & Anjali.jpg";
-import saveDate3 from "@assets/Countdown wedding.jpg";
+import saveDate1 from "@assets/1_days_to_Go_Shresth_&_Anjali.jpg";
+import saveDate2 from "@assets/2_days_to_Go_Shresth_&_Anjali.jpg";
+import saveDate3 from "@assets/3_days_to_go_A_&_A_2.jpg";
+import saveDate4 from "@assets/3days_to_Go_Shresth_&_Anjali_2.jpg";
+import saveDate5 from "@assets/3days_to_Go_Shresth_&_Anjali_3.jpg";
+import saveDate6 from "@assets/3days_to_Go_Shresth_&_Anjali.jpg";
+import saveDate7 from "@assets/3_day_to_go.jpg";
+import saveDate8 from "@assets/8_days_to_go.jpg";
+import saveDate9 from "@assets/Countdown_wedding_1_day_.jpg";
+import saveDate10 from "@assets/Countdown_wedding_2.jpg";
+import saveDate11 from "@assets/Countdown_wedding_3_days_1.jpg";
+import saveDate12 from "@assets/Countdown_wedding_3_days_.jpg";
+import saveDate13 from "@assets/Countdown_wedding.jpg";
+import saveDate14 from "@assets/Rajat_deva_5_days_to_go_2.jpg";
+import saveDate15 from "@assets/shresth_&_Anjali_1_day_to_go.jpg";
+import saveDate16 from "@assets/shresth_&_Anjali_2_day_to_go.jpg";
+import saveDate17 from "@assets/shresth_&_Anjali_3_days_to_go.jpg";
+import saveDate18 from "@assets/Wedding_countdown_.jpg";
+import saveDate19 from "@assets/WhatsApp_Image_2023-12-15_at_10.57.30_AM_(1).jpg";
+import saveDate20 from "@assets/Yash_and_Sanjana_1_day_to_go.jpg";
 
-import post1 from "@assets/Wedosrize Thumbnail Instagram .jpg";
-import post2 from "@assets/Wedsorize 123.jpg";
-import post3 from "@assets/Wedsorize beach pockup.jpg";
+const allMockups = [
+  { title: "Mockup 1", image: mockup1 },
+  { title: "Mockup 2", image: mockup2 },
+  { title: "Mockup 3", image: mockup3 },
+  { title: "Ashis Arzoo Mockup 2", image: mockupAshis1 },
+  { title: "Ashis Arzoo Mockup", image: mockupAshis2 },
+  { title: "Instagram Post", image: post },
+];
 
-// Placeholder images for video sections (since those zips were empty)
-const placeholderVideo = "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop";
+const allSaveTheDate = [
+  { title: "1 Day to Go - Shresth & Anjali", image: saveDate1 },
+  { title: "2 Days to Go - Shresth & Anjali", image: saveDate2 },
+  { title: "3 Days to Go - A & A", image: saveDate3 },
+  { title: "3 Days to Go - Shresth & Anjali 2", image: saveDate4 },
+  { title: "3 Days to Go - Shresth & Anjali 3", image: saveDate5 },
+  { title: "3 Days to Go - Shresth & Anjali", image: saveDate6 },
+  { title: "3 Day to Go", image: saveDate7 },
+  { title: "8 Days to Go", image: saveDate8 },
+  { title: "Countdown Wedding - 1 Day", image: saveDate9 },
+  { title: "Countdown Wedding 2", image: saveDate10 },
+  { title: "Countdown Wedding - 3 Days", image: saveDate11 },
+  { title: "Countdown Wedding - 3 Days", image: saveDate12 },
+  { title: "Countdown Wedding", image: saveDate13 },
+  { title: "Rajat Deva - 5 Days to Go", image: saveDate14 },
+  { title: "Shresth & Anjali - 1 Day", image: saveDate15 },
+  { title: "Shresth & Anjali - 2 Days", image: saveDate16 },
+  { title: "Shresth & Anjali - 3 Days", image: saveDate17 },
+  { title: "Wedding Countdown", image: saveDate18 },
+  { title: "Wedding Countdown 2", image: saveDate19 },
+  { title: "Yash and Sanjana - 1 Day", image: saveDate20 },
+];
+
+const allPosts = [
+  { title: "Instagram Thumbnail", image: thumbnailIG },
+  { title: "Wedsorize 123", image: wedsorize123 },
+  { title: "Beach Campaign", image: wedsorizeBeach },
+];
+
+// Utility to get random items
+function getRandomItems<T>(arr: T[], count: number): T[] {
+  const shuffled = [...arr].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, Math.min(count, arr.length));
+}
 
 export default function Portfolio() {
   const [graphicTab, setGraphicTab] = useState("mockups");
   const [videoTab, setVideoTab] = useState("logo-reveal");
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedTitle, setSelectedTitle] = useState<string>("");
 
-  // Graphic Design portfolio items
-  const mockups = [
-    { id: 1, title: "Mockup 1", image: mockup1 },
-    { id: 2, title: "Mockup 2", image: mockup2 },
-    { id: 3, title: "Mockup 3", image: mockup3 },
-  ];
+  // Get random images on mount (memoized to keep same selection on rerender)
+  const randomMockups = useMemo(() => getRandomItems(allMockups, 4), []);
+  const randomSaveTheDate = useMemo(() => getRandomItems(allSaveTheDate, 4), []);
+  const randomPosts = useMemo(() => getRandomItems(allPosts, 3), []);
 
-  const saveTheDate = [
-    { id: 1, title: "1 Day to Go", image: saveDate1 },
-    { id: 2, title: "3 Days to Go", image: saveDate2 },
-    { id: 3, title: "Countdown Wedding", image: saveDate3 },
-  ];
-
-  const graphicPosts = [
-    { id: 1, title: "Instagram Thumbnail", image: post1 },
-    { id: 2, title: "Social Media Post", image: post2 },
-    { id: 3, title: "Beach Campaign", image: post3 },
-  ];
-
-  // Video Editing portfolio items - using placeholders for now
-  const logoReveals = [
-    { id: 1, title: "Logo Reveal 1", image: placeholderVideo },
-    { id: 2, title: "Logo Reveal 2", image: placeholderVideo },
-    { id: 3, title: "Brand Animation", image: placeholderVideo },
+  const videoPlaceholders = [
+    { title: "Logo Reveal Animation 1", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=1000&auto=format&fit=crop" },
+    { title: "Logo Reveal Animation 2", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop" },
+    { title: "Brand Animation", image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=1000&auto=format&fit=crop" },
   ];
 
   const videoPosts = [
-    { id: 1, title: "Instagram Reel", image: placeholderVideo },
-    { id: 2, title: "TikTok Content", image: placeholderVideo },
-    { id: 3, title: "Viral Video", image: placeholderVideo },
+    { title: "Instagram Reel", image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=1000&auto=format&fit=crop" },
+    { title: "TikTok Content", image: "https://images.unsplash.com/photo-1611339555312-e607c90352fd?q=80&w=1000&auto=format&fit=crop" },
+    { title: "Viral Video", image: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?q=80&w=1000&auto=format&fit=crop" },
   ];
 
-  const PortfolioGrid = ({ items }: { items: Array<{ id: number; title: string; image: string }> }) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {items.map((item) => (
+  const PortfolioGrid = ({ items }: { items: Array<{ title: string; image: string }> }) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {items.map((item, idx) => (
         <motion.div
-          key={item.id}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-          className="group relative rounded-2xl overflow-hidden h-64 bg-muted"
+          key={idx}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: idx * 0.1, duration: 0.4 }}
+          onClick={() => {
+            setSelectedImage(item.image);
+            setSelectedTitle(item.title);
+          }}
+          className="group relative rounded-3xl overflow-hidden h-72 bg-secondary/30 cursor-pointer transform"
         >
+          {/* Image */}
           <img 
             src={item.image} 
             alt={item.title} 
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
-            <h3 className="text-white font-serif text-xl font-medium">{item.title}</h3>
-          </div>
+          
+          {/* Overlay */}
+          <motion.div 
+            initial={{ opacity: 0 }}
+            whileHover={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-6"
+          >
+            <h3 className="text-white font-serif text-lg font-medium line-clamp-2">{item.title}</h3>
+            <p className="text-primary/80 text-sm mt-2">Click to preview</p>
+          </motion.div>
+
+          {/* Shine effect on hover */}
+          <motion.div
+            initial={{ opacity: 0, x: "-100%" }}
+            whileHover={{ opacity: 1, x: "100%" }}
+            transition={{ duration: 0.6 }}
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+          />
         </motion.div>
       ))}
     </div>
@@ -80,77 +149,104 @@ export default function Portfolio() {
 
   return (
     <Layout>
-      <div className="bg-secondary/30 py-20">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-br from-secondary/40 to-primary/10 py-24 border-b border-secondary/30">
         <div className="container px-4 md:px-6 text-center">
-          <h1 className="font-serif text-5xl font-medium mb-4">Our Portfolio</h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Explore our latest graphic design and video editing work.
-          </p>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <h1 className="font-serif text-6xl font-medium mb-4 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text">
+              Our Portfolio
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Explore our latest graphic design and video editing work. Click any image to view in full detail.
+            </p>
+          </motion.div>
         </div>
       </div>
 
-      <div className="container px-4 md:px-6 py-20">
+      {/* Content Section */}
+      <div className="container px-4 md:px-6 py-24">
         {/* Graphic Design Section */}
-        <div className="mb-20">
-          <h2 className="font-serif text-4xl font-medium mb-8">Graphic Design</h2>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2, duration: 0.6 }}
+          className="mb-32"
+        >
+          <div className="mb-12">
+            <h2 className="font-serif text-5xl font-medium mb-2">Graphic Design</h2>
+            <div className="w-20 h-1 bg-gradient-to-r from-primary to-primary/40 rounded-full" />
+          </div>
           
           <Tabs value={graphicTab} onValueChange={setGraphicTab} className="w-full">
-            <TabsList className="grid w-full md:w-1/3 grid-cols-3 mb-12 bg-secondary/20">
-              <TabsTrigger value="mockups" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg">
+            <TabsList className="grid w-full md:w-fit grid-cols-3 mb-12 bg-secondary/20 p-1 rounded-2xl">
+              <TabsTrigger value="mockups" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
                 Mockups
               </TabsTrigger>
-              <TabsTrigger value="save-the-date" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg">
-                Save the Date
+              <TabsTrigger value="save-the-date" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                Wedding
               </TabsTrigger>
-              <TabsTrigger value="posts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg">
-                Posts
+              <TabsTrigger value="posts" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                Social Media
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="mockups" className="mt-0">
-              <PortfolioGrid items={mockups} />
+              <PortfolioGrid items={randomMockups} />
             </TabsContent>
 
             <TabsContent value="save-the-date" className="mt-0">
-              <PortfolioGrid items={saveTheDate} />
+              <PortfolioGrid items={randomSaveTheDate} />
             </TabsContent>
 
             <TabsContent value="posts" className="mt-0">
-              <PortfolioGrid items={graphicPosts} />
+              <PortfolioGrid items={randomPosts} />
             </TabsContent>
           </Tabs>
-        </div>
+        </motion.div>
 
         {/* Video Editing Section */}
-        <div>
-          <h2 className="font-serif text-4xl font-medium mb-8">Video Editing</h2>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3, duration: 0.6 }}
+        >
+          <div className="mb-12">
+            <h2 className="font-serif text-5xl font-medium mb-2">Video Editing</h2>
+            <div className="w-20 h-1 bg-gradient-to-r from-primary to-primary/40 rounded-full" />
+          </div>
           
           <Tabs value={videoTab} onValueChange={setVideoTab} className="w-full">
-            <TabsList className="grid w-full md:w-1/3 grid-cols-2 mb-12 bg-secondary/20">
-              <TabsTrigger value="logo-reveal" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg">
+            <TabsList className="grid w-full md:w-fit grid-cols-2 mb-12 bg-secondary/20 p-1 rounded-2xl">
+              <TabsTrigger value="logo-reveal" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
                 Logo Reveal
               </TabsTrigger>
-              <TabsTrigger value="reels" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg">
-                Reels
+              <TabsTrigger value="reels" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+                Reels & Posts
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="logo-reveal" className="mt-0">
-              <PortfolioGrid items={logoReveals} />
-              <div className="text-center text-muted-foreground mt-6 text-sm">
-                <p>Upload your Logo Reveal video files to update this section</p>
-              </div>
+              <PortfolioGrid items={videoPlaceholders} />
             </TabsContent>
 
             <TabsContent value="reels" className="mt-0">
               <PortfolioGrid items={videoPosts} />
-              <div className="text-center text-muted-foreground mt-6 text-sm">
-                <p>Upload your Reels/Post videos to update this section</p>
-              </div>
             </TabsContent>
           </Tabs>
-        </div>
+        </motion.div>
       </div>
+
+      {/* Image Preview Modal */}
+      <ImageModal
+        isOpen={selectedImage !== null}
+        image={selectedImage || ""}
+        title={selectedTitle}
+        onClose={() => setSelectedImage(null)}
+      />
     </Layout>
   );
 }
