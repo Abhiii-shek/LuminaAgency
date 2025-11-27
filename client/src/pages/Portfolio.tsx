@@ -3,40 +3,56 @@ import { Layout } from "@/components/layout/Layout";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+// Import actual portfolio images
+import mockup1 from "@assets/Mockup 1.jpg";
+import mockup2 from "@assets/Mockup 2.jpg";
+import mockup3 from "@assets/Mockup 3.jpg";
+
+import saveDate1 from "@assets/1 days to Go Shresth & Anjali.jpg";
+import saveDate2 from "@assets/3days to Go Shresth & Anjali.jpg";
+import saveDate3 from "@assets/Countdown wedding.jpg";
+
+import post1 from "@assets/Wedosrize Thumbnail Instagram .jpg";
+import post2 from "@assets/Wedsorize 123.jpg";
+import post3 from "@assets/Wedsorize beach pockup.jpg";
+
+// Placeholder images for video sections (since those zips were empty)
+const placeholderVideo = "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop";
+
 export default function Portfolio() {
   const [graphicTab, setGraphicTab] = useState("mockups");
   const [videoTab, setVideoTab] = useState("logo-reveal");
 
   // Graphic Design portfolio items
   const mockups = [
-    { id: 1, title: "Mobile App Mockup", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1000&auto=format&fit=crop" },
-    { id: 2, title: "Website Wireframe", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1000&auto=format&fit=crop" },
-    { id: 3, title: "Product Design", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1000&auto=format&fit=crop" },
+    { id: 1, title: "Mockup 1", image: mockup1 },
+    { id: 2, title: "Mockup 2", image: mockup2 },
+    { id: 3, title: "Mockup 3", image: mockup3 },
   ];
 
   const saveTheDate = [
-    { id: 1, title: "Wedding Save the Date", image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=1000&auto=format&fit=crop" },
-    { id: 2, title: "Event Announcement", image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=1000&auto=format&fit=crop" },
-    { id: 3, title: "Launch Announcement", image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=1000&auto=format&fit=crop" },
+    { id: 1, title: "1 Day to Go", image: saveDate1 },
+    { id: 2, title: "3 Days to Go", image: saveDate2 },
+    { id: 3, title: "Countdown Wedding", image: saveDate3 },
   ];
 
   const graphicPosts = [
-    { id: 1, title: "Instagram Post Design", image: "https://images.unsplash.com/photo-1559697835-cd4628902d4a?q=80&w=1000&auto=format&fit=crop" },
-    { id: 2, title: "Social Media Graphics", image: "https://images.unsplash.com/photo-1559697835-cd4628902d4a?q=80&w=1000&auto=format&fit=crop" },
-    { id: 3, title: "Digital Campaign", image: "https://images.unsplash.com/photo-1559697835-cd4628902d4a?q=80&w=1000&auto=format&fit=crop" },
+    { id: 1, title: "Instagram Thumbnail", image: post1 },
+    { id: 2, title: "Social Media Post", image: post2 },
+    { id: 3, title: "Beach Campaign", image: post3 },
   ];
 
-  // Video Editing portfolio items
+  // Video Editing portfolio items - using placeholders for now
   const logoReveals = [
-    { id: 1, title: "Brand Logo Reveal", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop" },
-    { id: 2, title: "Studio Logo Animation", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop" },
-    { id: 3, title: "Corporate Intro", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop" },
+    { id: 1, title: "Logo Reveal 1", image: placeholderVideo },
+    { id: 2, title: "Logo Reveal 2", image: placeholderVideo },
+    { id: 3, title: "Brand Animation", image: placeholderVideo },
   ];
 
   const videoPosts = [
-    { id: 1, title: "Instagram Reel 1", image: "https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?q=80&w=1000&auto=format&fit=crop" },
-    { id: 2, title: "TikTok Content", image: "https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?q=80&w=1000&auto=format&fit=crop" },
-    { id: 3, title: "Viral Video", image: "https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?q=80&w=1000&auto=format&fit=crop" },
+    { id: 1, title: "Instagram Reel", image: placeholderVideo },
+    { id: 2, title: "TikTok Content", image: placeholderVideo },
+    { id: 3, title: "Viral Video", image: placeholderVideo },
   ];
 
   const PortfolioGrid = ({ items }: { items: Array<{ id: number; title: string; image: string }> }) => (
@@ -121,10 +137,16 @@ export default function Portfolio() {
 
             <TabsContent value="logo-reveal" className="mt-0">
               <PortfolioGrid items={logoReveals} />
+              <div className="text-center text-muted-foreground mt-6 text-sm">
+                <p>Upload your Logo Reveal video files to update this section</p>
+              </div>
             </TabsContent>
 
             <TabsContent value="reels" className="mt-0">
               <PortfolioGrid items={videoPosts} />
+              <div className="text-center text-muted-foreground mt-6 text-sm">
+                <p>Upload your Reels/Post videos to update this section</p>
+              </div>
             </TabsContent>
           </Tabs>
         </div>
