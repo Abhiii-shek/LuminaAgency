@@ -30,11 +30,11 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
           >
-            <div className="relative max-w-4xl w-full h-auto pointer-events-auto">
+            <div className="relative max-w-5xl w-full h-auto pointer-events-auto flex items-center justify-center">
               <img
                 src={image}
                 alt={title}
-                className="w-full h-auto rounded-3xl shadow-2xl object-cover max-h-[80vh]"
+                className="w-full h-auto rounded-3xl shadow-2xl object-contain max-h-[85vh]"
               />
               
               {/* Close Button */}
