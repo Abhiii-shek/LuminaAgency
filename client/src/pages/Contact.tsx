@@ -30,6 +30,16 @@ export default function Contact() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     console.log(values);
+    
+    // Save to localStorage for Admin Panel Demo
+    const existingMessages = JSON.parse(localStorage.getItem("lumina_messages") || "[]");
+    const newMessage = {
+      id: Date.now(),
+      ...values,
+      date: new Date().toISOString()
+    };
+    localStorage.setItem("lumina_messages", JSON.stringify([newMessage, ...existingMessages]));
+
     toast({
       title: "Message Sent",
       description: "We've received your message and will get back to you soon.",
