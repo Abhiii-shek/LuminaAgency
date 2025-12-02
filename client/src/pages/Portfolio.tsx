@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ImageModal } from "@/components/ImageModal";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -83,6 +84,7 @@ function getRandomItems<T>(arr: T[], count: number): T[] {
 export default function Portfolio() {
   const [graphicTab, setGraphicTab] = useState("mockups");
   const [videoTab, setVideoTab] = useState("logo-reveal");
+  const [serviceFilter, setServiceFilter] = useState("all");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedTitle, setSelectedTitle] = useState<string>("");
 
@@ -90,6 +92,11 @@ export default function Portfolio() {
   const randomMockups = useMemo(() => getRandomItems(allMockups, 4), []);
   const randomSaveTheDate = useMemo(() => getRandomItems(allSaveTheDate, 4), []);
   const randomPosts = useMemo(() => getRandomItems(allPosts, 3), []);
+
+  // Filter function
+  const shouldShowService = (service: string) => {
+    return serviceFilter === "all" || serviceFilter === service;
+  };
 
   const videoPlaceholders = [
     { title: "Logo Reveal Animation 1", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=1000&auto=format&fit=crop" },
@@ -152,24 +159,48 @@ export default function Portfolio() {
       {/* Hero Section */}
       <div className="bg-gradient-to-br from-secondary/40 to-primary/10 py-24 border-b border-secondary/30">
         <div className="container px-4 md:px-6 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
+          <ScrollReveal variant="fadeUp">
             <h1 className="font-serif text-6xl font-medium mb-4 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text">
               Our Portfolio
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               Explore our latest graphic design and video editing work. Click any image to view in full detail.
             </p>
-          </motion.div>
+          </ScrollReveal>
         </div>
+      </div>
+
+      {/* Service Filter */}
+      <div className="container px-4 md:px-6 py-12">
+        <ScrollReveal variant="fadeIn">
+          <div className="flex flex-wrap justify-center gap-3">
+            {[
+              { value: "all", label: "All Services" },
+              { value: "graphic", label: "Graphic Design" },
+              { value: "video", label: "Video Editing" }
+            ].map((filter) => (
+              <motion.button
+                key={filter.value}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setServiceFilter(filter.value)}
+                className={`px-6 py-2.5 rounded-full font-medium transition-all ${
+                  serviceFilter === filter.value
+                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
+                    : "bg-secondary/30 text-foreground hover:bg-secondary/50"
+                }`}
+              >
+                {filter.label}
+              </motion.button>
+            ))}
+          </div>
+        </ScrollReveal>
       </div>
 
       {/* Content Section */}
       <div className="container px-4 md:px-6 py-24">
         {/* Graphic Design Section */}
+        {shouldShowService("graphic") && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -207,8 +238,10 @@ export default function Portfolio() {
             </TabsContent>
           </Tabs>
         </motion.div>
+        )}
 
         {/* Video Editing Section */}
+        {shouldShowService("video") && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -238,6 +271,7 @@ export default function Portfolio() {
             </TabsContent>
           </Tabs>
         </motion.div>
+        )}
       </div>
 
       {/* Image Preview Modal */}

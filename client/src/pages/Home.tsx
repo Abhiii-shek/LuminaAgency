@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { Link } from "wouter";
 import heroBg from "@assets/generated_images/hero_background_with_smooth_flowing_silk_shapes_in_pastel_beige_and_sage.png";
 import webDevImg from "@assets/generated_images/abstract_3d_glass_spheres_representing_web_development.png";
@@ -79,12 +80,12 @@ export default function Home() {
       {/* Services Section */}
       <section className="py-24 bg-secondary/30">
         <div className="container px-4 md:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16">
+          <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="font-serif text-4xl font-medium mb-4">Our Expertise</h2>
             <p className="text-muted-foreground">
               We offer a comprehensive suite of creative services designed to help your business thrive in the digital landscape.
             </p>
-          </div>
+          </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
@@ -107,34 +108,29 @@ export default function Home() {
                 link: "/services"
               }
             ].map((service, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="group"
-              >
-                <Card className="overflow-hidden border-none shadow-lg shadow-black/5 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white h-full">
+              <ScrollReveal key={i} variant="fadeUp" delay={i * 0.15}>
+                <Card className="overflow-hidden border-none shadow-lg shadow-black/5 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 bg-white h-full group">
                   <div className="h-48 overflow-hidden relative">
                     <img 
                       src={service.img} 
                       alt={service.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                     <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   </div>
                   <CardContent className="p-8">
-                    <h3 className="font-serif text-2xl font-medium mb-3">{service.title}</h3>
+                    <h3 className="font-serif text-2xl font-medium mb-3 group-hover:text-primary transition-colors">{service.title}</h3>
                     <p className="text-muted-foreground mb-6 leading-relaxed">
                       {service.desc}
                     </p>
-                    <Link href={service.link} className="inline-flex items-center text-primary font-medium hover:underline underline-offset-4">
-                      Learn More <ArrowRight className="ml-2 h-4 w-4" />
+                    <Link href={service.link}>
+                      <motion.div whileHover={{ x: 5 }} className="inline-flex items-center text-primary font-medium hover:underline underline-offset-4 cursor-pointer">
+                        Learn More <ArrowRight className="ml-2 h-4 w-4" />
+                      </motion.div>
                     </Link>
                   </CardContent>
                 </Card>
-              </motion.div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -143,12 +139,12 @@ export default function Home() {
       {/* Testimonials */}
       <section className="py-24">
         <div className="container px-4 md:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16">
+          <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="font-serif text-4xl font-medium mb-4">Client Stories</h2>
             <p className="text-muted-foreground">
               Don't just take our word for it. Here's what our partners have to say about working with Lumina.
             </p>
-          </div>
+          </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
@@ -168,46 +164,60 @@ export default function Home() {
                 role: "Marketing Lead, Aura"
               }
             ].map((testimonial, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="bg-secondary/20 p-8 rounded-2xl border border-border/50"
-              >
-                <div className="flex gap-1 text-primary mb-4">
-                  {[...Array(5)].map((_, j) => (
-                    <Star key={j} className="h-4 w-4 fill-current" />
-                  ))}
+              <ScrollReveal key={i} variant="scale" delay={i * 0.15}>
+                <div className="bg-gradient-to-br from-secondary/30 to-secondary/10 p-8 rounded-3xl border border-border/50 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 h-full">
+                  <div className="flex gap-1 text-primary mb-4">
+                    {[...Array(5)].map((_, j) => (
+                      <Star key={j} className="h-4 w-4 fill-current" />
+                    ))}
+                  </div>
+                  <p className="text-lg font-serif italic mb-6 text-foreground/80">"{testimonial.quote}"</p>
+                  <div>
+                    <div className="font-bold text-foreground">{testimonial.author}</div>
+                    <div className="text-sm text-muted-foreground">{testimonial.role}</div>
+                  </div>
                 </div>
-                <p className="text-lg font-serif italic mb-6 text-foreground/80">"{testimonial.quote}"</p>
-                <div>
-                  <div className="font-bold">{testimonial.author}</div>
-                  <div className="text-sm text-muted-foreground">{testimonial.role}</div>
-                </div>
-              </motion.div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-primary/5 relative overflow-hidden">
+      <section className="py-24 bg-gradient-to-r from-primary/10 via-secondary/30 to-primary/10 relative overflow-hidden border-t border-secondary/30">
         <div className="container px-4 md:px-6 text-center relative z-10">
-          <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6">Ready to Elevate Your Brand?</h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
-            Let's create something extraordinary together. Contact us today for a free consultation.
-          </p>
-          <Link href="/contact">
-            <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-xl shadow-primary/20">
-              Get a Quote
-            </Button>
-          </Link>
+          <ScrollReveal variant="scale">
+            <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6">Ready to Elevate Your Brand?</h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
+              Let's create something extraordinary together. Contact us today for a free consultation.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <Link href="/contact">
+                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                  <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-xl shadow-primary/20 hover:shadow-primary/30">
+                    Get a Quote <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
+                </motion.div>
+              </Link>
+              <Link href="/portfolio">
+                <Button variant="outline" size="lg" className="rounded-full px-10 h-14 text-lg">
+                  View Our Work
+                </Button>
+              </Link>
+            </div>
+          </ScrollReveal>
         </div>
         {/* Decorative elements */}
-        <div className="absolute top-0 left-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent/40 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
+        <motion.div 
+          animate={{ y: [0, 20, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-0 left-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" 
+        />
+        <motion.div 
+          animate={{ y: [0, -20, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-0 right-0 w-96 h-96 bg-accent/40 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" 
+        />
       </section>
     </Layout>
   );
