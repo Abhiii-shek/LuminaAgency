@@ -81,6 +81,11 @@ export default function Admin() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [useFileUpload, setUseFileUpload] = useState(true);
+  
+  // Website image file upload state
+  const [websiteImageFile, setWebsiteImageFile] = useState<File | null>(null);
+  const [websiteImagePreview, setWebsiteImagePreview] = useState<string | null>(null);
+  const [useWebsiteFileUpload, setUseWebsiteFileUpload] = useState(true);
 
   useEffect(() => {
     const auth = sessionStorage.getItem("lumina_admin_auth");
@@ -298,6 +303,24 @@ export default function Admin() {
     }
   };
 
+  // Website image file handlers
+  const handleWebsiteImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setWebsiteImageFile(file);
+      const preview = URL.createObjectURL(file);
+      setWebsiteImagePreview(preview);
+    }
+  };
+
+  const clearWebsiteImageFile = () => {
+    setWebsiteImageFile(null);
+    if (websiteImagePreview) {
+      URL.revokeObjectURL(websiteImagePreview);
+      setWebsiteImagePreview(null);
+    }
+  };
+
   const handleAddAsset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assetForm.name || !assetForm.url) {
@@ -334,20 +357,38 @@ export default function Admin() {
   };
 
   const handleUpdateWebsiteImage = async (id: string) => {
-    if (!newImageUrl.trim()) {
+    // Check if we have either a file or a URL
+    if (useWebsiteFileUpload && !websiteImageFile) {
+      toast({ title: "Error", description: "Please select a file to upload", variant: "destructive" });
+      return;
+    }
+    if (!useWebsiteFileUpload && !newImageUrl.trim()) {
       toast({ title: "Error", description: "Please enter an image URL", variant: "destructive" });
       return;
     }
+    
     try {
+      let imageUrl = newImageUrl;
+      
+      // If using file upload, upload the file first
+      if (useWebsiteFileUpload && websiteImageFile) {
+        const uploadedUrl = await uploadFile(websiteImageFile);
+        if (!uploadedUrl) {
+          return; // Upload failed, error toast already shown
+        }
+        imageUrl = uploadedUrl;
+      }
+      
       const response = await fetch(`/api/website-images/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: newImageUrl })
+        body: JSON.stringify({ url: imageUrl })
       });
       if (response.ok) {
         await loadWebsiteImages();
         setEditingWebsiteImage(null);
         setNewImageUrl("");
+        clearWebsiteImageFile();
         toast({ title: "Success!", description: "Image replaced successfully" });
       }
     } catch (error) {
@@ -475,26 +516,85 @@ export default function Admin() {
                             
                             {editingWebsiteImage === img.id ? (
                               <div className="space-y-3">
-                                <Input
-                                  type="url"
-                                  placeholder="Enter new image URL..."
-                                  value={newImageUrl}
-                                  onChange={(e) => setNewImageUrl(e.target.value)}
-                                  className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                                />
-                                <div className="flex gap-2">
-                                  <Button size="sm" onClick={() => handleUpdateWebsiteImage(img.id)} className="gap-1 bg-green-600 hover:bg-green-700">
-                                    <Check className="h-4 w-4" /> Save
+                                {/* Toggle between file upload and URL */}
+                                <div className="flex gap-2 mb-2">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={useWebsiteFileUpload ? "default" : "outline"}
+                                    onClick={() => { setUseWebsiteFileUpload(true); setNewImageUrl(""); }}
+                                    className={useWebsiteFileUpload ? "bg-cyan-600 hover:bg-cyan-700" : ""}
+                                  >
+                                    <Upload className="h-3 w-3 mr-1" /> Upload
                                   </Button>
-                                  <Button size="sm" variant="outline" onClick={() => { setEditingWebsiteImage(null); setNewImageUrl(""); }}>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={!useWebsiteFileUpload ? "default" : "outline"}
+                                    onClick={() => { setUseWebsiteFileUpload(false); clearWebsiteImageFile(); }}
+                                    className={!useWebsiteFileUpload ? "bg-cyan-600 hover:bg-cyan-700" : ""}
+                                  >
+                                    <Globe className="h-3 w-3 mr-1" /> URL
+                                  </Button>
+                                </div>
+                                
+                                {useWebsiteFileUpload ? (
+                                  <div className="space-y-2">
+                                    {!websiteImageFile ? (
+                                      <label className="flex flex-col items-center justify-center h-20 border-2 border-cyan-200 border-dashed rounded-lg cursor-pointer hover:bg-cyan-50 transition-colors">
+                                        <Upload className="h-6 w-6 text-cyan-400 mb-1" />
+                                        <span className="text-xs text-slate-600">Click to select image</span>
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          onChange={handleWebsiteImageFileSelect}
+                                          className="hidden"
+                                        />
+                                      </label>
+                                    ) : (
+                                      <div className="flex items-center gap-2 p-2 bg-white rounded-lg border-2 border-cyan-200">
+                                        {websiteImagePreview && (
+                                          <img src={websiteImagePreview} alt="Preview" className="w-12 h-12 rounded object-cover" />
+                                        )}
+                                        <div className="flex-1 min-w-0">
+                                          <p className="text-xs font-semibold text-slate-900 truncate">{websiteImageFile.name}</p>
+                                          <p className="text-xs text-slate-500">{(websiteImageFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                                        </div>
+                                        <Button type="button" size="sm" variant="ghost" onClick={clearWebsiteImageFile}>
+                                          <X className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    )}
+                                    {uploading && (
+                                      <div className="h-1.5 bg-cyan-100 rounded-full overflow-hidden">
+                                        <div className="h-full bg-cyan-600 transition-all" style={{ width: `${uploadProgress}%` }} />
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <Input
+                                    type="url"
+                                    placeholder="Enter new image URL..."
+                                    value={newImageUrl}
+                                    onChange={(e) => setNewImageUrl(e.target.value)}
+                                    className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                                  />
+                                )}
+                                
+                                <div className="flex gap-2">
+                                  <Button size="sm" onClick={() => handleUpdateWebsiteImage(img.id)} disabled={uploading} className="gap-1 bg-green-600 hover:bg-green-700">
+                                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                                    {uploading ? "Uploading..." : "Save"}
+                                  </Button>
+                                  <Button size="sm" variant="outline" onClick={() => { setEditingWebsiteImage(null); setNewImageUrl(""); clearWebsiteImageFile(); }}>
                                     <X className="h-4 w-4" /> Cancel
                                   </Button>
                                 </div>
                               </div>
                             ) : (
                               <div className="flex gap-2">
-                                <Button size="sm" onClick={() => { setEditingWebsiteImage(img.id); setNewImageUrl(img.currentUrl); }} className="gap-1 bg-cyan-600 hover:bg-cyan-700">
-                                  <Pencil className="h-4 w-4" /> Replace
+                                <Button size="sm" onClick={() => { setEditingWebsiteImage(img.id); setNewImageUrl(img.currentUrl); setUseWebsiteFileUpload(true); }} className="gap-1 bg-cyan-600 hover:bg-cyan-700">
+                                  <Upload className="h-4 w-4" /> Replace
                                 </Button>
                                 {img.currentUrl !== img.defaultUrl && (
                                   <Button size="sm" variant="outline" onClick={() => handleResetWebsiteImage(img.id)} className="gap-1 text-amber-600 border-amber-300 hover:bg-amber-50">
