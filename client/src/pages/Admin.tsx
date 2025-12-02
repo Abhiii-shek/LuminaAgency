@@ -465,7 +465,7 @@ export default function Admin() {
                         placeholder="e.g., E-Commerce Platform"
                         value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="border-2 border-border placeholder:text-slate-400"
+                        className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
                         data-testid="input-title"
                       />
                     </div>
@@ -523,7 +523,7 @@ export default function Admin() {
                           placeholder="https://example.com/image.jpg"
                           value={formData.image}
                           onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                          className="border-2 border-border placeholder:text-slate-400"
+                          className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
                           data-testid="input-image"
                         />
                       </div>
@@ -533,7 +533,7 @@ export default function Admin() {
                           placeholder="e.g., Acme Corp"
                           value={formData.client}
                           onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="border-2 border-border placeholder:text-slate-400"
+                          className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
                           data-testid="input-client"
                         />
                       </div>
@@ -573,7 +573,7 @@ export default function Admin() {
                           placeholder="e.g., Acme Corp"
                           value={formData.client}
                           onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="border-2 border-border placeholder:text-slate-400"
+                          className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
                           data-testid="input-client"
                         />
                       </div>
@@ -678,7 +678,7 @@ export default function Admin() {
                         placeholder="e.g., Hero Background"
                         value={assetForm.name}
                         onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
-                        className="border-2 border-border placeholder:text-slate-400"
+                        className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
                         data-testid="input-asset-name"
                       />
                     </div>
@@ -736,7 +736,7 @@ export default function Admin() {
                         placeholder="https://example.com/image.jpg"
                         value={assetForm.url}
                         onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
-                        className="border-2 border-border placeholder:text-slate-400"
+                        className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
                         data-testid="input-asset-url"
                       />
                       <p className="text-sm text-slate-700 font-semibold mt-3">Paste a direct link to an image or video file</p>
