@@ -74,6 +74,13 @@ export default function Admin() {
   const [editingPortfolio, setEditingPortfolio] = useState<string | null>(null);
   const [editingWebsiteImage, setEditingWebsiteImage] = useState<string | null>(null);
   const [newImageUrl, setNewImageUrl] = useState("");
+  
+  // File upload state
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [useFileUpload, setUseFileUpload] = useState(true);
 
   useEffect(() => {
     const auth = sessionStorage.getItem("lumina_admin_auth");
@@ -159,20 +166,46 @@ export default function Admin() {
 
   const handleAddPortfolio = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.image) {
-      toast({ title: "Error", description: "Title and image are required", variant: "destructive" });
+    
+    // Check if we have either a file or a URL
+    if (!formData.title) {
+      toast({ title: "Error", description: "Title is required", variant: "destructive" });
       return;
     }
+    
+    if (useFileUpload && !selectedFile) {
+      toast({ title: "Error", description: "Please select a file to upload", variant: "destructive" });
+      return;
+    }
+    
+    if (!useFileUpload && !formData.image) {
+      toast({ title: "Error", description: "Image URL is required", variant: "destructive" });
+      return;
+    }
+    
     try {
       setLoading(true);
+      
+      let imageUrl = formData.image;
+      
+      // If using file upload, upload the file first
+      if (useFileUpload && selectedFile) {
+        const uploadedUrl = await uploadFile(selectedFile);
+        if (!uploadedUrl) {
+          return; // Upload failed, error toast already shown
+        }
+        imageUrl = uploadedUrl;
+      }
+      
       const response = await fetch("/api/portfolio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({ ...formData, image: imageUrl })
       });
       if (response.ok) {
         await loadPortfolio();
         setFormData({ title: "", category: "web", image: "", client: "", isVideo: 0 });
+        clearFileSelection();
         toast({ title: "Success!", description: "Portfolio item added" });
       }
     } catch (error) {
@@ -206,6 +239,62 @@ export default function Admin() {
       toast({ title: "Deleted", description: "Portfolio item removed" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete item", variant: "destructive" });
+    }
+  };
+
+  // File upload handler
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      // Create preview URL
+      const preview = URL.createObjectURL(file);
+      setPreviewUrl(preview);
+    }
+  };
+
+  const uploadFile = async (file: File): Promise<string | null> => {
+    setUploading(true);
+    setUploadProgress(0);
+    
+    try {
+      const formDataFile = new FormData();
+      formDataFile.append("file", file);
+      
+      // Simulate progress (since fetch doesn't support progress natively)
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => Math.min(prev + 10, 90));
+      }, 100);
+      
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formDataFile
+      });
+      
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+      
+      if (response.ok) {
+        const data = await response.json();
+        return data.url;
+      } else {
+        const error = await response.json();
+        throw new Error(error.error || "Upload failed");
+      }
+    } catch (error: any) {
+      toast({ title: "Upload Error", description: error.message, variant: "destructive" });
+      return null;
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const clearFileSelection = () => {
+    setSelectedFile(null);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
     }
   };
 
@@ -434,49 +523,126 @@ export default function Admin() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
-                  <form onSubmit={handleAddPortfolio} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">📝 Title *</label>
-                      <Input
-                        placeholder="Project title..."
-                        value={formData.title}
-                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                      />
+                  <form onSubmit={handleAddPortfolio} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="text-sm font-bold text-slate-900 block mb-2">📝 Title *</label>
+                        <Input
+                          placeholder="Project title..."
+                          value={formData.title}
+                          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                          className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-bold text-slate-900 block mb-2">📂 Category *</label>
+                        <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
+                          <SelectTrigger className="border-2 text-slate-900">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="web">🌐 Web Development</SelectItem>
+                            <SelectItem value="graphic">🎨 Graphic Design</SelectItem>
+                            <SelectItem value="video">🎬 Video Editing</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <label className="text-sm font-bold text-slate-900 block mb-2">👤 Client</label>
+                        <Input
+                          placeholder="Client name..."
+                          value={formData.client}
+                          onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+                          className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">📂 Category *</label>
-                      <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
-                        <SelectTrigger className="border-2 text-slate-900">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="web">🌐 Web Development</SelectItem>
-                          <SelectItem value="graphic">🎨 Graphic Design</SelectItem>
-                          <SelectItem value="video">🎬 Video Editing</SelectItem>
-                        </SelectContent>
-                      </Select>
+                    
+                    {/* Image Upload Section */}
+                    <div className="border-2 border-dashed border-purple-300 rounded-xl p-4 bg-purple-50/50">
+                      <div className="flex items-center justify-between mb-4">
+                        <label className="text-sm font-bold text-slate-900">🖼️ Image/Video *</label>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={useFileUpload ? "default" : "outline"}
+                            onClick={() => { setUseFileUpload(true); setFormData({ ...formData, image: "" }); }}
+                            className={useFileUpload ? "bg-purple-600 hover:bg-purple-700" : ""}
+                          >
+                            <Upload className="h-4 w-4 mr-1" /> Upload File
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={!useFileUpload ? "default" : "outline"}
+                            onClick={() => { setUseFileUpload(false); clearFileSelection(); }}
+                            className={!useFileUpload ? "bg-purple-600 hover:bg-purple-700" : ""}
+                          >
+                            <Globe className="h-4 w-4 mr-1" /> Use URL
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      {useFileUpload ? (
+                        <div className="space-y-3">
+                          {!selectedFile ? (
+                            <label className="flex flex-col items-center justify-center h-32 border-2 border-purple-200 border-dashed rounded-lg cursor-pointer hover:bg-purple-100/50 transition-colors">
+                              <Upload className="h-8 w-8 text-purple-400 mb-2" />
+                              <span className="text-sm text-slate-600">Click to select file from device</span>
+                              <span className="text-xs text-slate-400 mt-1">Supports: JPEG, PNG, GIF, WebP, MP4, WebM (max 50MB)</span>
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                onChange={handleFileSelect}
+                                className="hidden"
+                              />
+                            </label>
+                          ) : (
+                            <div className="flex items-center gap-4 p-3 bg-white rounded-lg border-2 border-purple-200">
+                              {previewUrl && (
+                                <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-100 flex-shrink-0">
+                                  {selectedFile.type.startsWith("video/") ? (
+                                    <video src={previewUrl} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+                                  )}
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-slate-900 truncate">{selectedFile.name}</p>
+                                <p className="text-sm text-slate-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                              </div>
+                              <Button type="button" size="sm" variant="outline" onClick={clearFileSelection}>
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                          
+                          {uploading && (
+                            <div className="space-y-2">
+                              <div className="h-2 bg-purple-100 rounded-full overflow-hidden">
+                                <div 
+                                  className="h-full bg-purple-600 transition-all duration-300"
+                                  style={{ width: `${uploadProgress}%` }}
+                                />
+                              </div>
+                              <p className="text-sm text-purple-600 text-center">Uploading... {uploadProgress}%</p>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <Input
+                          type="url"
+                          placeholder="https://example.com/image.jpg"
+                          value={formData.image}
+                          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                          className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                        />
+                      )}
                     </div>
-                    <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">🖼️ Image URL *</label>
-                      <Input
-                        type="url"
-                        placeholder="https://..."
-                        value={formData.image}
-                        onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">👤 Client</label>
-                      <Input
-                        placeholder="Client name..."
-                        value={formData.client}
-                        onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                      />
-                    </div>
-                    <div className="md:col-span-2 lg:col-span-4 flex items-center gap-4">
+                    
+                    <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
                           type="checkbox"
@@ -486,9 +652,9 @@ export default function Admin() {
                         />
                         <span className="font-semibold text-slate-900">🎬 This is a video</span>
                       </label>
-                      <Button type="submit" disabled={loading} className="ml-auto gap-2 bg-purple-600 hover:bg-purple-700">
-                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                        Add Item
+                      <Button type="submit" disabled={loading || uploading} className="ml-auto gap-2 bg-purple-600 hover:bg-purple-700">
+                        {loading || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                        {uploading ? "Uploading..." : "Add Item"}
                       </Button>
                     </div>
                   </form>
