@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ImageModal } from "@/components/ImageModal";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { HeroGeometric } from "@/components/ui/shape-landing-hero";
 import { useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -157,20 +158,12 @@ export default function Portfolio() {
   return (
     <Layout>
       {/* Hero Section */}
-      <div className="relative py-24 border-b border-white/[0.08]">
-        <div className="absolute inset-0 bg-[#030303]" />
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
-        
-        <div className="container px-4 md:px-6 text-center relative z-10">
-          <ScrollReveal variant="fadeUp">
-            <h1 className="font-serif text-6xl font-medium mb-4 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
-              Our Portfolio
-            </h1>
-            <p className="text-lg text-white/60 max-w-2xl mx-auto">
-              Explore our latest graphic design and video editing work. Click any image to view in full detail.
-            </p>
-          </ScrollReveal>
-        </div>
+      <div className="relative -mx-4 md:-mx-6 mb-12">
+        <HeroGeometric
+          badge="Our Work"
+          title1="Creative"
+          title2="Portfolio"
+        />
       </div>
 
       {/* Service Filter */}
