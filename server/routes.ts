@@ -1,16 +1,76 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertPortfolioSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Portfolio API routes
+  
+  // Get all portfolio items
+  app.get("/api/portfolio", async (req, res) => {
+    try {
+      const items = await storage.getPortfolioItems();
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch portfolio items" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Get portfolio items by category
+  app.get("/api/portfolio/category/:category", async (req, res) => {
+    try {
+      const items = await storage.getPortfolioItemsByCategory(req.params.category);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch portfolio items" });
+    }
+  });
+
+  // Create portfolio item
+  app.post("/api/portfolio", async (req, res) => {
+    try {
+      const validation = insertPortfolioSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid portfolio item data" });
+      }
+
+      const item = await storage.createPortfolioItem(validation.data);
+      res.status(201).json(item);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create portfolio item" });
+    }
+  });
+
+  // Update portfolio item
+  app.patch("/api/portfolio/:id", async (req, res) => {
+    try {
+      const validation = insertPortfolioSchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid portfolio item data" });
+      }
+
+      const item = await storage.updatePortfolioItem(req.params.id, validation.data);
+      if (!item) {
+        return res.status(404).json({ error: "Portfolio item not found" });
+      }
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update portfolio item" });
+    }
+  });
+
+  // Delete portfolio item
+  app.delete("/api/portfolio/:id", async (req, res) => {
+    try {
+      await storage.deletePortfolioItem(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete portfolio item" });
+    }
+  });
 
   return httpServer;
 }

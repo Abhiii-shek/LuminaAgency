@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, User, Calendar, Search, LogOut, MessageSquare } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Package, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 
 interface Message {
@@ -17,12 +19,33 @@ interface Message {
   date: string;
 }
 
+interface PortfolioItem {
+  id: string;
+  title: string;
+  category: "web" | "graphic" | "video";
+  image: string;
+  client?: string;
+  isVideo: number;
+  createdAt?: string;
+}
+
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
+  
+  // Form state for adding portfolio items
+  const [formData, setFormData] = useState({
+    title: "",
+    category: "web" as "web" | "graphic" | "video",
+    image: "",
+    client: "",
+    isVideo: 0
+  });
 
   useEffect(() => {
     // Check if already logged in
@@ -30,6 +53,7 @@ export default function Admin() {
     if (auth === "true") {
       setIsAuthenticated(true);
       loadMessages();
+      loadPortfolio();
     }
   }, []);
 
@@ -38,7 +62,6 @@ export default function Admin() {
     if (stored) {
       setMessages(JSON.parse(stored));
     } else {
-      // Add some dummy data if empty for demo purposes
       const dummyData = [
         {
           id: 1,
@@ -59,6 +82,90 @@ export default function Admin() {
       ];
       localStorage.setItem("lumina_messages", JSON.stringify(dummyData));
       setMessages(dummyData);
+    }
+  };
+
+  const loadPortfolio = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("/api/portfolio");
+      if (response.ok) {
+        const items = await response.json();
+        setPortfolio(items);
+      }
+    } catch (error) {
+      console.error("Failed to load portfolio items:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load portfolio items",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddPortfolioItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title || !formData.image) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in title and image URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch("/api/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Success",
+          description: "Portfolio item added successfully"
+        });
+        setFormData({ title: "", category: "web", image: "", client: "", isVideo: 0 });
+        await loadPortfolio();
+      } else {
+        throw new Error("Failed to add portfolio item");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add portfolio item",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeletePortfolio = async (id: string) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/portfolio/${id}`, { method: "DELETE" });
+      if (response.ok) {
+        toast({
+          title: "Success",
+          description: "Portfolio item deleted successfully"
+        });
+        await loadPortfolio();
+      } else {
+        throw new Error("Failed to delete");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete portfolio item",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -151,93 +258,197 @@ export default function Admin() {
       </header>
 
       <main className="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div>
-            <h1 className="font-serif text-3xl font-medium">Dashboard</h1>
-            <p className="text-muted-foreground">Manage your messages and inquiries.</p>
-          </div>
-          <div className="relative w-full md:w-auto">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search messages..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 w-full md:w-80 bg-white rounded-full"
-            />
-          </div>
-        </div>
+        <h1 className="font-serif text-3xl font-medium mb-2">Dashboard</h1>
+        <p className="text-muted-foreground mb-8">Manage your portfolio and inquiries.</p>
 
-        <div className="grid gap-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-             <Card className="bg-white border-none shadow-sm">
-               <CardContent className="p-6 flex items-center gap-4">
-                 <div className="bg-blue-50 p-3 rounded-full text-blue-600">
-                   <MessageSquare className="h-6 w-6" />
-                 </div>
-                 <div>
-                   <div className="text-2xl font-bold">{messages.length}</div>
-                   <div className="text-sm text-muted-foreground">Total Messages</div>
-                 </div>
-               </CardContent>
-             </Card>
-          </div>
+        <Tabs defaultValue="portfolio" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="portfolio" data-testid="tab-portfolio">Portfolio</TabsTrigger>
+            <TabsTrigger value="messages" data-testid="tab-messages">Messages</TabsTrigger>
+          </TabsList>
 
-          <Card className="bg-white border-none shadow-sm overflow-hidden">
-            <CardHeader className="border-b border-border/10 bg-secondary/5">
-              <CardTitle className="font-medium text-lg">Recent Messages</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              {filteredMessages.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground">
-                  No messages found.
-                </div>
-              ) : (
-                <div className="divide-y divide-border/10">
-                  {filteredMessages.map((msg) => (
-                    <div key={msg.id} className="p-6 hover:bg-secondary/5 transition-colors group">
-                      <div className="flex flex-col md:flex-row justify-between gap-4 mb-3">
-                        <div className="flex items-start gap-3">
-                          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-serif font-medium text-lg shrink-0">
-                            {msg.name.charAt(0)}
-                          </div>
-                          <div>
-                            <h3 className="font-medium text-foreground">{msg.name}</h3>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Mail className="h-3 w-3" /> {msg.email}
-                            </div>
+          {/* Portfolio Tab */}
+          <TabsContent value="portfolio" className="space-y-6">
+            {/* Add Portfolio Form */}
+            <Card className="bg-white border-none shadow-sm">
+              <CardHeader className="border-b border-border/10 bg-secondary/5">
+                <CardTitle className="font-medium text-lg flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  Add New Project
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <form onSubmit={handleAddPortfolioItem} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium">Project Title *</label>
+                      <Input
+                        placeholder="e.g., E-Commerce Platform"
+                        value={formData.title}
+                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                        className="mt-1"
+                        data-testid="input-title"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium">Category *</label>
+                      <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
+                        <SelectTrigger className="mt-1" data-testid="select-category">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="web">Website Design</SelectItem>
+                          <SelectItem value="graphic">Graphic Design</SelectItem>
+                          <SelectItem value="video">Video Editing</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium">Image URL *</label>
+                      <Input
+                        placeholder="https://..."
+                        value={formData.image}
+                        onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                        className="mt-1"
+                        data-testid="input-image"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium">Client Name</label>
+                      <Input
+                        placeholder="e.g., Acme Corp"
+                        value={formData.client}
+                        onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+                        className="mt-1"
+                        data-testid="input-client"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.isVideo === 1}
+                        onChange={(e) => setFormData({ ...formData, isVideo: e.target.checked ? 1 : 0 })}
+                        className="rounded"
+                      />
+                      <span className="text-sm font-medium">Is Video?</span>
+                    </label>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    disabled={loading}
+                    className="w-full md:w-auto"
+                    data-testid="button-add-project"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                    Add Project
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Portfolio List */}
+            <Card className="bg-white border-none shadow-sm">
+              <CardHeader className="border-b border-border/10 bg-secondary/5">
+                <CardTitle className="font-medium text-lg flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Portfolio Items ({portfolio.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {loading && portfolio.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                  </div>
+                ) : portfolio.length === 0 ? (
+                  <div className="p-12 text-center text-muted-foreground">
+                    No portfolio items yet. Add one to get started!
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/10">
+                    {portfolio.map((item) => (
+                      <div key={item.id} className="p-6 hover:bg-secondary/5 transition-colors group flex items-center justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-medium text-foreground">{item.title}</h3>
+                          <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
+                            <span className="bg-cyan-100 text-cyan-800 px-2 py-1 rounded text-xs font-medium">
+                              {item.category === "web" && "Web Design"}
+                              {item.category === "graphic" && "Graphic Design"}
+                              {item.category === "video" && "Video Editing"}
+                            </span>
+                            {item.client && <span>Client: {item.client}</span>}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
-                          <Calendar className="h-3 w-3" />
-                          {format(new Date(msg.date), "MMM d, yyyy • h:mm a")}
-                        </div>
-                      </div>
-                      
-                      <div className="pl-0 md:pl-14">
-                        <h4 className="font-medium text-sm mb-2 text-foreground/90">{msg.subject}</h4>
-                        <p className="text-sm text-muted-foreground leading-relaxed bg-secondary/10 p-4 rounded-lg">
-                          {msg.message}
-                        </p>
-                      </div>
-
-                      <div className="flex justify-end mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => handleDelete(msg.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeletePortfolio(item.id)}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                          data-testid={`button-delete-${item.id}`}
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
                           Delete
                         </Button>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Messages Tab */}
+          <TabsContent value="messages" className="space-y-6">
+            <Card className="bg-white border-none shadow-sm">
+              <CardHeader className="border-b border-border/10 bg-secondary/5">
+                <CardTitle className="font-medium text-lg">Recent Messages ({messages.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {filteredMessages.length === 0 ? (
+                  <div className="p-12 text-center text-muted-foreground">
+                    No messages found.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/10">
+                    {filteredMessages.map((msg) => (
+                      <div key={msg.id} className="p-6 hover:bg-secondary/5 transition-colors group">
+                        <div className="flex flex-col md:flex-row justify-between gap-4 mb-3">
+                          <div>
+                            <h3 className="font-medium text-foreground">{msg.name}</h3>
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                              <Mail className="h-3 w-3" /> {msg.email}
+                            </div>
+                          </div>
+                        </div>
+                        <h4 className="font-medium text-sm mb-2 text-foreground/90">{msg.subject}</h4>
+                        <p className="text-sm text-muted-foreground leading-relaxed bg-secondary/10 p-4 rounded-lg">
+                          {msg.message}
+                        </p>
+                        <div className="flex justify-end mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(msg.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );

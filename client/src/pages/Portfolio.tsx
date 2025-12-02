@@ -1,167 +1,69 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { Play } from "lucide-react";
+import { Play, Loader2 } from "lucide-react";
 
 type CategoryType = "all" | "web" | "graphic" | "video";
 
 interface PortfolioItem {
-  id: number;
+  id: string;
   title: string;
   category: "web" | "graphic" | "video";
   image: string;
   client?: string;
-  isVideo?: boolean;
+  isVideo: number;
+  createdAt?: string;
 }
 
-// Portfolio projects data
-const portfolioItems: PortfolioItem[] = [
-  // Web Design Projects
-  {
-    id: 1,
-    title: "E-Commerce Platform",
-    category: "web",
-    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop",
-    client: "Fashion Retail Co."
-  },
-  {
-    id: 2,
-    title: "Corporate Website",
-    category: "web",
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop",
-    client: "Tech Startup"
-  },
-  {
-    id: 3,
-    title: "SaaS Dashboard",
-    category: "web",
-    image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop",
-    client: "Analytics Company"
-  },
-  {
-    id: 4,
-    title: "Mobile App Landing",
-    category: "web",
-    image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=800&auto=format&fit=crop",
-    client: "Fintech Startup"
-  },
-  {
-    id: 5,
-    title: "Restaurant Website",
-    category: "web",
-    image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=800&auto=format&fit=crop",
-    client: "Fine Dining"
-  },
-  {
-    id: 6,
-    title: "Portfolio Site",
-    category: "web",
-    image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=800&auto=format&fit=crop",
-    client: "Creative Studio"
-  },
-  
-  // Graphic Design Projects
-  {
-    id: 7,
-    title: "Brand Identity",
-    category: "graphic",
-    image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=800&auto=format&fit=crop",
-    client: "Wellness Brand"
-  },
-  {
-    id: 8,
-    title: "Packaging Design",
-    category: "graphic",
-    image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=800&auto=format&fit=crop",
-    client: "Beverage Company"
-  },
-  {
-    id: 9,
-    title: "Marketing Poster",
-    category: "graphic",
-    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop",
-    client: "Event Agency"
-  },
-  {
-    id: 10,
-    title: "Social Media Campaign",
-    category: "graphic",
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop",
-    client: "Fashion Brand"
-  },
-  {
-    id: 11,
-    title: "Annual Report Design",
-    category: "graphic",
-    image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop",
-    client: "Corporate Client"
-  },
-  {
-    id: 12,
-    title: "Illustration Series",
-    category: "graphic",
-    image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=800&auto=format&fit=crop",
-    client: "Publishing House"
-  },
-  
-  // Video Editing Projects
-  {
-    id: 13,
-    title: "Product Commercial",
-    category: "video",
-    image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=800&auto=format&fit=crop",
-    client: "Tech Product",
-    isVideo: true
-  },
-  {
-    id: 14,
-    title: "Corporate Video",
-    category: "video",
-    image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=800&auto=format&fit=crop",
-    client: "Enterprise Company",
-    isVideo: true
-  },
-  {
-    id: 15,
-    title: "Social Media Reel",
-    category: "video",
-    image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=800&auto=format&fit=crop",
-    client: "Influencer",
-    isVideo: true
-  },
-  {
-    id: 16,
-    title: "Event Highlight",
-    category: "video",
-    image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=800&auto=format&fit=crop",
-    client: "Event Company",
-    isVideo: true
-  },
-  {
-    id: 17,
-    title: "Documentary",
-    category: "video",
-    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop",
-    client: "Media Production",
-    isVideo: true
-  },
-  {
-    id: 18,
-    title: "Animation Sequence",
-    category: "video",
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop",
-    client: "Studio Partner",
-    isVideo: true
-  },
+// Default mock data for initial load
+const defaultPortfolioItems: PortfolioItem[] = [
+  { id: "1", title: "E-Commerce Platform", category: "web", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop", client: "Fashion Retail Co.", isVideo: 0 },
+  { id: "2", title: "Corporate Website", category: "web", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", client: "Tech Startup", isVideo: 0 },
+  { id: "3", title: "SaaS Dashboard", category: "web", image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop", client: "Analytics Company", isVideo: 0 },
+  { id: "4", title: "Mobile App Landing", category: "web", image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=800&auto=format&fit=crop", client: "Fintech Startup", isVideo: 0 },
+  { id: "5", title: "Restaurant Website", category: "web", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=800&auto=format&fit=crop", client: "Fine Dining", isVideo: 0 },
+  { id: "6", title: "Portfolio Site", category: "web", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=800&auto=format&fit=crop", client: "Creative Studio", isVideo: 0 },
+  { id: "7", title: "Brand Identity", category: "graphic", image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=800&auto=format&fit=crop", client: "Wellness Brand", isVideo: 0 },
+  { id: "8", title: "Packaging Design", category: "graphic", image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=800&auto=format&fit=crop", client: "Beverage Company", isVideo: 0 },
+  { id: "9", title: "Marketing Poster", category: "graphic", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop", client: "Event Agency", isVideo: 0 },
+  { id: "10", title: "Social Media Campaign", category: "graphic", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", client: "Fashion Brand", isVideo: 0 },
+  { id: "11", title: "Annual Report Design", category: "graphic", image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop", client: "Corporate Client", isVideo: 0 },
+  { id: "12", title: "Illustration Series", category: "graphic", image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=800&auto=format&fit=crop", client: "Publishing House", isVideo: 0 },
+  { id: "13", title: "Product Commercial", category: "video", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=800&auto=format&fit=crop", client: "Tech Product", isVideo: 1 },
+  { id: "14", title: "Corporate Video", category: "video", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=800&auto=format&fit=crop", client: "Enterprise Company", isVideo: 1 },
+  { id: "15", title: "Social Media Reel", category: "video", image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=800&auto=format&fit=crop", client: "Influencer", isVideo: 1 },
+  { id: "16", title: "Event Highlight", category: "video", image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=800&auto=format&fit=crop", client: "Event Company", isVideo: 1 },
+  { id: "17", title: "Documentary", category: "video", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop", client: "Media Production", isVideo: 1 },
+  { id: "18", title: "Animation Sequence", category: "video", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", client: "Studio Partner", isVideo: 1 },
 ];
 
 export default function Portfolio() {
   const [activeCategory, setActiveCategory] = useState<CategoryType>("all");
+  const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>(defaultPortfolioItems);
+  const [loading, setLoading] = useState(true);
 
-  const filteredItems = activeCategory === "all" 
-    ? portfolioItems
-    : portfolioItems.filter(item => item.category === activeCategory.slice(0, -1).replace("web", "web"));
+  useEffect(() => {
+    loadPortfolio();
+  }, []);
+
+  const loadPortfolio = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("/api/portfolio");
+      if (response.ok) {
+        const items = await response.json();
+        if (items.length > 0) {
+          setPortfolioItems(items);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to load portfolio items:", error);
+      // Use default items if API fails
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getFilteredItems = () => {
     if (activeCategory === "all") return portfolioItems;
@@ -262,7 +164,7 @@ export default function Portfolio() {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e27] via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   
                   {/* Play Button for Videos */}
-                  {item.isVideo && (
+                  {item.isVideo === 1 && (
                     <motion.div
                       initial={{ scale: 0 }}
                       whileHover={{ scale: 1 }}
