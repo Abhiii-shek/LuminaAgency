@@ -110,27 +110,28 @@ export default function Portfolio() {
 
   return (
     <Layout>
-      {/* Hero Section */}
-      <div className="relative py-24 border-b border-white/[0.08]">
-        <div className="absolute inset-0 bg-[#030303]" />
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
+      {/* Hero Section - Minimalist Typography Focus */}
+      <div className="relative py-32 border-b border-cyan-500/[0.1]">
+        <div className="absolute inset-0 bg-[#0A0E27]" />
         
-        <div className="container px-4 md:px-6 text-center relative z-10">
-          <ScrollReveal variant="fadeUp">
-            <h1 className="font-serif text-6xl font-medium mb-4 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
-              Our Portfolio
+        <div className="container px-4 md:px-6 relative z-10">
+          <ScrollReveal variant="fadeUp" className="max-w-3xl">
+            <h1 className="font-serif text-7xl md:text-8xl font-bold mb-6 text-white leading-tight">
+              Our Work
+              <span className="text-cyan-400"> Speaks</span>
             </h1>
-            <p className="text-lg text-white/60 max-w-2xl mx-auto">
-              Explore our latest graphic design and video editing work. Hover over items to see details.
+            <p className="text-xl text-gray-400 leading-relaxed max-w-2xl">
+              A curated collection of digital experiences we've crafted for forward-thinking brands and ambitious teams.
             </p>
           </ScrollReveal>
         </div>
       </div>
 
-      {/* Dynamic Frame Layout Portfolio */}
-      <div className="relative py-24">
-        <div className="absolute inset-0 bg-[#030303]" />
-        <div className="container px-4 md:px-6 relative z-10">
+      {/* Portfolio Grid - Minimalist Masonry */}
+      <div className="relative py-32 px-4 md:px-6">
+        <div className="absolute inset-0 bg-[#0A0E27]" />
+        
+        <div className="container relative z-10">
           <ScrollReveal variant="fadeUp">
             <div className="w-full" style={{ minHeight: "800px" }}>
               <DynamicFrameLayout 
@@ -143,16 +144,29 @@ export default function Portfolio() {
             </div>
           </ScrollReveal>
         </div>
+
+        {/* Subtle accent line */}
+        <div className="absolute bottom-0 left-4 md:left-6 w-16 h-1 bg-gradient-to-r from-cyan-500 to-purple-500" />
       </div>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-indigo-500/10 via-transparent to-rose-500/10 border-t border-white/[0.08]">
-        <div className="container px-4 md:px-6">
-          <ScrollReveal variant="scale" className="text-center max-w-2xl mx-auto">
-            <h2 className="font-serif text-4xl font-medium mb-4 text-white">Ready to Start Your Project?</h2>
-            <p className="text-white/60 mb-8">
-              Let's discuss your next big idea and how we can bring it to life.
+      {/* CTA Section - Teal to Purple Gradient */}
+      <section className="relative py-24 border-t border-cyan-500/[0.1] overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.05] via-[#0A0E27] to-purple-500/[0.05]" />
+        
+        <div className="container px-4 md:px-6 relative z-10">
+          <ScrollReveal variant="scale" className="text-center max-w-3xl mx-auto">
+            <h2 className="font-serif text-5xl md:text-6xl font-bold mb-6 text-white leading-tight">
+              Ready to transform your vision?
+            </h2>
+            <p className="text-lg text-gray-400 mb-10">
+              Let's collaborate on something extraordinary.
             </p>
+            <button 
+              data-testid="button-contact-cta"
+              className="px-8 py-4 bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-cyan-500/50 transition-all duration-300 hover:scale-105"
+            >
+              Start a Conversation
+            </button>
           </ScrollReveal>
         </div>
       </section>
