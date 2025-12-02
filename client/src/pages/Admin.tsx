@@ -68,6 +68,8 @@ export default function Admin() {
   // File upload state
   const [uploadMethod, setUploadMethod] = useState<"link" | "device">("link");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [portfolioUploadMethod, setPortfolioUploadMethod] = useState<"link" | "device">("link");
+  const [portfolioSelectedFile, setPortfolioSelectedFile] = useState<File | null>(null);
 
   useEffect(() => {
     // Check if already logged in
@@ -130,10 +132,28 @@ export default function Admin() {
 
   const handleAddPortfolioItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.image) {
+    if (!formData.title) {
       toast({
         title: "Validation Error",
-        description: "Please fill in title and image URL",
+        description: "Please fill in project title",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (portfolioUploadMethod === "link" && !formData.image) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter an image URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (portfolioUploadMethod === "device" && !portfolioSelectedFile) {
+      toast({
+        title: "Validation Error",
+        description: "Please select an image file",
         variant: "destructive"
       });
       return;
@@ -141,10 +161,29 @@ export default function Admin() {
 
     try {
       setLoading(true);
+      let imageUrl = formData.image;
+
+      if (portfolioUploadMethod === "device" && portfolioSelectedFile) {
+        const reader = new FileReader();
+        await new Promise((resolve) => {
+          reader.onload = () => {
+            imageUrl = reader.result as string;
+            resolve(null);
+          };
+          reader.readAsDataURL(portfolioSelectedFile);
+        });
+      }
+
       const response = await fetch("/api/portfolio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          title: formData.title,
+          category: formData.category,
+          image: imageUrl,
+          client: formData.client,
+          isVideo: formData.isVideo
+        })
       });
 
       if (response.ok) {
@@ -153,6 +192,8 @@ export default function Admin() {
           description: "Portfolio item added successfully"
         });
         setFormData({ title: "", category: "web", image: "", client: "", isVideo: 0 });
+        setPortfolioSelectedFile(null);
+        setPortfolioUploadMethod("link");
         await loadPortfolio();
       } else {
         throw new Error("Failed to add portfolio item");
@@ -408,30 +449,30 @@ export default function Admin() {
           {/* Portfolio Tab */}
           <TabsContent value="portfolio" className="space-y-6">
             {/* Add Portfolio Form */}
-            <Card className="bg-white border-none shadow-sm">
-              <CardHeader className="border-b border-border/10 bg-secondary/5">
-                <CardTitle className="font-medium text-lg flex items-center gap-2">
+            <Card className="border border-border bg-slate-50 shadow-sm">
+              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
+                <CardTitle className="font-medium text-lg flex items-center gap-2 text-foreground">
                   <Plus className="h-5 w-5" />
                   Add New Project
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6">
-                <form onSubmit={handleAddPortfolioItem} className="space-y-4">
+                <form onSubmit={handleAddPortfolioItem} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-sm font-medium">Project Title *</label>
+                      <label className="text-sm font-semibold text-foreground block mb-2">Project Title *</label>
                       <Input
                         placeholder="e.g., E-Commerce Platform"
                         value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="mt-1"
+                        className="mt-1 border-border placeholder:text-foreground/50"
                         data-testid="input-title"
                       />
                     </div>
                     <div>
-                      <label className="text-sm font-medium">Category *</label>
+                      <label className="text-sm font-semibold text-foreground block mb-2">Category *</label>
                       <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
-                        <SelectTrigger className="mt-1" data-testid="select-category">
+                        <SelectTrigger className="mt-1 border-border" data-testid="select-category">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -443,30 +484,103 @@ export default function Admin() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-sm font-medium">Image URL *</label>
-                      <Input
-                        placeholder="https://..."
-                        value={formData.image}
-                        onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                        className="mt-1"
-                        data-testid="input-image"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium">Client Name</label>
-                      <Input
-                        placeholder="e.g., Acme Corp"
-                        value={formData.client}
-                        onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                        className="mt-1"
-                        data-testid="input-client"
-                      />
+                  {/* Upload Method Selector */}
+                  <div className="border border-border rounded-lg p-4 bg-white">
+                    <label className="text-sm font-semibold text-foreground block mb-3">Upload Method *</label>
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="portfolioUploadMethod"
+                          value="link"
+                          checked={portfolioUploadMethod === "link"}
+                          onChange={() => setPortfolioUploadMethod("link")}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium text-foreground">Upload from Link</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="portfolioUploadMethod"
+                          value="device"
+                          checked={portfolioUploadMethod === "device"}
+                          onChange={() => setPortfolioUploadMethod("device")}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium text-foreground">Upload from Device</span>
+                      </label>
                     </div>
                   </div>
 
-                  <div>
+                  {/* Link Input */}
+                  {portfolioUploadMethod === "link" && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-semibold text-foreground block mb-2">Image URL *</label>
+                        <Input
+                          type="url"
+                          placeholder="https://example.com/image.jpg"
+                          value={formData.image}
+                          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                          className="border-border placeholder:text-foreground/50"
+                          data-testid="input-image"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-foreground block mb-2">Client Name</label>
+                        <Input
+                          placeholder="e.g., Acme Corp"
+                          value={formData.client}
+                          onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+                          className="border-border placeholder:text-foreground/50"
+                          data-testid="input-client"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* File Upload */}
+                  {portfolioUploadMethod === "device" && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-semibold text-foreground block mb-3">Select Image *</label>
+                        <div className="border-2 border-dashed border-border rounded-lg p-6 bg-white text-center cursor-pointer hover:bg-slate-50 transition-colors">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => setPortfolioSelectedFile(e.target.files?.[0] || null)}
+                            className="hidden"
+                            id="portfolio-file-upload"
+                            data-testid="input-portfolio-file"
+                          />
+                          <label htmlFor="portfolio-file-upload" className="cursor-pointer">
+                            <Upload className="h-8 w-8 mx-auto mb-2 text-cyan-600" />
+                            <p className="text-sm font-medium text-foreground">Click to select or drag and drop</p>
+                            <p className="text-xs text-foreground/60 mt-1">PNG, JPG, GIF, etc.</p>
+                            {portfolioSelectedFile && (
+                              <div className="mt-3 p-3 bg-cyan-50 rounded border border-cyan-200">
+                                <p className="text-xs font-medium text-cyan-900">Selected: {portfolioSelectedFile.name}</p>
+                                <p className="text-xs text-cyan-700">{(portfolioSelectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                              </div>
+                            )}
+                          </label>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-sm font-semibold text-foreground block mb-2">Client Name</label>
+                        <Input
+                          placeholder="e.g., Acme Corp"
+                          value={formData.client}
+                          onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+                          className="border-border placeholder:text-foreground/50"
+                          data-testid="input-client"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="bg-white border border-border rounded-lg p-4">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -474,60 +588,62 @@ export default function Admin() {
                         onChange={(e) => setFormData({ ...formData, isVideo: e.target.checked ? 1 : 0 })}
                         className="rounded"
                       />
-                      <span className="text-sm font-medium">Is Video?</span>
+                      <span className="text-sm font-semibold text-foreground">Is Video?</span>
                     </label>
                   </div>
 
                   <Button 
                     type="submit" 
                     disabled={loading}
-                    className="w-full md:w-auto"
+                    className="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium"
                     data-testid="button-add-project"
                   >
                     {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                    Add Project
+                    {loading ? "Adding..." : "Add Project"}
                   </Button>
                 </form>
               </CardContent>
             </Card>
 
             {/* Portfolio List */}
-            <Card className="bg-white border-none shadow-sm">
-              <CardHeader className="border-b border-border/10 bg-secondary/5">
-                <CardTitle className="font-medium text-lg flex items-center gap-2">
+            <Card className="border border-border bg-slate-50 shadow-sm">
+              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
+                <CardTitle className="font-medium text-lg flex items-center gap-2 text-foreground">
                   <Package className="h-5 w-5" />
                   Portfolio Items ({portfolio.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 {loading && portfolio.length === 0 ? (
-                  <div className="p-12 text-center">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                  <div className="p-12 text-center bg-white">
+                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-foreground/40" />
                   </div>
                 ) : portfolio.length === 0 ? (
-                  <div className="p-12 text-center text-muted-foreground">
-                    No portfolio items yet. Add one to get started!
+                  <div className="p-12 text-center text-foreground/60 bg-white">
+                    <Package className="h-12 w-12 mx-auto mb-3 text-foreground/30" />
+                    <p className="font-medium">No portfolio items yet</p>
+                    <p className="text-sm">Add your first project above to get started</p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-border/10">
+                  <div className="divide-y divide-border bg-white">
                     {portfolio.map((item) => (
-                      <div key={item.id} className="p-6 hover:bg-secondary/5 transition-colors group flex items-center justify-between">
+                      <div key={item.id} className="p-6 hover:bg-slate-50 transition-colors group flex items-center justify-between">
                         <div className="flex-1">
-                          <h3 className="font-medium text-foreground">{item.title}</h3>
-                          <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
-                            <span className="bg-cyan-100 text-cyan-800 px-2 py-1 rounded text-xs font-medium">
+                          <h3 className="font-semibold text-foreground">{item.title}</h3>
+                          <div className="flex items-center gap-3 mt-2 text-sm">
+                            <span className="bg-cyan-100 text-cyan-900 px-2 py-1 rounded text-xs font-semibold">
                               {item.category === "web" && "Web Design"}
                               {item.category === "graphic" && "Graphic Design"}
                               {item.category === "video" && "Video Editing"}
                             </span>
-                            {item.client && <span>Client: {item.client}</span>}
+                            {item.client && <span className="text-foreground/70">Client: {item.client}</span>}
                           </div>
                         </div>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeletePortfolio(item.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity font-medium"
                           data-testid={`button-delete-${item.id}`}
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
