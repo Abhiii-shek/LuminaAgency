@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPortfolioSchema, insertAssetSchema, insertWebsiteImageSchema, insertSiteContentSchema } from "@shared/schema";
@@ -11,6 +11,17 @@ const uploadsDir = path.join(process.cwd(), "attached_assets", "uploads");
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
+
+// Simple admin authentication middleware
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
+
+const adminAuth = (req: Request, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || authHeader !== `Bearer ${ADMIN_PASSWORD}`) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+};
 
 // Configure multer for file uploads
 const storage_multer = multer.diskStorage({
@@ -45,6 +56,16 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Admin login verification
+  app.post("/api/admin/login", (req, res) => {
+    const { password } = req.body;
+    if (password === ADMIN_PASSWORD) {
+      res.json({ success: true, token: ADMIN_PASSWORD });
+    } else {
+      res.status(401).json({ error: "Invalid password" });
+    }
+  });
+
   // Portfolio API routes
   
   // Get all portfolio items
@@ -67,8 +88,8 @@ export async function registerRoutes(
     }
   });
 
-  // Create portfolio item
-  app.post("/api/portfolio", async (req, res) => {
+  // Create portfolio item (protected)
+  app.post("/api/portfolio", adminAuth, async (req, res) => {
     try {
       const validation = insertPortfolioSchema.safeParse(req.body);
       if (!validation.success) {
@@ -82,8 +103,8 @@ export async function registerRoutes(
     }
   });
 
-  // Update portfolio item
-  app.patch("/api/portfolio/:id", async (req, res) => {
+  // Update portfolio item (protected)
+  app.patch("/api/portfolio/:id", adminAuth, async (req, res) => {
     try {
       const validation = insertPortfolioSchema.partial().safeParse(req.body);
       if (!validation.success) {
@@ -100,8 +121,8 @@ export async function registerRoutes(
     }
   });
 
-  // Delete portfolio item
-  app.delete("/api/portfolio/:id", async (req, res) => {
+  // Delete portfolio item (protected)
+  app.delete("/api/portfolio/:id", adminAuth, async (req, res) => {
     try {
       await storage.deletePortfolioItem(req.params.id);
       res.json({ success: true });
@@ -121,7 +142,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/assets", async (req, res) => {
+  app.post("/api/assets", adminAuth, async (req, res) => {
     try {
       const validation = insertAssetSchema.safeParse(req.body);
       if (!validation.success) {
@@ -134,7 +155,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/assets/:id", async (req, res) => {
+  app.patch("/api/assets/:id", adminAuth, async (req, res) => {
     try {
       const validation = insertAssetSchema.partial().safeParse(req.body);
       if (!validation.success) {
@@ -150,7 +171,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/assets/:id", async (req, res) => {
+  app.delete("/api/assets/:id", adminAuth, async (req, res) => {
     try {
       await storage.deleteAsset(req.params.id);
       res.json({ success: true });
@@ -170,7 +191,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/website-images/:id", async (req, res) => {
+  app.patch("/api/website-images/:id", adminAuth, async (req, res) => {
     try {
       const { url } = req.body;
       if (!url) {
@@ -186,7 +207,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/website-images/:id/reset", async (req, res) => {
+  app.post("/api/website-images/:id/reset", adminAuth, async (req, res) => {
     try {
       const image = await storage.resetWebsiteImage(req.params.id);
       if (!image) {
@@ -218,7 +239,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/site-content/:id", async (req, res) => {
+  app.patch("/api/site-content/:id", adminAuth, async (req, res) => {
     try {
       const { value } = req.body;
       if (value === undefined) {
@@ -234,8 +255,8 @@ export async function registerRoutes(
     }
   });
 
-  // File upload endpoint for portfolio images
-  app.post("/api/upload", upload.single("file"), (req, res) => {
+  // File upload endpoint for portfolio images (protected)
+  app.post("/api/upload", adminAuth, upload.single("file"), (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });

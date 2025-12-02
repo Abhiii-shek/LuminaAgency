@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Image, Pencil, RotateCcw, Globe, FolderOpen, X, Check, ImageIcon } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, FolderOpen, X, Check, ImageIcon, FileText, Save, Eye } from "lucide-react";
 import { format } from "date-fns";
 
 interface Message {
@@ -47,49 +48,85 @@ interface WebsiteImage {
   updatedAt?: string;
 }
 
+interface SiteContent {
+  id: string;
+  section: string;
+  key: string;
+  value: string;
+  type: string;
+  updatedAt?: string;
+}
+
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/webm"];
+
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authToken, setAuthToken] = useState("");
   const [password, setPassword] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [websiteImages, setWebsiteImages] = useState<WebsiteImage[]>([]);
+  const [siteContent, setSiteContent] = useState<SiteContent[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   
-  const [formData, setFormData] = useState({
+  // Portfolio form
+  const [portfolioForm, setPortfolioForm] = useState({
     title: "",
     category: "web" as "web" | "graphic" | "video",
-    image: "",
     client: "",
-    isVideo: 0
+    isVideo: 0,
+    imageUrl: ""
   });
-
-  const [assetForm, setAssetForm] = useState({
-    name: "",
-    type: "portfolio",
-    url: ""
-  });
-
+  const [portfolioUseFile, setPortfolioUseFile] = useState(true);
   const [editingPortfolio, setEditingPortfolio] = useState<string | null>(null);
-  const [editingWebsiteImage, setEditingWebsiteImage] = useState<string | null>(null);
-  const [newImageUrl, setNewImageUrl] = useState("");
+  const [editPortfolioForm, setEditPortfolioForm] = useState<Partial<PortfolioItem>>({});
+
+  // Asset form with URL option
+  const [assetForm, setAssetForm] = useState({ name: "", type: "portfolio", url: "" });
+  const [assetUseFile, setAssetUseFile] = useState(true);
   
-  // File upload state
+  // Website image URL input per image
+  const [websiteImageUrls, setWebsiteImageUrls] = useState<Record<string, string>>({});
+  const [websiteImageUseFile, setWebsiteImageUseFile] = useState<Record<string, boolean>>({});
+  
+  // File upload states
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [useFileUpload, setUseFileUpload] = useState(true);
   
-  // Website image file upload state
-  const [websiteImageFile, setWebsiteImageFile] = useState<File | null>(null);
-  const [websiteImagePreview, setWebsiteImagePreview] = useState<string | null>(null);
-  const [useWebsiteFileUpload, setUseWebsiteFileUpload] = useState(true);
+  // Portfolio file upload
+  const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
+  const [portfolioPreview, setPortfolioPreview] = useState<string | null>(null);
+  const portfolioInputRef = useRef<HTMLInputElement>(null);
+  
+  // Website image file upload (per image)
+  const [websiteImageFiles, setWebsiteImageFiles] = useState<Record<string, File>>({});
+  const [websiteImagePreviews, setWebsiteImagePreviews] = useState<Record<string, string>>({});
+  
+  // Asset file upload
+  const [assetFile, setAssetFile] = useState<File | null>(null);
+  const [assetPreview, setAssetPreview] = useState<string | null>(null);
+  const assetInputRef = useRef<HTMLInputElement>(null);
+  
+  // Edit portfolio file upload
+  const [editPortfolioFile, setEditPortfolioFile] = useState<File | null>(null);
+  const [editPortfolioPreview, setEditPortfolioPreview] = useState<string | null>(null);
+
+  // Site content editing
+  const [editingContent, setEditingContent] = useState<Record<string, string>>({});
+
+  // Auth header helper
+  const getAuthHeaders = () => ({
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${authToken}`
+  });
 
   useEffect(() => {
-    const auth = sessionStorage.getItem("lumina_admin_auth");
-    if (auth === "true") {
+    const token = sessionStorage.getItem("lumina_admin_token");
+    if (token) {
+      setAuthToken(token);
       setIsAuthenticated(true);
       loadAll();
     }
@@ -100,7 +137,8 @@ export default function Admin() {
       loadMessages(),
       loadPortfolio(),
       loadAssets(),
-      loadWebsiteImages()
+      loadWebsiteImages(),
+      loadSiteContent()
     ]);
   };
 
@@ -108,22 +146,13 @@ export default function Admin() {
     const stored = localStorage.getItem("lumina_messages");
     if (stored) {
       setMessages(JSON.parse(stored));
-    } else {
-      const dummyData = [
-        { id: 1, name: "John Doe", email: "john@example.com", subject: "Website Redesign", message: "Looking to redesign my company website.", date: new Date(Date.now() - 86400000).toISOString() },
-        { id: 2, name: "Alice Smith", email: "alice@studio.com", subject: "Logo Design", message: "We need a new logo for our startup.", date: new Date(Date.now() - 172800000).toISOString() }
-      ];
-      localStorage.setItem("lumina_messages", JSON.stringify(dummyData));
-      setMessages(dummyData);
     }
   };
 
   const loadPortfolio = async () => {
     try {
       const response = await fetch("/api/portfolio");
-      if (response.ok) {
-        setPortfolio(await response.json());
-      }
+      if (response.ok) setPortfolio(await response.json());
     } catch (error) {
       console.error("Failed to load portfolio:", error);
     }
@@ -132,9 +161,7 @@ export default function Admin() {
   const loadAssets = async () => {
     try {
       const response = await fetch("/api/assets");
-      if (response.ok) {
-        setAssets(await response.json());
-      }
+      if (response.ok) setAssets(await response.json());
     } catch (error) {
       console.error("Failed to load assets:", error);
     }
@@ -143,137 +170,80 @@ export default function Admin() {
   const loadWebsiteImages = async () => {
     try {
       const response = await fetch("/api/website-images");
-      if (response.ok) {
-        setWebsiteImages(await response.json());
-      }
+      if (response.ok) setWebsiteImages(await response.json());
     } catch (error) {
       console.error("Failed to load website images:", error);
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const loadSiteContent = async () => {
+    try {
+      const response = await fetch("/api/site-content");
+      if (response.ok) setSiteContent(await response.json());
+    } catch (error) {
+      console.error("Failed to load site content:", error);
+    }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === "admin") {
-      sessionStorage.setItem("lumina_admin_auth", "true");
-      setIsAuthenticated(true);
-      loadAll();
-      toast({ title: "Welcome!", description: "Successfully logged in" });
-    } else {
-      toast({ title: "Error", description: "Invalid password", variant: "destructive" });
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        sessionStorage.setItem("lumina_admin_token", data.token);
+        setAuthToken(data.token);
+        setIsAuthenticated(true);
+        loadAll();
+        toast({ title: "Welcome!", description: "Successfully logged in" });
+      } else {
+        toast({ title: "Error", description: "Invalid password", variant: "destructive" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Login failed", variant: "destructive" });
     }
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem("lumina_admin_auth");
+    sessionStorage.removeItem("lumina_admin_token");
+    setAuthToken("");
     setIsAuthenticated(false);
     setPassword("");
   };
 
-  const handleAddPortfolio = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Check if we have either a file or a URL
-    if (!formData.title) {
-      toast({ title: "Error", description: "Title is required", variant: "destructive" });
-      return;
+  // File validation
+  const validateFile = (file: File): string | null => {
+    if (file.size > MAX_FILE_SIZE) {
+      return `File is too large. Maximum size is ${MAX_FILE_SIZE / 1024 / 1024}MB.`;
     }
-    
-    if (useFileUpload && !selectedFile) {
-      toast({ title: "Error", description: "Please select a file to upload", variant: "destructive" });
-      return;
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return "Invalid file type. Allowed: JPEG, PNG, GIF, WebP, MP4, WebM";
     }
-    
-    if (!useFileUpload && !formData.image) {
-      toast({ title: "Error", description: "Image URL is required", variant: "destructive" });
-      return;
-    }
-    
-    try {
-      setLoading(true);
-      
-      let imageUrl = formData.image;
-      
-      // If using file upload, upload the file first
-      if (useFileUpload && selectedFile) {
-        const uploadedUrl = await uploadFile(selectedFile);
-        if (!uploadedUrl) {
-          return; // Upload failed, error toast already shown
-        }
-        imageUrl = uploadedUrl;
-      }
-      
-      const response = await fetch("/api/portfolio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, image: imageUrl })
-      });
-      if (response.ok) {
-        await loadPortfolio();
-        setFormData({ title: "", category: "web", image: "", client: "", isVideo: 0 });
-        clearFileSelection();
-        toast({ title: "Success!", description: "Portfolio item added" });
-      }
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to add item", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
+    return null;
   };
 
-  const handleUpdatePortfolio = async (id: string, updates: Partial<PortfolioItem>) => {
-    try {
-      const response = await fetch(`/api/portfolio/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates)
-      });
-      if (response.ok) {
-        await loadPortfolio();
-        setEditingPortfolio(null);
-        toast({ title: "Success!", description: "Portfolio item updated" });
-      }
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to update item", variant: "destructive" });
-    }
-  };
-
-  const handleDeletePortfolio = async (id: string) => {
-    try {
-      await fetch(`/api/portfolio/${id}`, { method: "DELETE" });
-      await loadPortfolio();
-      toast({ title: "Deleted", description: "Portfolio item removed" });
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to delete item", variant: "destructive" });
-    }
-  };
-
-  // File upload handler
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      // Create preview URL
-      const preview = URL.createObjectURL(file);
-      setPreviewUrl(preview);
-    }
-  };
-
+  // Generic file upload with auth
   const uploadFile = async (file: File): Promise<string | null> => {
     setUploading(true);
     setUploadProgress(0);
     
     try {
-      const formDataFile = new FormData();
-      formDataFile.append("file", file);
+      const formData = new FormData();
+      formData.append("file", file);
       
-      // Simulate progress (since fetch doesn't support progress natively)
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => Math.min(prev + 10, 90));
       }, 100);
       
       const response = await fetch("/api/upload", {
         method: "POST",
-        body: formDataFile
+        headers: { "Authorization": `Bearer ${authToken}` },
+        body: formData
       });
       
       clearInterval(progressInterval);
@@ -295,48 +265,295 @@ export default function Admin() {
     }
   };
 
-  const clearFileSelection = () => {
-    setSelectedFile(null);
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
-    }
-  };
-
-  // Website image file handlers
-  const handleWebsiteImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Portfolio handlers
+  const handlePortfolioFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setWebsiteImageFile(file);
-      const preview = URL.createObjectURL(file);
-      setWebsiteImagePreview(preview);
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Invalid File", description: error, variant: "destructive" });
+        return;
+      }
+      setPortfolioFile(file);
+      setPortfolioPreview(URL.createObjectURL(file));
     }
   };
 
-  const clearWebsiteImageFile = () => {
-    setWebsiteImageFile(null);
-    if (websiteImagePreview) {
-      URL.revokeObjectURL(websiteImagePreview);
-      setWebsiteImagePreview(null);
+  const clearPortfolioFile = () => {
+    setPortfolioFile(null);
+    if (portfolioPreview) URL.revokeObjectURL(portfolioPreview);
+    setPortfolioPreview(null);
+    if (portfolioInputRef.current) portfolioInputRef.current.value = "";
+  };
+
+  const handleAddPortfolio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!portfolioForm.title) {
+      toast({ title: "Error", description: "Title is required", variant: "destructive" });
+      return;
     }
+    
+    let imageUrl = "";
+    if (portfolioUseFile) {
+      if (!portfolioFile) {
+        toast({ title: "Error", description: "Please select an image file", variant: "destructive" });
+        return;
+      }
+    } else {
+      if (!portfolioForm.imageUrl) {
+        toast({ title: "Error", description: "Please enter an image URL", variant: "destructive" });
+        return;
+      }
+    }
+    
+    try {
+      setLoading(true);
+      
+      if (portfolioUseFile && portfolioFile) {
+        const uploaded = await uploadFile(portfolioFile);
+        if (!uploaded) return;
+        imageUrl = uploaded;
+      } else {
+        imageUrl = portfolioForm.imageUrl;
+      }
+      
+      const response = await fetch("/api/portfolio", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ 
+          title: portfolioForm.title,
+          category: portfolioForm.category,
+          client: portfolioForm.client,
+          isVideo: portfolioForm.isVideo,
+          image: imageUrl 
+        })
+      });
+      
+      if (response.ok) {
+        await loadPortfolio();
+        setPortfolioForm({ title: "", category: "web", client: "", isVideo: 0, imageUrl: "" });
+        clearPortfolioFile();
+        toast({ title: "Success!", description: "Portfolio item added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add item", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startEditPortfolio = (item: PortfolioItem) => {
+    setEditingPortfolio(item.id);
+    setEditPortfolioForm({ ...item });
+    setEditPortfolioFile(null);
+    setEditPortfolioPreview(null);
+  };
+
+  const handleEditPortfolioFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Invalid File", description: error, variant: "destructive" });
+        return;
+      }
+      setEditPortfolioFile(file);
+      setEditPortfolioPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleUpdatePortfolio = async (id: string) => {
+    try {
+      setLoading(true);
+      let updates = { ...editPortfolioForm };
+      
+      if (editPortfolioFile) {
+        const imageUrl = await uploadFile(editPortfolioFile);
+        if (!imageUrl) return;
+        updates.image = imageUrl;
+      }
+      
+      const response = await fetch(`/api/portfolio/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(updates)
+      });
+      
+      if (response.ok) {
+        await loadPortfolio();
+        setEditingPortfolio(null);
+        setEditPortfolioFile(null);
+        if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview);
+        setEditPortfolioPreview(null);
+        toast({ title: "Success!", description: "Portfolio item updated" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update item", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeletePortfolio = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this item?")) return;
+    try {
+      await fetch(`/api/portfolio/${id}`, { 
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
+      await loadPortfolio();
+      toast({ title: "Deleted", description: "Portfolio item removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete item", variant: "destructive" });
+    }
+  };
+
+  // Website image handlers
+  const handleWebsiteImageFileSelect = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Invalid File", description: error, variant: "destructive" });
+        return;
+      }
+      setWebsiteImageFiles(prev => ({ ...prev, [id]: file }));
+      setWebsiteImagePreviews(prev => ({ ...prev, [id]: URL.createObjectURL(file) }));
+    }
+  };
+
+  const clearWebsiteImageFile = (id: string) => {
+    if (websiteImagePreviews[id]) URL.revokeObjectURL(websiteImagePreviews[id]);
+    setWebsiteImageFiles(prev => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setWebsiteImagePreviews(prev => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+  };
+
+  const handleUpdateWebsiteImage = async (id: string) => {
+    const useFile = websiteImageUseFile[id] !== false; // default to file
+    const file = websiteImageFiles[id];
+    const url = websiteImageUrls[id];
+    
+    if (useFile && !file) {
+      toast({ title: "Error", description: "Please select an image file", variant: "destructive" });
+      return;
+    }
+    if (!useFile && !url) {
+      toast({ title: "Error", description: "Please enter an image URL", variant: "destructive" });
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      let imageUrl = url;
+      
+      if (useFile && file) {
+        const uploaded = await uploadFile(file);
+        if (!uploaded) return;
+        imageUrl = uploaded;
+      }
+      
+      const response = await fetch(`/api/website-images/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ url: imageUrl })
+      });
+      
+      if (response.ok) {
+        await loadWebsiteImages();
+        clearWebsiteImageFile(id);
+        setWebsiteImageUrls(prev => { const copy = {...prev}; delete copy[id]; return copy; });
+        toast({ title: "Success!", description: "Image replaced successfully" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update image", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetWebsiteImage = async (id: string) => {
+    try {
+      const response = await fetch(`/api/website-images/${id}/reset`, { 
+        method: "POST",
+        headers: getAuthHeaders()
+      });
+      if (response.ok) {
+        await loadWebsiteImages();
+        toast({ title: "Reset", description: "Image restored to default" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to reset image", variant: "destructive" });
+    }
+  };
+
+  // Asset handlers
+  const handleAssetFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Invalid File", description: error, variant: "destructive" });
+        return;
+      }
+      setAssetFile(file);
+      setAssetPreview(URL.createObjectURL(file));
+      if (!assetForm.name) {
+        setAssetForm(prev => ({ ...prev, name: file.name.split('.')[0] }));
+      }
+    }
+  };
+
+  const clearAssetFile = () => {
+    setAssetFile(null);
+    if (assetPreview) URL.revokeObjectURL(assetPreview);
+    setAssetPreview(null);
+    if (assetInputRef.current) assetInputRef.current.value = "";
   };
 
   const handleAddAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assetForm.name || !assetForm.url) {
-      toast({ title: "Error", description: "Name and URL are required", variant: "destructive" });
+    if (!assetForm.name) {
+      toast({ title: "Error", description: "Name is required", variant: "destructive" });
       return;
     }
+    
+    if (assetUseFile && !assetFile) {
+      toast({ title: "Error", description: "Please select a file to upload", variant: "destructive" });
+      return;
+    }
+    if (!assetUseFile && !assetForm.url) {
+      toast({ title: "Error", description: "Please enter a URL", variant: "destructive" });
+      return;
+    }
+    
     try {
       setLoading(true);
+      let url = assetForm.url;
+      
+      if (assetUseFile && assetFile) {
+        const uploaded = await uploadFile(assetFile);
+        if (!uploaded) return;
+        url = uploaded;
+      }
+      
       const response = await fetch("/api/assets", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(assetForm)
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ name: assetForm.name, type: assetForm.type, url })
       });
+      
       if (response.ok) {
         await loadAssets();
         setAssetForm({ name: "", type: "portfolio", url: "" });
+        clearAssetFile();
         toast({ title: "Success!", description: "Asset added" });
       }
     } catch (error) {
@@ -347,8 +564,12 @@ export default function Admin() {
   };
 
   const handleDeleteAsset = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this asset?")) return;
     try {
-      await fetch(`/api/assets/${id}`, { method: "DELETE" });
+      await fetch(`/api/assets/${id}`, { 
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
       await loadAssets();
       toast({ title: "Deleted", description: "Asset removed" });
     } catch (error) {
@@ -356,64 +577,53 @@ export default function Admin() {
     }
   };
 
-  const handleUpdateWebsiteImage = async (id: string) => {
-    // Check if we have either a file or a URL
-    if (useWebsiteFileUpload && !websiteImageFile) {
-      toast({ title: "Error", description: "Please select a file to upload", variant: "destructive" });
-      return;
-    }
-    if (!useWebsiteFileUpload && !newImageUrl.trim()) {
-      toast({ title: "Error", description: "Please enter an image URL", variant: "destructive" });
-      return;
-    }
+  // Site content handlers
+  const handleContentEdit = (id: string, value: string) => {
+    setEditingContent(prev => ({ ...prev, [id]: value }));
+  };
+
+  const handleSaveContent = async (id: string) => {
+    const value = editingContent[id];
+    if (value === undefined) return;
     
     try {
-      let imageUrl = newImageUrl;
-      
-      // If using file upload, upload the file first
-      if (useWebsiteFileUpload && websiteImageFile) {
-        const uploadedUrl = await uploadFile(websiteImageFile);
-        if (!uploadedUrl) {
-          return; // Upload failed, error toast already shown
-        }
-        imageUrl = uploadedUrl;
-      }
-      
-      const response = await fetch(`/api/website-images/${id}`, {
+      setLoading(true);
+      const response = await fetch(`/api/site-content/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: imageUrl })
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ value })
       });
+      
       if (response.ok) {
-        await loadWebsiteImages();
-        setEditingWebsiteImage(null);
-        setNewImageUrl("");
-        clearWebsiteImageFile();
-        toast({ title: "Success!", description: "Image replaced successfully" });
+        await loadSiteContent();
+        setEditingContent(prev => {
+          const copy = { ...prev };
+          delete copy[id];
+          return copy;
+        });
+        toast({ title: "Saved!", description: "Content updated successfully" });
       }
     } catch (error) {
-      toast({ title: "Error", description: "Failed to update image", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to save content", variant: "destructive" });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleResetWebsiteImage = async (id: string) => {
-    try {
-      const response = await fetch(`/api/website-images/${id}/reset`, { method: "POST" });
-      if (response.ok) {
-        await loadWebsiteImages();
-        toast({ title: "Reset", description: "Image restored to default" });
-      }
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to reset image", variant: "destructive" });
-    }
-  };
-
+  // Message handlers
   const handleDeleteMessage = (id: number) => {
     const updated = messages.filter(m => m.id !== id);
     setMessages(updated);
     localStorage.setItem("lumina_messages", JSON.stringify(updated));
     toast({ title: "Deleted", description: "Message removed" });
   };
+
+  // Group site content by section
+  const contentBySection = siteContent.reduce((acc, item) => {
+    if (!acc[item.section]) acc[item.section] = [];
+    acc[item.section].push(item);
+    return acc;
+  }, {} as Record<string, SiteContent[]>);
 
   if (!isAuthenticated) {
     return (
@@ -452,28 +662,111 @@ export default function Admin() {
           <div className="flex justify-between items-center mb-8">
             <div>
               <h1 className="text-3xl font-bold text-slate-900">Admin Dashboard</h1>
-              <p className="text-slate-600 mt-1">Manage your website content</p>
+              <p className="text-slate-600 mt-1">Full control over your website content</p>
             </div>
             <Button variant="outline" onClick={handleLogout} className="gap-2 text-slate-700 border-slate-400" data-testid="button-logout">
               <LogOut className="h-4 w-4" /> Logout
             </Button>
           </div>
 
-          <Tabs defaultValue="website" className="space-y-6">
-            <TabsList className="bg-white p-1 shadow-md rounded-xl">
-              <TabsTrigger value="website" className="gap-2 text-slate-700 data-[state=active]:bg-cyan-500 data-[state=active]:text-white px-6">
+          <Tabs defaultValue="content" className="space-y-6">
+            <TabsList className="bg-white p-1 shadow-md rounded-xl flex-wrap">
+              <TabsTrigger value="content" className="gap-2 text-slate-700 data-[state=active]:bg-emerald-500 data-[state=active]:text-white px-4">
+                <FileText className="h-4 w-4" /> Site Content
+              </TabsTrigger>
+              <TabsTrigger value="website" className="gap-2 text-slate-700 data-[state=active]:bg-cyan-500 data-[state=active]:text-white px-4">
                 <Globe className="h-4 w-4" /> Website Images
               </TabsTrigger>
-              <TabsTrigger value="portfolio" className="gap-2 text-slate-700 data-[state=active]:bg-purple-500 data-[state=active]:text-white px-6">
+              <TabsTrigger value="portfolio" className="gap-2 text-slate-700 data-[state=active]:bg-purple-500 data-[state=active]:text-white px-4">
                 <FolderOpen className="h-4 w-4" /> Portfolio
               </TabsTrigger>
-              <TabsTrigger value="assets" className="gap-2 text-slate-700 data-[state=active]:bg-amber-500 data-[state=active]:text-white px-6">
+              <TabsTrigger value="assets" className="gap-2 text-slate-700 data-[state=active]:bg-amber-500 data-[state=active]:text-white px-4">
                 <Upload className="h-4 w-4" /> Assets
               </TabsTrigger>
-              <TabsTrigger value="messages" className="gap-2 text-slate-700 data-[state=active]:bg-rose-500 data-[state=active]:text-white px-6">
+              <TabsTrigger value="messages" className="gap-2 text-slate-700 data-[state=active]:bg-rose-500 data-[state=active]:text-white px-4">
                 <Mail className="h-4 w-4" /> Messages ({messages.length})
               </TabsTrigger>
             </TabsList>
+
+            {/* Site Content Tab */}
+            <TabsContent value="content" className="space-y-6">
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader className="bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Site Content Management
+                  </CardTitle>
+                  <p className="text-emerald-100 text-sm mt-1">Edit all text content across your website</p>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {Object.entries(contentBySection).length === 0 ? (
+                    <div className="text-center py-12 text-slate-500">
+                      <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                      <p>Loading site content...</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-8">
+                      {Object.entries(contentBySection).map(([section, items]) => (
+                        <div key={section} className="border-2 border-slate-200 rounded-xl p-6">
+                          <h3 className="text-lg font-bold text-slate-900 capitalize mb-4 flex items-center gap-2">
+                            <span className="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            {section} Section
+                          </h3>
+                          <div className="space-y-4">
+                            {items.map((item) => (
+                              <div key={item.id} className="bg-slate-50 rounded-lg p-4">
+                                <label className="block text-sm font-medium text-slate-700 mb-2 capitalize">
+                                  {item.key.replace(/-/g, ' ')}
+                                </label>
+                                {item.type === "textarea" ? (
+                                  <Textarea
+                                    value={editingContent[item.id] ?? item.value}
+                                    onChange={(e) => handleContentEdit(item.id, e.target.value)}
+                                    className="text-slate-900 bg-white border-2 min-h-[100px]"
+                                    data-testid={`textarea-${item.id}`}
+                                  />
+                                ) : (
+                                  <Input
+                                    value={editingContent[item.id] ?? item.value}
+                                    onChange={(e) => handleContentEdit(item.id, e.target.value)}
+                                    className="text-slate-900 bg-white border-2"
+                                    data-testid={`input-${item.id}`}
+                                  />
+                                )}
+                                {editingContent[item.id] !== undefined && editingContent[item.id] !== item.value && (
+                                  <div className="flex gap-2 mt-2">
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleSaveContent(item.id)}
+                                      disabled={loading}
+                                      className="bg-emerald-600 hover:bg-emerald-700"
+                                      data-testid={`save-${item.id}`}
+                                    >
+                                      <Save className="h-3 w-3 mr-1" /> Save Changes
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setEditingContent(prev => {
+                                        const copy = { ...prev };
+                                        delete copy[item.id];
+                                        return copy;
+                                      })}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
             {/* Website Images Tab */}
             <TabsContent value="website" className="space-y-6">
@@ -497,7 +790,7 @@ export default function Admin() {
                         <div key={img.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-cyan-300 transition-colors">
                           <div className="aspect-video relative bg-slate-100">
                             <img
-                              src={img.currentUrl}
+                              src={websiteImagePreviews[img.id] || img.currentUrl}
                               alt={img.name}
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -509,100 +802,72 @@ export default function Admin() {
                                 Modified
                               </span>
                             )}
+                            {websiteImagePreviews[img.id] && (
+                              <span className="absolute top-2 left-2 bg-cyan-500 text-white text-xs px-2 py-1 rounded-full font-medium">
+                                New Preview
+                              </span>
+                            )}
                           </div>
                           <div className="p-4 bg-slate-50">
                             <h3 className="font-bold text-slate-900 text-lg">{img.name}</h3>
-                            <p className="text-slate-600 text-sm mb-3">📍 Used in: {img.location}</p>
+                            <p className="text-slate-600 text-sm mb-4">Used in: {img.location}</p>
                             
-                            {editingWebsiteImage === img.id ? (
-                              <div className="space-y-3">
-                                {/* Toggle between file upload and URL */}
-                                <div className="flex gap-2 mb-2">
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={useWebsiteFileUpload ? "default" : "outline"}
-                                    onClick={() => { setUseWebsiteFileUpload(true); setNewImageUrl(""); }}
-                                    className={useWebsiteFileUpload ? "bg-cyan-600 hover:bg-cyan-700" : ""}
-                                  >
-                                    <Upload className="h-3 w-3 mr-1" /> Upload
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={!useWebsiteFileUpload ? "default" : "outline"}
-                                    onClick={() => { setUseWebsiteFileUpload(false); clearWebsiteImageFile(); }}
-                                    className={!useWebsiteFileUpload ? "bg-cyan-600 hover:bg-cyan-700" : ""}
-                                  >
-                                    <Globe className="h-3 w-3 mr-1" /> URL
-                                  </Button>
-                                </div>
-                                
-                                {useWebsiteFileUpload ? (
-                                  <div className="space-y-2">
-                                    {!websiteImageFile ? (
-                                      <label className="flex flex-col items-center justify-center h-20 border-2 border-cyan-200 border-dashed rounded-lg cursor-pointer hover:bg-cyan-50 transition-colors">
-                                        <Upload className="h-6 w-6 text-cyan-400 mb-1" />
-                                        <span className="text-xs text-slate-600">Click to select image</span>
-                                        <input
-                                          type="file"
-                                          accept="image/*"
-                                          onChange={handleWebsiteImageFileSelect}
-                                          className="hidden"
-                                        />
-                                      </label>
-                                    ) : (
-                                      <div className="flex items-center gap-2 p-2 bg-white rounded-lg border-2 border-cyan-200">
-                                        {websiteImagePreview && (
-                                          <img src={websiteImagePreview} alt="Preview" className="w-12 h-12 rounded object-cover" />
-                                        )}
-                                        <div className="flex-1 min-w-0">
-                                          <p className="text-xs font-semibold text-slate-900 truncate">{websiteImageFile.name}</p>
-                                          <p className="text-xs text-slate-500">{(websiteImageFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                                        </div>
-                                        <Button type="button" size="sm" variant="ghost" onClick={clearWebsiteImageFile}>
-                                          <X className="h-3 w-3" />
-                                        </Button>
-                                      </div>
-                                    )}
-                                    {uploading && (
-                                      <div className="h-1.5 bg-cyan-100 rounded-full overflow-hidden">
-                                        <div className="h-full bg-cyan-600 transition-all" style={{ width: `${uploadProgress}%` }} />
-                                      </div>
-                                    )}
+                            {/* Always visible file upload */}
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => handleWebsiteImageFileSelect(img.id, e)}
+                                  className="hidden"
+                                  id={`file-${img.id}`}
+                                  data-testid={`file-input-${img.id}`}
+                                />
+                                <label
+                                  htmlFor={`file-${img.id}`}
+                                  className="flex-1 flex items-center justify-center gap-2 h-10 px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg cursor-pointer transition-colors font-medium"
+                                >
+                                  <Upload className="h-4 w-4" />
+                                  {websiteImageFiles[img.id] ? "Change File" : "Upload from Device"}
+                                </label>
+                              </div>
+                              
+                              {websiteImageFiles[img.id] && (
+                                <div className="flex items-center gap-2 p-2 bg-white rounded-lg border-2 border-cyan-200">
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-slate-900 truncate">{websiteImageFiles[img.id].name}</p>
+                                    <p className="text-xs text-slate-500">{(websiteImageFiles[img.id].size / 1024 / 1024).toFixed(2)} MB</p>
                                   </div>
-                                ) : (
-                                  <Input
-                                    type="url"
-                                    placeholder="Enter new image URL..."
-                                    value={newImageUrl}
-                                    onChange={(e) => setNewImageUrl(e.target.value)}
-                                    className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                                  />
-                                )}
-                                
-                                <div className="flex gap-2">
-                                  <Button size="sm" onClick={() => handleUpdateWebsiteImage(img.id)} disabled={uploading} className="gap-1 bg-green-600 hover:bg-green-700">
-                                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                                    {uploading ? "Uploading..." : "Save"}
-                                  </Button>
-                                  <Button size="sm" variant="outline" onClick={() => { setEditingWebsiteImage(null); setNewImageUrl(""); clearWebsiteImageFile(); }}>
-                                    <X className="h-4 w-4" /> Cancel
+                                  <Button size="sm" variant="ghost" onClick={() => clearWebsiteImageFile(img.id)}>
+                                    <X className="h-4 w-4" />
                                   </Button>
                                 </div>
-                              </div>
-                            ) : (
+                              )}
+                              
                               <div className="flex gap-2">
-                                <Button size="sm" onClick={() => { setEditingWebsiteImage(img.id); setNewImageUrl(img.currentUrl); setUseWebsiteFileUpload(true); }} className="gap-1 bg-cyan-600 hover:bg-cyan-700">
-                                  <Upload className="h-4 w-4" /> Replace
-                                </Button>
+                                {websiteImageFiles[img.id] && (
+                                  <Button
+                                    onClick={() => handleUpdateWebsiteImage(img.id)}
+                                    disabled={loading || uploading}
+                                    className="flex-1 bg-cyan-600 hover:bg-cyan-700"
+                                    data-testid={`save-image-${img.id}`}
+                                  >
+                                    {uploading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Check className="h-4 w-4 mr-1" />}
+                                    Save New Image
+                                  </Button>
+                                )}
                                 {img.currentUrl !== img.defaultUrl && (
-                                  <Button size="sm" variant="outline" onClick={() => handleResetWebsiteImage(img.id)} className="gap-1 text-amber-600 border-amber-300 hover:bg-amber-50">
-                                    <RotateCcw className="h-4 w-4" /> Reset to Default
+                                  <Button
+                                    variant="outline"
+                                    onClick={() => handleResetWebsiteImage(img.id)}
+                                    className="gap-1"
+                                    data-testid={`reset-image-${img.id}`}
+                                  >
+                                    <RotateCcw className="h-4 w-4" /> Reset
                                   </Button>
                                 )}
                               </div>
-                            )}
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -614,7 +879,7 @@ export default function Admin() {
 
             {/* Portfolio Tab */}
             <TabsContent value="portfolio" className="space-y-6">
-              {/* Add Form */}
+              {/* Add Portfolio Form */}
               <Card className="bg-white shadow-lg border-0">
                 <CardHeader className="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-t-lg">
                   <CardTitle className="flex items-center gap-2">
@@ -624,207 +889,205 @@ export default function Admin() {
                 </CardHeader>
                 <CardContent className="p-6">
                   <form onSubmit={handleAddPortfolio} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-sm font-bold text-slate-900 block mb-2">📝 Title *</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Title *</label>
                         <Input
                           placeholder="Project title..."
-                          value={formData.title}
-                          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                          className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                          value={portfolioForm.title}
+                          onChange={(e) => setPortfolioForm(prev => ({ ...prev, title: e.target.value }))}
+                          className="text-slate-900 bg-white border-2"
+                          data-testid="input-portfolio-title"
                         />
                       </div>
                       <div>
-                        <label className="text-sm font-bold text-slate-900 block mb-2">📂 Category *</label>
-                        <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
-                          <SelectTrigger className="border-2 text-slate-900">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Client</label>
+                        <Input
+                          placeholder="Client name..."
+                          value={portfolioForm.client}
+                          onChange={(e) => setPortfolioForm(prev => ({ ...prev, client: e.target.value }))}
+                          className="text-slate-900 bg-white border-2"
+                          data-testid="input-portfolio-client"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+                        <Select
+                          value={portfolioForm.category}
+                          onValueChange={(v) => setPortfolioForm(prev => ({ ...prev, category: v as "web" | "graphic" | "video" }))}
+                        >
+                          <SelectTrigger className="bg-white border-2" data-testid="select-portfolio-category">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="web">🌐 Web Development</SelectItem>
-                            <SelectItem value="graphic">🎨 Graphic Design</SelectItem>
-                            <SelectItem value="video">🎬 Video Editing</SelectItem>
+                            <SelectItem value="web">Web Design</SelectItem>
+                            <SelectItem value="graphic">Graphic Design</SelectItem>
+                            <SelectItem value="video">Video Editing</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div>
-                        <label className="text-sm font-bold text-slate-900 block mb-2">👤 Client</label>
-                        <Input
-                          placeholder="Client name..."
-                          value={formData.client}
-                          onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                        />
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                        <Select
+                          value={portfolioForm.isVideo.toString()}
+                          onValueChange={(v) => setPortfolioForm(prev => ({ ...prev, isVideo: parseInt(v) }))}
+                        >
+                          <SelectTrigger className="bg-white border-2" data-testid="select-portfolio-type">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">Image</SelectItem>
+                            <SelectItem value="1">Video</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                     
-                    {/* Image Upload Section */}
-                    <div className="border-2 border-dashed border-purple-300 rounded-xl p-4 bg-purple-50/50">
-                      <div className="flex items-center justify-between mb-4">
-                        <label className="text-sm font-bold text-slate-900">🖼️ Image/Video *</label>
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={useFileUpload ? "default" : "outline"}
-                            onClick={() => { setUseFileUpload(true); setFormData({ ...formData, image: "" }); }}
-                            className={useFileUpload ? "bg-purple-600 hover:bg-purple-700" : ""}
-                          >
-                            <Upload className="h-4 w-4 mr-1" /> Upload File
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={!useFileUpload ? "default" : "outline"}
-                            onClick={() => { setUseFileUpload(false); clearFileSelection(); }}
-                            className={!useFileUpload ? "bg-purple-600 hover:bg-purple-700" : ""}
-                          >
-                            <Globe className="h-4 w-4 mr-1" /> Use URL
-                          </Button>
-                        </div>
+                    {/* File Upload - Always Visible */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Image/Video File *</label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          ref={portfolioInputRef}
+                          type="file"
+                          accept="image/*,video/mp4,video/webm"
+                          onChange={handlePortfolioFileSelect}
+                          className="hidden"
+                          id="portfolio-file-input"
+                          data-testid="input-portfolio-file"
+                        />
+                        <label
+                          htmlFor="portfolio-file-input"
+                          className="flex items-center justify-center gap-2 h-12 px-6 bg-purple-600 hover:bg-purple-700 text-white rounded-lg cursor-pointer transition-colors font-medium"
+                        >
+                          <Upload className="h-5 w-5" />
+                          {portfolioFile ? "Change File" : "Upload from Device"}
+                        </label>
+                        <span className="text-sm text-slate-500">Max 50MB (JPEG, PNG, GIF, WebP, MP4, WebM)</span>
                       </div>
                       
-                      {useFileUpload ? (
-                        <div className="space-y-3">
-                          {!selectedFile ? (
-                            <label className="flex flex-col items-center justify-center h-32 border-2 border-purple-200 border-dashed rounded-lg cursor-pointer hover:bg-purple-100/50 transition-colors">
-                              <Upload className="h-8 w-8 text-purple-400 mb-2" />
-                              <span className="text-sm text-slate-600">Click to select file from device</span>
-                              <span className="text-xs text-slate-400 mt-1">Supports: JPEG, PNG, GIF, WebP, MP4, WebM (max 50MB)</span>
-                              <input
-                                type="file"
-                                accept="image/*,video/*"
-                                onChange={handleFileSelect}
-                                className="hidden"
-                              />
-                            </label>
-                          ) : (
-                            <div className="flex items-center gap-4 p-3 bg-white rounded-lg border-2 border-purple-200">
-                              {previewUrl && (
-                                <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-100 flex-shrink-0">
-                                  {selectedFile.type.startsWith("video/") ? (
-                                    <video src={previewUrl} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
-                                  )}
-                                </div>
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-slate-900 truncate">{selectedFile.name}</p>
-                                <p className="text-sm text-slate-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                              </div>
-                              <Button type="button" size="sm" variant="outline" onClick={clearFileSelection}>
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </div>
+                      {portfolioFile && (
+                        <div className="mt-3 flex items-center gap-3 p-3 bg-purple-50 rounded-lg border-2 border-purple-200">
+                          {portfolioPreview && (
+                            <img src={portfolioPreview} alt="Preview" className="w-20 h-20 rounded-lg object-cover" />
                           )}
-                          
-                          {uploading && (
-                            <div className="space-y-2">
-                              <div className="h-2 bg-purple-100 rounded-full overflow-hidden">
-                                <div 
-                                  className="h-full bg-purple-600 transition-all duration-300"
-                                  style={{ width: `${uploadProgress}%` }}
-                                />
-                              </div>
-                              <p className="text-sm text-purple-600 text-center">Uploading... {uploadProgress}%</p>
-                            </div>
-                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-slate-900 truncate">{portfolioFile.name}</p>
+                            <p className="text-sm text-slate-500">{(portfolioFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                          </div>
+                          <Button type="button" size="sm" variant="ghost" onClick={clearPortfolioFile}>
+                            <X className="h-5 w-5" />
+                          </Button>
                         </div>
-                      ) : (
-                        <Input
-                          type="url"
-                          placeholder="https://example.com/image.jpg"
-                          value={formData.image}
-                          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                          className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                        />
+                      )}
+                      
+                      {uploading && (
+                        <div className="mt-2 h-2 bg-purple-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-purple-600 transition-all" style={{ width: `${uploadProgress}%` }} />
+                        </div>
                       )}
                     </div>
                     
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={formData.isVideo === 1}
-                          onChange={(e) => setFormData({ ...formData, isVideo: e.target.checked ? 1 : 0 })}
-                          className="w-5 h-5"
-                        />
-                        <span className="font-semibold text-slate-900">🎬 This is a video</span>
-                      </label>
-                      <Button type="submit" disabled={loading || uploading} className="ml-auto gap-2 bg-purple-600 hover:bg-purple-700">
-                        {loading || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                        {uploading ? "Uploading..." : "Add Item"}
-                      </Button>
-                    </div>
+                    <Button type="submit" disabled={loading || uploading || !portfolioFile} className="w-full bg-purple-600 hover:bg-purple-700 h-12" data-testid="button-add-portfolio">
+                      {loading || uploading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
+                      Add to Portfolio
+                    </Button>
                   </form>
                 </CardContent>
               </Card>
 
-              {/* Portfolio Grid */}
+              {/* Portfolio Items List */}
               <Card className="bg-white shadow-lg border-0">
                 <CardHeader>
                   <CardTitle className="text-slate-900">Portfolio Items ({portfolio.length})</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
+                <CardContent>
                   {portfolio.length === 0 ? (
                     <div className="text-center py-12 text-slate-500">
                       <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-50" />
                       <p>No portfolio items yet. Add your first project above!</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {portfolio.map((item) => (
-                        <div key={item.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-purple-300 transition-all hover:shadow-lg group">
+                        <div key={item.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-purple-300 transition-colors">
                           <div className="aspect-video relative bg-slate-100">
                             <img
-                              src={item.image}
+                              src={editingPortfolio === item.id && editPortfolioPreview ? editPortfolioPreview : item.image}
                               alt={item.title}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Image+Error";
+                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Image";
                               }}
                             />
-                            <span className={`absolute top-2 left-2 text-xs px-2 py-1 rounded-full font-medium text-white ${
-                              item.category === "web" ? "bg-cyan-500" :
+                            <span className={`absolute top-2 right-2 text-white text-xs px-2 py-1 rounded-full font-medium ${
+                              item.category === "web" ? "bg-cyan-500" : 
                               item.category === "graphic" ? "bg-purple-500" : "bg-amber-500"
                             }`}>
-                              {item.category === "web" ? "🌐 Web" : item.category === "graphic" ? "🎨 Design" : "🎬 Video"}
+                              {item.category === "web" ? "Web" : item.category === "graphic" ? "Graphic" : "Video"}
                             </span>
                           </div>
-                          <div className="p-3 bg-slate-50">
+                          <div className="p-4">
                             {editingPortfolio === item.id ? (
-                              <div className="space-y-2">
+                              <div className="space-y-3">
                                 <Input
-                                  value={item.title}
-                                  onChange={(e) => setPortfolio(portfolio.map(p => p.id === item.id ? { ...p, title: e.target.value } : p))}
-                                  className="text-sm text-slate-900"
+                                  value={editPortfolioForm.title || ""}
+                                  onChange={(e) => setEditPortfolioForm(prev => ({ ...prev, title: e.target.value }))}
+                                  placeholder="Title"
+                                  className="text-slate-900 bg-white border-2"
                                 />
                                 <Input
-                                  value={item.image}
-                                  onChange={(e) => setPortfolio(portfolio.map(p => p.id === item.id ? { ...p, image: e.target.value } : p))}
-                                  className="text-sm text-slate-900"
-                                  placeholder="Image URL"
+                                  value={editPortfolioForm.client || ""}
+                                  onChange={(e) => setEditPortfolioForm(prev => ({ ...prev, client: e.target.value }))}
+                                  placeholder="Client"
+                                  className="text-slate-900 bg-white border-2"
                                 />
+                                
+                                {/* Edit image upload */}
+                                <div>
+                                  <input
+                                    type="file"
+                                    accept="image/*,video/mp4,video/webm"
+                                    onChange={handleEditPortfolioFileSelect}
+                                    className="hidden"
+                                    id={`edit-file-${item.id}`}
+                                  />
+                                  <label
+                                    htmlFor={`edit-file-${item.id}`}
+                                    className="flex items-center justify-center gap-2 h-10 w-full bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-lg cursor-pointer transition-colors font-medium"
+                                  >
+                                    <Upload className="h-4 w-4" />
+                                    {editPortfolioFile ? "Change Image" : "Replace Image"}
+                                  </label>
+                                  {editPortfolioFile && (
+                                    <p className="text-xs text-slate-600 mt-1 truncate">{editPortfolioFile.name}</p>
+                                  )}
+                                </div>
+                                
                                 <div className="flex gap-2">
-                                  <Button size="sm" onClick={() => handleUpdatePortfolio(item.id, { title: item.title, image: item.image })} className="bg-green-600">
-                                    <Check className="h-3 w-3" />
+                                  <Button size="sm" onClick={() => handleUpdatePortfolio(item.id)} disabled={loading} className="flex-1 bg-purple-600 hover:bg-purple-700">
+                                    <Check className="h-4 w-4 mr-1" /> Save
                                   </Button>
-                                  <Button size="sm" variant="outline" onClick={() => { setEditingPortfolio(null); loadPortfolio(); }}>
-                                    <X className="h-3 w-3" />
+                                  <Button size="sm" variant="outline" onClick={() => {
+                                    setEditingPortfolio(null);
+                                    setEditPortfolioFile(null);
+                                    if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview);
+                                    setEditPortfolioPreview(null);
+                                  }}>
+                                    Cancel
                                   </Button>
                                 </div>
                               </div>
                             ) : (
                               <>
-                                <h3 className="font-bold text-slate-900 text-sm truncate">{item.title}</h3>
-                                {item.client && <p className="text-slate-500 text-xs truncate">👤 {item.client}</p>}
-                                <div className="flex gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <Button size="sm" variant="outline" onClick={() => setEditingPortfolio(item.id)} className="h-7 px-2">
-                                    <Pencil className="h-3 w-3" />
+                                <h3 className="font-bold text-slate-900">{item.title}</h3>
+                                {item.client && <p className="text-sm text-slate-600">{item.client}</p>}
+                                <div className="flex gap-2 mt-3">
+                                  <Button size="sm" variant="outline" onClick={() => startEditPortfolio(item)} className="flex-1">
+                                    <Pencil className="h-4 w-4 mr-1" /> Edit
                                   </Button>
-                                  <Button size="sm" variant="outline" onClick={() => handleDeletePortfolio(item.id)} className="h-7 px-2 text-red-600 hover:bg-red-50">
-                                    <Trash2 className="h-3 w-3" />
+                                  <Button size="sm" variant="destructive" onClick={() => handleDeletePortfolio(item.id)} data-testid={`delete-portfolio-${item.id}`}>
+                                    <Trash2 className="h-4 w-4" />
                                   </Button>
                                 </div>
                               </>
@@ -840,75 +1103,114 @@ export default function Admin() {
 
             {/* Assets Tab */}
             <TabsContent value="assets" className="space-y-6">
-              {/* Add Asset Form */}
               <Card className="bg-white shadow-lg border-0">
                 <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-t-lg">
                   <CardTitle className="flex items-center gap-2">
-                    <Upload className="h-5 w-5" />
+                    <Plus className="h-5 w-5" />
                     Upload New Asset
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
-                  <form onSubmit={handleAddAsset} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <form onSubmit={handleAddAsset} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Asset Name *</label>
+                        <Input
+                          placeholder="Asset name..."
+                          value={assetForm.name}
+                          onChange={(e) => setAssetForm(prev => ({ ...prev, name: e.target.value }))}
+                          className="text-slate-900 bg-white border-2"
+                          data-testid="input-asset-name"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                        <Select
+                          value={assetForm.type}
+                          onValueChange={(v) => setAssetForm(prev => ({ ...prev, type: v }))}
+                        >
+                          <SelectTrigger className="bg-white border-2" data-testid="select-asset-type">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="portfolio">Portfolio</SelectItem>
+                            <SelectItem value="hero">Hero</SelectItem>
+                            <SelectItem value="service">Service</SelectItem>
+                            <SelectItem value="about">About</SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
+                    {/* File Upload - Always Visible */}
                     <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">📝 Asset Name *</label>
-                      <Input
-                        placeholder="e.g., Hero Background"
-                        value={assetForm.name}
-                        onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
-                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                      />
+                      <label className="block text-sm font-medium text-slate-700 mb-2">File *</label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          ref={assetInputRef}
+                          type="file"
+                          accept="image/*,video/mp4,video/webm"
+                          onChange={handleAssetFileSelect}
+                          className="hidden"
+                          id="asset-file-input"
+                          data-testid="input-asset-file"
+                        />
+                        <label
+                          htmlFor="asset-file-input"
+                          className="flex items-center justify-center gap-2 h-12 px-6 bg-amber-600 hover:bg-amber-700 text-white rounded-lg cursor-pointer transition-colors font-medium"
+                        >
+                          <Upload className="h-5 w-5" />
+                          {assetFile ? "Change File" : "Upload from Device"}
+                        </label>
+                        <span className="text-sm text-slate-500">Max 50MB</span>
+                      </div>
+                      
+                      {assetFile && (
+                        <div className="mt-3 flex items-center gap-3 p-3 bg-amber-50 rounded-lg border-2 border-amber-200">
+                          {assetPreview && (
+                            <img src={assetPreview} alt="Preview" className="w-20 h-20 rounded-lg object-cover" />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-slate-900 truncate">{assetFile.name}</p>
+                            <p className="text-sm text-slate-500">{(assetFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                          </div>
+                          <Button type="button" size="sm" variant="ghost" onClick={clearAssetFile}>
+                            <X className="h-5 w-5" />
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {uploading && (
+                        <div className="mt-2 h-2 bg-amber-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-amber-600 transition-all" style={{ width: `${uploadProgress}%` }} />
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">📂 Asset Type *</label>
-                      <Select value={assetForm.type} onValueChange={(val) => setAssetForm({ ...assetForm, type: val })}>
-                        <SelectTrigger className="border-2 text-slate-900">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="portfolio">Portfolio</SelectItem>
-                          <SelectItem value="hero">Hero Section</SelectItem>
-                          <SelectItem value="service">Service Image</SelectItem>
-                          <SelectItem value="about">About Section</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <label className="text-sm font-bold text-slate-900 block mb-2">🔗 Asset URL *</label>
-                      <Input
-                        type="url"
-                        placeholder="https://..."
-                        value={assetForm.url}
-                        onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
-                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
-                      />
-                    </div>
-                    <div className="md:col-span-3 flex justify-end">
-                      <Button type="submit" disabled={loading} className="gap-2 bg-amber-600 hover:bg-amber-700">
-                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                        Upload Asset
-                      </Button>
-                    </div>
+                    
+                    <Button type="submit" disabled={loading || uploading || !assetFile} className="w-full bg-amber-600 hover:bg-amber-700 h-12" data-testid="button-add-asset">
+                      {loading || uploading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
+                      Upload Asset
+                    </Button>
                   </form>
                 </CardContent>
               </Card>
 
-              {/* Assets Grid */}
+              {/* Assets List */}
               <Card className="bg-white shadow-lg border-0">
                 <CardHeader>
                   <CardTitle className="text-slate-900">Uploaded Assets ({assets.length})</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
+                <CardContent>
                   {assets.length === 0 ? (
                     <div className="text-center py-12 text-slate-500">
                       <Upload className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>No assets uploaded yet. Add your first asset above!</p>
+                      <p>No assets uploaded yet.</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {assets.map((asset) => (
-                        <div key={asset.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-amber-300 transition-all hover:shadow-lg group">
+                        <div key={asset.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-amber-300 transition-colors">
                           <div className="aspect-video relative bg-slate-100">
                             <img
                               src={asset.url}
@@ -918,18 +1220,24 @@ export default function Admin() {
                                 (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Asset";
                               }}
                             />
-                            <span className="absolute top-2 left-2 text-xs px-2 py-1 rounded-full font-medium text-white bg-amber-500">
+                            <span className="absolute top-2 right-2 bg-amber-500 text-white text-xs px-2 py-1 rounded-full font-medium capitalize">
                               {asset.type}
                             </span>
                           </div>
-                          <div className="p-3 bg-slate-50 flex items-center justify-between">
-                            <div className="min-w-0 flex-1">
-                              <h3 className="font-bold text-slate-900 text-sm truncate">{asset.name}</h3>
-                              <p className="text-slate-500 text-xs">📅 {asset.createdAt ? format(new Date(asset.createdAt), "MMM d, yyyy") : "N/A"}</p>
+                          <div className="p-4">
+                            <h3 className="font-bold text-slate-900 truncate">{asset.name}</h3>
+                            <p className="text-xs text-slate-500 truncate mt-1">{asset.url}</p>
+                            <div className="flex gap-2 mt-3">
+                              <Button size="sm" variant="outline" className="flex-1" onClick={() => {
+                                navigator.clipboard.writeText(asset.url);
+                                toast({ title: "Copied!", description: "URL copied to clipboard" });
+                              }}>
+                                <Eye className="h-4 w-4 mr-1" /> Copy URL
+                              </Button>
+                              <Button size="sm" variant="destructive" onClick={() => handleDeleteAsset(asset.id)} data-testid={`delete-asset-${asset.id}`}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </div>
-                            <Button size="sm" variant="outline" onClick={() => handleDeleteAsset(asset.id)} className="h-7 px-2 text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
                           </div>
                         </div>
                       ))}
@@ -947,12 +1255,13 @@ export default function Admin() {
                     <Mail className="h-5 w-5" />
                     Contact Messages
                   </CardTitle>
+                  <p className="text-rose-100 text-sm mt-1">Messages received from the contact form</p>
                 </CardHeader>
                 <CardContent className="p-6">
                   {messages.length === 0 ? (
                     <div className="text-center py-12 text-slate-500">
                       <Mail className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>No messages yet</p>
+                      <p>No messages yet.</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -961,17 +1270,19 @@ export default function Admin() {
                           <div className="flex justify-between items-start mb-2">
                             <div>
                               <h3 className="font-bold text-slate-900">{msg.name}</h3>
-                              <p className="text-slate-600 text-sm">{msg.email}</p>
+                              <p className="text-sm text-slate-600">{msg.email}</p>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="text-slate-500 text-xs">{format(new Date(msg.date), "MMM d, yyyy")}</span>
-                              <Button size="sm" variant="outline" onClick={() => handleDeleteMessage(msg.id)} className="h-7 px-2 text-red-600 hover:bg-red-50">
-                                <Trash2 className="h-3 w-3" />
+                              <span className="text-xs text-slate-500">
+                                {format(new Date(msg.date), "MMM d, yyyy")}
+                              </span>
+                              <Button size="sm" variant="destructive" onClick={() => handleDeleteMessage(msg.id)} data-testid={`delete-message-${msg.id}`}>
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
                           </div>
-                          <h4 className="font-semibold text-slate-800 mb-1">{msg.subject}</h4>
-                          <p className="text-slate-600 text-sm">{msg.message}</p>
+                          <p className="font-medium text-slate-800 mb-1">{msg.subject}</p>
+                          <p className="text-slate-600">{msg.message}</p>
                         </div>
                       ))}
                     </div>
