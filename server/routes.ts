@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPortfolioSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertAssetSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -69,6 +69,55 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete portfolio item" });
+    }
+  });
+
+  // Asset management routes
+  app.get("/api/assets", async (req, res) => {
+    try {
+      const type = req.query.type as string;
+      const allAssets = type ? await storage.getAssetsByType(type) : await storage.getAssets();
+      res.json(allAssets);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch assets" });
+    }
+  });
+
+  app.post("/api/assets", async (req, res) => {
+    try {
+      const validation = insertAssetSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid asset data" });
+      }
+      const asset = await storage.createAsset(validation.data);
+      res.status(201).json(asset);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create asset" });
+    }
+  });
+
+  app.patch("/api/assets/:id", async (req, res) => {
+    try {
+      const validation = insertAssetSchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid asset data" });
+      }
+      const asset = await storage.updateAsset(req.params.id, validation.data);
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      res.json(asset);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update asset" });
+    }
+  });
+
+  app.delete("/api/assets/:id", async (req, res) => {
+    try {
+      await storage.deleteAsset(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete asset" });
     }
   });
 

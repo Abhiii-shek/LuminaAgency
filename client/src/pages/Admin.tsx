@@ -29,11 +29,21 @@ interface PortfolioItem {
   createdAt?: string;
 }
 
+interface Asset {
+  id: string;
+  name: string;
+  type: string;
+  url: string;
+  mimeType?: string;
+  createdAt?: string;
+}
+
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
@@ -47,6 +57,14 @@ export default function Admin() {
     isVideo: 0
   });
 
+  // Form state for adding assets
+  const [assetForm, setAssetForm] = useState({
+    name: "",
+    type: "portfolio",
+    url: "",
+    mimeType: ""
+  });
+
   useEffect(() => {
     // Check if already logged in
     const auth = sessionStorage.getItem("lumina_admin_auth");
@@ -54,6 +72,7 @@ export default function Admin() {
       setIsAuthenticated(true);
       loadMessages();
       loadPortfolio();
+      loadAssets();
     }
   }, []);
 
@@ -169,6 +188,82 @@ export default function Admin() {
     }
   };
 
+  const loadAssets = async () => {
+    try {
+      const response = await fetch("/api/assets");
+      if (response.ok) {
+        const items = await response.json();
+        setAssets(items);
+      }
+    } catch (error) {
+      console.error("Failed to load assets:", error);
+    }
+  };
+
+  const handleAddAsset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assetForm.name || !assetForm.url) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in name and URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch("/api/assets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(assetForm)
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Success",
+          description: "Asset uploaded successfully"
+        });
+        setAssetForm({ name: "", type: "portfolio", url: "", mimeType: "" });
+        await loadAssets();
+      } else {
+        throw new Error("Failed to add asset");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to upload asset",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAsset = async (id: string) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/assets/${id}`, { method: "DELETE" });
+      if (response.ok) {
+        toast({
+          title: "Success",
+          description: "Asset deleted successfully"
+        });
+        await loadAssets();
+      } else {
+        throw new Error("Failed to delete");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete asset",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     // Simple mock authentication
@@ -262,8 +357,9 @@ export default function Admin() {
         <p className="text-muted-foreground mb-8">Manage your portfolio and inquiries.</p>
 
         <Tabs defaultValue="portfolio" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="portfolio" data-testid="tab-portfolio">Portfolio</TabsTrigger>
+            <TabsTrigger value="assets" data-testid="tab-assets">Assets</TabsTrigger>
             <TabsTrigger value="messages" data-testid="tab-messages">Messages</TabsTrigger>
           </TabsList>
 
@@ -397,6 +493,126 @@ export default function Admin() {
                         </Button>
                       </div>
                     ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Assets Tab */}
+          <TabsContent value="assets" className="space-y-6">
+            {/* Upload Asset Form */}
+            <Card className="bg-white border-none shadow-sm">
+              <CardHeader className="border-b border-border/10 bg-secondary/5">
+                <CardTitle className="font-medium text-lg flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  Upload Asset
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <form onSubmit={handleAddAsset} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium">Asset Name *</label>
+                      <Input
+                        placeholder="e.g., Hero Background"
+                        value={assetForm.name}
+                        onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
+                        className="mt-1"
+                        data-testid="input-asset-name"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium">Asset Type *</label>
+                      <Select value={assetForm.type} onValueChange={(val) => setAssetForm({ ...assetForm, type: val })}>
+                        <SelectTrigger className="mt-1" data-testid="select-asset-type">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="portfolio">Portfolio</SelectItem>
+                          <SelectItem value="hero">Hero Section</SelectItem>
+                          <SelectItem value="service">Service</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium">Image/Video URL *</label>
+                    <Input
+                      placeholder="https://..."
+                      value={assetForm.url}
+                      onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
+                      className="mt-1"
+                      data-testid="input-asset-url"
+                    />
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    disabled={loading}
+                    className="w-full md:w-auto"
+                    data-testid="button-upload-asset"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                    Upload Asset
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Assets List */}
+            <Card className="bg-white border-none shadow-sm">
+              <CardHeader className="border-b border-border/10 bg-secondary/5">
+                <CardTitle className="font-medium text-lg">All Assets ({assets.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {assets.length === 0 ? (
+                  <div className="p-12 text-center text-muted-foreground">
+                    No assets yet. Upload one to get started!
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-secondary/5 border-b border-border/10">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-sm font-medium">Name</th>
+                          <th className="px-6 py-3 text-left text-sm font-medium">Type</th>
+                          <th className="px-6 py-3 text-left text-sm font-medium">URL</th>
+                          <th className="px-6 py-3 text-left text-sm font-medium">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/10">
+                        {assets.map((asset) => (
+                          <tr key={asset.id} className="hover:bg-secondary/5 transition-colors">
+                            <td className="px-6 py-4 text-sm font-medium text-foreground">{asset.name}</td>
+                            <td className="px-6 py-4 text-sm">
+                              <span className="bg-cyan-100 text-cyan-800 px-2 py-1 rounded text-xs font-medium">
+                                {asset.type}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-xs">
+                              <a href={asset.url} target="_blank" rel="noopener noreferrer" className="hover:underline text-cyan-600">
+                                View
+                              </a>
+                            </td>
+                            <td className="px-6 py-4 text-sm">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteAsset(asset.id)}
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                data-testid={`button-delete-asset-${asset.id}`}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </CardContent>

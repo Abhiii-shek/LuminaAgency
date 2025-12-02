@@ -19,6 +19,15 @@ export const portfolioItems = pgTable("portfolio_items", {
   createdAt: varchar("created_at").default(sql`now()`),
 });
 
+export const assets = pgTable("assets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // portfolio, hero, service, etc
+  url: text("url").notNull(),
+  mimeType: text("mime_type"),
+  createdAt: varchar("created_at").default(sql`now()`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -29,7 +38,14 @@ export const insertPortfolioSchema = createInsertSchema(portfolioItems).omit({
   createdAt: true,
 });
 
+export const insertAssetSchema = createInsertSchema(assets).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPortfolioItem = z.infer<typeof insertPortfolioSchema>;
 export type PortfolioItem = typeof portfolioItems.$inferSelect;
+export type InsertAsset = z.infer<typeof insertAssetSchema>;
+export type Asset = typeof assets.$inferSelect;

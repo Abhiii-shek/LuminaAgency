@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PortfolioItem, type InsertPortfolioItem, portfolioItems, users } from "@shared/schema";
+import { type User, type InsertUser, type PortfolioItem, type InsertPortfolioItem, type Asset, type InsertAsset, portfolioItems, users, assets } from "@shared/schema";
 import { db } from "./db";
 import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
@@ -14,6 +14,13 @@ export interface IStorage {
   createPortfolioItem(item: InsertPortfolioItem): Promise<PortfolioItem>;
   deletePortfolioItem(id: string): Promise<void>;
   updatePortfolioItem(id: string, item: Partial<InsertPortfolioItem>): Promise<PortfolioItem | undefined>;
+  
+  // Asset methods
+  getAssets(): Promise<Asset[]>;
+  getAssetsByType(type: string): Promise<Asset[]>;
+  createAsset(asset: InsertAsset): Promise<Asset>;
+  deleteAsset(id: string): Promise<void>;
+  updateAsset(id: string, asset: Partial<InsertAsset>): Promise<Asset | undefined>;
 }
 
 export class DbStorage implements IStorage {
@@ -51,6 +58,28 @@ export class DbStorage implements IStorage {
 
   async updatePortfolioItem(id: string, item: Partial<InsertPortfolioItem>): Promise<PortfolioItem | undefined> {
     const result = await db.update(portfolioItems).set(item).where(eq(portfolioItems.id, id)).returning();
+    return result[0];
+  }
+
+  async getAssets(): Promise<Asset[]> {
+    return db.select().from(assets).orderBy(assets.createdAt);
+  }
+
+  async getAssetsByType(type: string): Promise<Asset[]> {
+    return db.select().from(assets).where(eq(assets.type, type));
+  }
+
+  async createAsset(asset: InsertAsset): Promise<Asset> {
+    const result = await db.insert(assets).values(asset).returning();
+    return result[0];
+  }
+
+  async deleteAsset(id: string): Promise<void> {
+    await db.delete(assets).where(eq(assets.id, id));
+  }
+
+  async updateAsset(id: string, asset: Partial<InsertAsset>): Promise<Asset | undefined> {
+    const result = await db.update(assets).set(asset).where(eq(assets.id, id)).returning();
     return result[0];
   }
 }
