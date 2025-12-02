@@ -2,9 +2,8 @@ import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ImageModal } from "@/components/ImageModal";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { HeroGeometric } from "@/components/ui/shape-landing-hero";
-import { DynamicFrameLayout } from "@/components/ui/dynamic-frame-layout";
 import { useState, useMemo } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Import all available images
 import mockup1 from "@assets/Mockup_1.jpg";
@@ -83,62 +82,199 @@ function getRandomItems<T>(arr: T[], count: number): T[] {
 }
 
 export default function Portfolio() {
+  const [graphicTab, setGraphicTab] = useState("mockups");
+  const [videoTab, setVideoTab] = useState("logo-reveal");
+  const [serviceFilter, setServiceFilter] = useState("all");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedTitle, setSelectedTitle] = useState<string>("");
 
-  // Get 9 items for the grid
-  const gridItems = useMemo(() => {
-    const combined = [...allMockups, ...allSaveTheDate, ...allPosts];
-    return getRandomItems(combined, 9);
-  }, []);
+  // Get random images on mount (memoized to keep same selection on rerender)
+  const randomMockups = useMemo(() => getRandomItems(allMockups, 4), []);
+  const randomSaveTheDate = useMemo(() => getRandomItems(allSaveTheDate, 4), []);
+  const randomPosts = useMemo(() => getRandomItems(allPosts, 3), []);
 
-  const frames = useMemo(() => {
-    return gridItems.map((item, index) => {
-      // Calculate positions for 3x3 grid
-      // Row 0: y=0. Row 1: y=4. Row 2: y=8.
-      // Col 0: x=0. Col 1: x=4. Col 2: x=8.
-      const row = Math.floor(index / 3);
-      const col = index % 3;
-      
-      return {
-        id: index,
-        src: item.image,
-        type: "image" as const,
-        defaultPos: { 
-          x: col * 4, 
-          y: row * 4, 
-          w: 4, 
-          h: 4 
-        },
-        mediaSize: 1,
-        borderThickness: 0,
-        borderSize: 100,
-        isHovered: false
-      };
-    });
-  }, [gridItems]);
+  // Filter function
+  const shouldShowService = (service: string) => {
+    return serviceFilter === "all" || serviceFilter === service;
+  };
+
+  const videoPlaceholders = [
+    { title: "Logo Reveal Animation 1", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=1000&auto=format&fit=crop" },
+    { title: "Logo Reveal Animation 2", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=1000&auto=format&fit=crop" },
+    { title: "Brand Animation", image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=1000&auto=format&fit=crop" },
+  ];
+
+  const videoPosts = [
+    { title: "Instagram Reel", image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=1000&auto=format&fit=crop" },
+    { title: "TikTok Content", image: "https://images.unsplash.com/photo-1611339555312-e607c90352fd?q=80&w=1000&auto=format&fit=crop" },
+    { title: "Viral Video", image: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?q=80&w=1000&auto=format&fit=crop" },
+  ];
+
+  const PortfolioGrid = ({ items }: { items: Array<{ title: string; image: string }> }) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {items.map((item, idx) => (
+        <motion.div
+          key={idx}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: idx * 0.1, duration: 0.4 }}
+          onClick={() => {
+            setSelectedImage(item.image);
+            setSelectedTitle(item.title);
+          }}
+          className="group relative rounded-3xl overflow-hidden h-72 bg-white/[0.03] border border-white/[0.08] cursor-pointer transform"
+        >
+          {/* Image */}
+          <img 
+            src={item.image} 
+            alt={item.title} 
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 opacity-90"
+          />
+          
+          {/* Overlay */}
+          <motion.div 
+            initial={{ opacity: 0 }}
+            whileHover={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col justify-end p-6"
+          >
+            <h3 className="text-white font-serif text-lg font-medium line-clamp-2">{item.title}</h3>
+            <p className="text-rose-300 text-sm mt-2">Click to preview</p>
+          </motion.div>
+
+          {/* Shine effect on hover */}
+          <motion.div
+            initial={{ opacity: 0, x: "-100%" }}
+            whileHover={{ opacity: 1, x: "100%" }}
+            transition={{ duration: 0.6 }}
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+          />
+        </motion.div>
+      ))}
+    </div>
+  );
 
   return (
     <Layout>
       {/* Hero Section */}
-      <div className="relative -mx-4 md:-mx-6 mb-12">
-        <HeroGeometric
-          badge="Our Work"
-          title1="Creative"
-          title2="Portfolio"
-        />
+      <div className="relative py-24 border-b border-white/[0.08]">
+        <div className="absolute inset-0 bg-[#030303]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
+        
+        <div className="container px-4 md:px-6 text-center relative z-10">
+          <ScrollReveal variant="fadeUp">
+            <h1 className="font-serif text-6xl font-medium mb-4 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
+              Our Portfolio
+            </h1>
+            <p className="text-lg text-white/60 max-w-2xl mx-auto">
+              Explore our latest graphic design and video editing work. Click any image to view in full detail.
+            </p>
+          </ScrollReveal>
+        </div>
       </div>
 
-      {/* Content Section - Dynamic Frame Layout */}
+      {/* Service Filter */}
       <div className="container px-4 md:px-6 py-12">
-        <div className="max-w-5xl mx-auto aspect-square">
-          <DynamicFrameLayout 
-            frames={frames} 
-            showFrames={false}
-            gapSize={8}
-            hoverSize={6}
-          />
-        </div>
+        <ScrollReveal variant="fadeIn">
+          <div className="flex flex-wrap justify-center gap-3">
+            {[
+              { value: "all", label: "All Services" },
+              { value: "graphic", label: "Graphic Design" },
+              { value: "video", label: "Video Editing" }
+            ].map((filter) => (
+              <motion.button
+                key={filter.value}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setServiceFilter(filter.value)}
+                className={`px-6 py-2.5 rounded-full font-medium transition-all border ${
+                  serviceFilter === filter.value
+                    ? "bg-white text-black border-white shadow-[0_0_20px_-5px_rgba(255,255,255,0.3)]"
+                    : "bg-transparent text-white/60 border-white/[0.1] hover:border-white/30 hover:text-white"
+                }`}
+              >
+                {filter.label}
+              </motion.button>
+            ))}
+          </div>
+        </ScrollReveal>
+      </div>
+
+      {/* Content Section */}
+      <div className="container px-4 md:px-6 py-24">
+        {/* Graphic Design Section */}
+        {shouldShowService("graphic") && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2, duration: 0.6 }}
+          className="mb-32"
+        >
+          <div className="mb-12">
+            <h2 className="font-serif text-5xl font-medium mb-2 text-white">Graphic Design</h2>
+            <div className="w-20 h-1 bg-gradient-to-r from-indigo-500 to-rose-500 rounded-full" />
+          </div>
+          
+          <Tabs value={graphicTab} onValueChange={setGraphicTab} className="w-full">
+            <TabsList className="grid w-full md:w-fit grid-cols-3 mb-12 bg-white/[0.05] p-1 rounded-2xl border border-white/[0.08]">
+              <TabsTrigger value="mockups" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
+                Mockups
+              </TabsTrigger>
+              <TabsTrigger value="save-the-date" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
+                Wedding
+              </TabsTrigger>
+              <TabsTrigger value="posts" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
+                Social Media
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="mockups" className="mt-0">
+              <PortfolioGrid items={randomMockups} />
+            </TabsContent>
+
+            <TabsContent value="save-the-date" className="mt-0">
+              <PortfolioGrid items={randomSaveTheDate} />
+            </TabsContent>
+
+            <TabsContent value="posts" className="mt-0">
+              <PortfolioGrid items={randomPosts} />
+            </TabsContent>
+          </Tabs>
+        </motion.div>
+        )}
+
+        {/* Video Editing Section */}
+        {shouldShowService("video") && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3, duration: 0.6 }}
+        >
+          <div className="mb-12">
+            <h2 className="font-serif text-5xl font-medium mb-2 text-white">Video Editing</h2>
+            <div className="w-20 h-1 bg-gradient-to-r from-indigo-500 to-rose-500 rounded-full" />
+          </div>
+          
+          <Tabs value={videoTab} onValueChange={setVideoTab} className="w-full">
+            <TabsList className="grid w-full md:w-fit grid-cols-2 mb-12 bg-white/[0.05] p-1 rounded-2xl border border-white/[0.08]">
+              <TabsTrigger value="logo-reveal" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
+                Logo Reveal
+              </TabsTrigger>
+              <TabsTrigger value="reels" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
+                Reels & Posts
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="logo-reveal" className="mt-0">
+              <PortfolioGrid items={videoPlaceholders} />
+            </TabsContent>
+
+            <TabsContent value="reels" className="mt-0">
+              <PortfolioGrid items={videoPosts} />
+            </TabsContent>
+          </Tabs>
+        </motion.div>
+        )}
       </div>
 
       {/* Image Preview Modal */}
