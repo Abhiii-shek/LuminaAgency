@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { HeroGeometric } from "@/components/ui/shape-landing-hero";
 import { Link } from "wouter";
-import heroBg from "@assets/generated_images/hero_background_with_smooth_flowing_silk_shapes_in_pastel_beige_and_sage.png";
 import webDevImg from "@assets/generated_images/abstract_3d_glass_spheres_representing_web_development.png";
 import graphicImg from "@assets/generated_images/abstract_floating_paper_shapes_for_graphic_design.png";
 import videoImg from "@assets/generated_images/abstract_motion_lines_for_video_editing_service.png";
@@ -27,55 +27,34 @@ const staggerContainer = {
 export default function Home() {
   return (
     <Layout>
-      {/* Hero Section */}
-      <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-10 pb-20">
-        <div className="absolute inset-0 -z-10">
-          <img 
-            src={heroBg} 
-            alt="Abstract Background" 
-            className="w-full h-full object-cover opacity-90"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/30 to-white/80 mix-blend-overlay" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-        </div>
-
-        <div className="container px-4 md:px-6 relative z-10">
-          <motion.div 
-            initial="initial"
-            animate="animate"
-            variants={staggerContainer}
-            className="max-w-3xl mx-auto text-center space-y-6"
-          >
-            <motion.div variants={fadeIn}>
-              <span className="inline-block px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border border-white/40 text-sm font-medium text-primary/80 shadow-sm mb-4">
-                Elevating Digital Experiences
-              </span>
-            </motion.div>
-            
-            <motion.h1 variants={fadeIn} className="font-serif text-5xl md:text-7xl font-medium tracking-tight text-foreground leading-[1.1]">
-              We Craft Digital <br />
-              <span className="italic text-primary/90">Masterpieces.</span>
-            </motion.h1>
-            
-            <motion.p variants={fadeIn} className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              Lumina is a full-service creative agency specializing in web development, graphic design, and video editing. We turn your vision into reality.
-            </motion.p>
-            
-            <motion.div variants={fadeIn} className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+      {/* Hero Section - Shape Landing Hero */}
+      <div className="relative -mx-4 md:-mx-6">
+        <HeroGeometric
+          badge="Premium Creative Agency"
+          title1="We Craft Digital"
+          title2="Masterpieces."
+        />
+        <div className="absolute bottom-0 left-0 right-0 z-20 translate-y-1/2">
+          <div className="container px-4 md:px-6">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Link href="/contact">
-                <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all hover:-translate-y-1">
-                  Start Your Project
-                </Button>
+                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                  <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all">
+                    Start Your Project <ArrowRight className="ml-2" size={18} />
+                  </Button>
+                </motion.div>
               </Link>
               <Link href="/portfolio">
                 <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-base bg-white/50 backdrop-blur-sm border-white/60 hover:bg-white/80">
                   View Portfolio
                 </Button>
               </Link>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
+
+      <div className="h-20 md:h-24" />
 
       {/* Services Section */}
       <section className="py-24 bg-secondary/30">
