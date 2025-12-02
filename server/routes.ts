@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPortfolioSchema, insertAssetSchema, insertWebsiteImageSchema, insertSiteContentSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -66,9 +66,55 @@ export async function registerRoutes(
     }
   });
 
-  // Portfolio API routes
-  
-  // Get all portfolio items
+  // Portfolio Categories API routes
+  app.get("/api/portfolio-categories", async (req, res) => {
+    try {
+      const categories = await storage.getPortfolioCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch portfolio categories" });
+    }
+  });
+
+  app.post("/api/portfolio-categories", adminAuth, async (req, res) => {
+    try {
+      const validation = insertPortfolioCategorySchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid category data" });
+      }
+      const category = await storage.createPortfolioCategory(validation.data);
+      res.status(201).json(category);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create portfolio category" });
+    }
+  });
+
+  app.patch("/api/portfolio-categories/:id", adminAuth, async (req, res) => {
+    try {
+      const validation = insertPortfolioCategorySchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid category data" });
+      }
+      const category = await storage.updatePortfolioCategory(req.params.id, validation.data);
+      if (!category) {
+        return res.status(404).json({ error: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update portfolio category" });
+    }
+  });
+
+  app.delete("/api/portfolio-categories/:id", adminAuth, async (req, res) => {
+    try {
+      await storage.deletePortfolioCategory(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete portfolio category" });
+    }
+  });
+
+  // Portfolio Items API routes
   app.get("/api/portfolio", async (req, res) => {
     try {
       const items = await storage.getPortfolioItems();
@@ -78,7 +124,6 @@ export async function registerRoutes(
     }
   });
 
-  // Get portfolio items by category
   app.get("/api/portfolio/category/:category", async (req, res) => {
     try {
       const items = await storage.getPortfolioItemsByCategory(req.params.category);
@@ -88,14 +133,12 @@ export async function registerRoutes(
     }
   });
 
-  // Create portfolio item (protected)
   app.post("/api/portfolio", adminAuth, async (req, res) => {
     try {
       const validation = insertPortfolioSchema.safeParse(req.body);
       if (!validation.success) {
         return res.status(400).json({ error: "Invalid portfolio item data" });
       }
-
       const item = await storage.createPortfolioItem(validation.data);
       res.status(201).json(item);
     } catch (error) {
@@ -103,14 +146,12 @@ export async function registerRoutes(
     }
   });
 
-  // Update portfolio item (protected)
   app.patch("/api/portfolio/:id", adminAuth, async (req, res) => {
     try {
       const validation = insertPortfolioSchema.partial().safeParse(req.body);
       if (!validation.success) {
         return res.status(400).json({ error: "Invalid portfolio item data" });
       }
-
       const item = await storage.updatePortfolioItem(req.params.id, validation.data);
       if (!item) {
         return res.status(404).json({ error: "Portfolio item not found" });
@@ -121,7 +162,6 @@ export async function registerRoutes(
     }
   });
 
-  // Delete portfolio item (protected)
   app.delete("/api/portfolio/:id", adminAuth, async (req, res) => {
     try {
       await storage.deletePortfolioItem(req.params.id);
@@ -131,52 +171,99 @@ export async function registerRoutes(
     }
   });
 
-  // Asset management routes
-  app.get("/api/assets", async (req, res) => {
+  // Services API routes
+  app.get("/api/services", async (req, res) => {
     try {
-      const type = req.query.type as string;
-      const allAssets = type ? await storage.getAssetsByType(type) : await storage.getAssets();
-      res.json(allAssets);
+      const allServices = await storage.getServices();
+      res.json(allServices);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch assets" });
+      res.status(500).json({ error: "Failed to fetch services" });
     }
   });
 
-  app.post("/api/assets", adminAuth, async (req, res) => {
+  app.post("/api/services", adminAuth, async (req, res) => {
     try {
-      const validation = insertAssetSchema.safeParse(req.body);
+      const validation = insertServiceSchema.safeParse(req.body);
       if (!validation.success) {
-        return res.status(400).json({ error: "Invalid asset data" });
+        return res.status(400).json({ error: "Invalid service data" });
       }
-      const asset = await storage.createAsset(validation.data);
-      res.status(201).json(asset);
+      const service = await storage.createService(validation.data);
+      res.status(201).json(service);
     } catch (error) {
-      res.status(500).json({ error: "Failed to create asset" });
+      res.status(500).json({ error: "Failed to create service" });
     }
   });
 
-  app.patch("/api/assets/:id", adminAuth, async (req, res) => {
+  app.patch("/api/services/:id", adminAuth, async (req, res) => {
     try {
-      const validation = insertAssetSchema.partial().safeParse(req.body);
+      const validation = insertServiceSchema.partial().safeParse(req.body);
       if (!validation.success) {
-        return res.status(400).json({ error: "Invalid asset data" });
+        return res.status(400).json({ error: "Invalid service data" });
       }
-      const asset = await storage.updateAsset(req.params.id, validation.data);
-      if (!asset) {
-        return res.status(404).json({ error: "Asset not found" });
+      const service = await storage.updateService(req.params.id, validation.data);
+      if (!service) {
+        return res.status(404).json({ error: "Service not found" });
       }
-      res.json(asset);
+      res.json(service);
     } catch (error) {
-      res.status(500).json({ error: "Failed to update asset" });
+      res.status(500).json({ error: "Failed to update service" });
     }
   });
 
-  app.delete("/api/assets/:id", adminAuth, async (req, res) => {
+  app.delete("/api/services/:id", adminAuth, async (req, res) => {
     try {
-      await storage.deleteAsset(req.params.id);
+      await storage.deleteService(req.params.id);
       res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ error: "Failed to delete asset" });
+      res.status(500).json({ error: "Failed to delete service" });
+    }
+  });
+
+  // Testimonials API routes
+  app.get("/api/testimonials", async (req, res) => {
+    try {
+      const allTestimonials = await storage.getTestimonials();
+      res.json(allTestimonials);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch testimonials" });
+    }
+  });
+
+  app.post("/api/testimonials", adminAuth, async (req, res) => {
+    try {
+      const validation = insertTestimonialSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid testimonial data" });
+      }
+      const testimonial = await storage.createTestimonial(validation.data);
+      res.status(201).json(testimonial);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create testimonial" });
+    }
+  });
+
+  app.patch("/api/testimonials/:id", adminAuth, async (req, res) => {
+    try {
+      const validation = insertTestimonialSchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid testimonial data" });
+      }
+      const testimonial = await storage.updateTestimonial(req.params.id, validation.data);
+      if (!testimonial) {
+        return res.status(404).json({ error: "Testimonial not found" });
+      }
+      res.json(testimonial);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update testimonial" });
+    }
+  });
+
+  app.delete("/api/testimonials/:id", adminAuth, async (req, res) => {
+    try {
+      await storage.deleteTestimonial(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete testimonial" });
     }
   });
 
@@ -255,14 +342,13 @@ export async function registerRoutes(
     }
   });
 
-  // File upload endpoint for portfolio images (protected)
+  // File upload endpoint (protected)
   app.post("/api/upload", adminAuth, upload.single("file"), (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
       
-      // Return the URL path for the uploaded file
       const fileUrl = `/attached_assets/uploads/${req.file.filename}`;
       res.json({ 
         url: fileUrl,

@@ -9,30 +9,54 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+export const portfolioCategories = pgTable("portfolio_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: varchar("created_at").default(sql`now()`),
+});
+
 export const portfolioItems = pgTable("portfolio_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
-  category: text("category").notNull(), // web, graphic, video
+  category: text("category").notNull(),
   image: text("image").notNull(),
   client: text("client"),
   isVideo: integer("is_video").default(0),
   createdAt: varchar("created_at").default(sql`now()`),
 });
 
-export const assets = pgTable("assets", {
+export const services = pgTable("services", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon"),
+  imageUrl: text("image_url"),
+  features: text("features").array(),
+  price: text("price"),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: varchar("created_at").default(sql`now()`),
+});
+
+export const testimonials = pgTable("testimonials", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  type: text("type").notNull(), // portfolio, hero, service, about, etc
-  url: text("url").notNull(),
-  mimeType: text("mime_type"),
+  role: text("role").notNull(),
+  company: text("company"),
+  quote: text("quote").notNull(),
+  avatarUrl: text("avatar_url"),
+  rating: integer("rating").default(5),
+  sortOrder: integer("sort_order").default(0),
   createdAt: varchar("created_at").default(sql`now()`),
 });
 
 export const websiteImages = pgTable("website_images", {
   id: varchar("id").primaryKey(),
   name: text("name").notNull(),
-  location: text("location").notNull(), // Home, Services, About, etc
-  section: text("section").notNull(), // hero, services, about, etc
+  location: text("location").notNull(),
+  section: text("section").notNull(),
   defaultUrl: text("default_url").notNull(),
   currentUrl: text("current_url").notNull(),
   updatedAt: varchar("updated_at").default(sql`now()`),
@@ -40,10 +64,10 @@ export const websiteImages = pgTable("website_images", {
 
 export const siteContent = pgTable("site_content", {
   id: varchar("id").primaryKey(),
-  section: text("section").notNull(), // hero, services, about, contact, footer
-  key: text("key").notNull(), // title, subtitle, description, etc
+  section: text("section").notNull(),
+  key: text("key").notNull(),
   value: text("value").notNull(),
-  type: text("type").notNull().default("text"), // text, textarea, link
+  type: text("type").notNull().default("text"),
   updatedAt: varchar("updated_at").default(sql`now()`),
 });
 
@@ -52,12 +76,22 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
+export const insertPortfolioCategorySchema = createInsertSchema(portfolioCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertPortfolioSchema = createInsertSchema(portfolioItems).omit({
   id: true,
   createdAt: true,
 });
 
-export const insertAssetSchema = createInsertSchema(assets).omit({
+export const insertServiceSchema = createInsertSchema(services).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTestimonialSchema = createInsertSchema(testimonials).omit({
   id: true,
   createdAt: true,
 });
@@ -72,10 +106,14 @@ export const insertSiteContentSchema = createInsertSchema(siteContent).omit({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type InsertPortfolioCategory = z.infer<typeof insertPortfolioCategorySchema>;
+export type PortfolioCategory = typeof portfolioCategories.$inferSelect;
 export type InsertPortfolioItem = z.infer<typeof insertPortfolioSchema>;
 export type PortfolioItem = typeof portfolioItems.$inferSelect;
-export type InsertAsset = z.infer<typeof insertAssetSchema>;
-export type Asset = typeof assets.$inferSelect;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type Service = typeof services.$inferSelect;
+export type InsertTestimonial = z.infer<typeof insertTestimonialSchema>;
+export type Testimonial = typeof testimonials.$inferSelect;
 export type InsertWebsiteImage = z.infer<typeof insertWebsiteImageSchema>;
 export type WebsiteImage = typeof websiteImages.$inferSelect;
 export type InsertSiteContent = z.infer<typeof insertSiteContentSchema>;

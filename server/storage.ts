@@ -1,12 +1,26 @@
-import { type User, type InsertUser, type PortfolioItem, type InsertPortfolioItem, type Asset, type InsertAsset, type WebsiteImage, type InsertWebsiteImage, type SiteContent, type InsertSiteContent, portfolioItems, users, assets, websiteImages, siteContent } from "@shared/schema";
+import { 
+  type User, type InsertUser, 
+  type PortfolioItem, type InsertPortfolioItem, 
+  type PortfolioCategory, type InsertPortfolioCategory,
+  type Service, type InsertService,
+  type Testimonial, type InsertTestimonial,
+  type WebsiteImage, type InsertWebsiteImage, 
+  type SiteContent, type InsertSiteContent, 
+  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials 
+} from "@shared/schema";
 import { db } from "./db";
-import { randomUUID } from "crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, asc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  // Portfolio category methods
+  getPortfolioCategories(): Promise<PortfolioCategory[]>;
+  createPortfolioCategory(category: InsertPortfolioCategory): Promise<PortfolioCategory>;
+  updatePortfolioCategory(id: string, category: Partial<InsertPortfolioCategory>): Promise<PortfolioCategory | undefined>;
+  deletePortfolioCategory(id: string): Promise<void>;
   
   // Portfolio methods
   getPortfolioItems(): Promise<PortfolioItem[]>;
@@ -15,12 +29,17 @@ export interface IStorage {
   deletePortfolioItem(id: string): Promise<void>;
   updatePortfolioItem(id: string, item: Partial<InsertPortfolioItem>): Promise<PortfolioItem | undefined>;
   
-  // Asset methods
-  getAssets(): Promise<Asset[]>;
-  getAssetsByType(type: string): Promise<Asset[]>;
-  createAsset(asset: InsertAsset): Promise<Asset>;
-  deleteAsset(id: string): Promise<void>;
-  updateAsset(id: string, asset: Partial<InsertAsset>): Promise<Asset | undefined>;
+  // Service methods
+  getServices(): Promise<Service[]>;
+  createService(service: InsertService): Promise<Service>;
+  updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined>;
+  deleteService(id: string): Promise<void>;
+  
+  // Testimonial methods
+  getTestimonials(): Promise<Testimonial[]>;
+  createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial>;
+  updateTestimonial(id: string, testimonial: Partial<InsertTestimonial>): Promise<Testimonial | undefined>;
+  deleteTestimonial(id: string): Promise<void>;
   
   // Website images methods
   getWebsiteImages(): Promise<WebsiteImage[]>;
@@ -51,6 +70,26 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
+  // Portfolio Categories
+  async getPortfolioCategories(): Promise<PortfolioCategory[]> {
+    return db.select().from(portfolioCategories).orderBy(asc(portfolioCategories.sortOrder));
+  }
+
+  async createPortfolioCategory(category: InsertPortfolioCategory): Promise<PortfolioCategory> {
+    const result = await db.insert(portfolioCategories).values(category).returning();
+    return result[0];
+  }
+
+  async updatePortfolioCategory(id: string, category: Partial<InsertPortfolioCategory>): Promise<PortfolioCategory | undefined> {
+    const result = await db.update(portfolioCategories).set(category).where(eq(portfolioCategories.id, id)).returning();
+    return result[0];
+  }
+
+  async deletePortfolioCategory(id: string): Promise<void> {
+    await db.delete(portfolioCategories).where(eq(portfolioCategories.id, id));
+  }
+
+  // Portfolio Items
   async getPortfolioItems(): Promise<PortfolioItem[]> {
     return db.select().from(portfolioItems).orderBy(portfolioItems.createdAt);
   }
@@ -73,28 +112,45 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
-  async getAssets(): Promise<Asset[]> {
-    return db.select().from(assets).orderBy(assets.createdAt);
+  // Services
+  async getServices(): Promise<Service[]> {
+    return db.select().from(services).orderBy(asc(services.sortOrder));
   }
 
-  async getAssetsByType(type: string): Promise<Asset[]> {
-    return db.select().from(assets).where(eq(assets.type, type));
-  }
-
-  async createAsset(asset: InsertAsset): Promise<Asset> {
-    const result = await db.insert(assets).values(asset).returning();
+  async createService(service: InsertService): Promise<Service> {
+    const result = await db.insert(services).values(service).returning();
     return result[0];
   }
 
-  async deleteAsset(id: string): Promise<void> {
-    await db.delete(assets).where(eq(assets.id, id));
-  }
-
-  async updateAsset(id: string, asset: Partial<InsertAsset>): Promise<Asset | undefined> {
-    const result = await db.update(assets).set(asset).where(eq(assets.id, id)).returning();
+  async updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined> {
+    const result = await db.update(services).set(service).where(eq(services.id, id)).returning();
     return result[0];
   }
 
+  async deleteService(id: string): Promise<void> {
+    await db.delete(services).where(eq(services.id, id));
+  }
+
+  // Testimonials
+  async getTestimonials(): Promise<Testimonial[]> {
+    return db.select().from(testimonials).orderBy(asc(testimonials.sortOrder));
+  }
+
+  async createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial> {
+    const result = await db.insert(testimonials).values(testimonial).returning();
+    return result[0];
+  }
+
+  async updateTestimonial(id: string, testimonial: Partial<InsertTestimonial>): Promise<Testimonial | undefined> {
+    const result = await db.update(testimonials).set(testimonial).where(eq(testimonials.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteTestimonial(id: string): Promise<void> {
+    await db.delete(testimonials).where(eq(testimonials.id, id));
+  }
+
+  // Website Images
   async getWebsiteImages(): Promise<WebsiteImage[]> {
     return db.select().from(websiteImages);
   }
@@ -160,6 +216,7 @@ export class DbStorage implements IStorage {
     await db.insert(websiteImages).values(defaultImages);
   }
 
+  // Site Content
   async getSiteContent(): Promise<SiteContent[]> {
     return db.select().from(siteContent);
   }
@@ -190,12 +247,6 @@ export class DbStorage implements IStorage {
       // Services Section
       { id: "services-title", section: "services", key: "title", value: "Our Expertise", type: "text" },
       { id: "services-description", section: "services", key: "description", value: "We offer a comprehensive suite of creative services designed to help your business thrive in the digital landscape.", type: "textarea" },
-      { id: "service-web-title", section: "services", key: "web-title", value: "Web Development", type: "text" },
-      { id: "service-web-desc", section: "services", key: "web-description", value: "Custom, responsive websites built with modern technologies to convert visitors into customers.", type: "textarea" },
-      { id: "service-graphic-title", section: "services", key: "graphic-title", value: "Graphic Design", type: "text" },
-      { id: "service-graphic-desc", section: "services", key: "graphic-description", value: "Stunning visual identities, marketing materials, and UI designs that capture your brand's essence.", type: "textarea" },
-      { id: "service-video-title", section: "services", key: "video-title", value: "Video Editing", type: "text" },
-      { id: "service-video-desc", section: "services", key: "video-description", value: "Professional video editing and motion graphics to tell your story and engage your audience.", type: "textarea" },
       
       // About Section
       { id: "about-title", section: "about", key: "title", value: "About Lumina", type: "text" },
