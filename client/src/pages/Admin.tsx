@@ -458,19 +458,19 @@ export default function Admin() {
               </CardHeader>
               <CardContent className="p-6">
                 <form onSubmit={handleAddPortfolioItem} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="text-sm font-semibold text-foreground block mb-2">Project Title *</label>
+                      <label className="text-base font-bold text-slate-900 block mb-3">📝 Project Title *</label>
                       <Input
                         placeholder="e.g., E-Commerce Platform"
                         value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="mt-1 border-border placeholder:text-foreground/50"
+                        className="border-2 border-border placeholder:text-slate-400"
                         data-testid="input-title"
                       />
                     </div>
                     <div>
-                      <label className="text-sm font-semibold text-foreground block mb-2">Category *</label>
+                      <label className="text-base font-bold text-slate-900 block mb-3">📂 Category *</label>
                       <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
                         <SelectTrigger className="mt-1 border-border" data-testid="select-category">
                           <SelectValue />
@@ -485,30 +485,30 @@ export default function Admin() {
                   </div>
 
                   {/* Upload Method Selector */}
-                  <div className="border border-border rounded-lg p-4 bg-white">
-                    <label className="text-sm font-semibold text-foreground block mb-3">Upload Method *</label>
-                    <div className="flex gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
+                  <div className="border-2 border-cyan-300 rounded-lg p-5 bg-cyan-50">
+                    <label className="text-base font-bold text-slate-900 block mb-4">⬆️ Upload Method *</label>
+                    <div className="flex gap-6">
+                      <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="radio"
                           name="portfolioUploadMethod"
                           value="link"
                           checked={portfolioUploadMethod === "link"}
                           onChange={() => setPortfolioUploadMethod("link")}
-                          className="w-4 h-4"
+                          className="w-5 h-5"
                         />
-                        <span className="text-sm font-medium text-foreground">Upload from Link</span>
+                        <span className="text-base font-semibold text-slate-900">Upload from Link</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="radio"
                           name="portfolioUploadMethod"
                           value="device"
                           checked={portfolioUploadMethod === "device"}
                           onChange={() => setPortfolioUploadMethod("device")}
-                          className="w-4 h-4"
+                          className="w-5 h-5"
                         />
-                        <span className="text-sm font-medium text-foreground">Upload from Device</span>
+                        <span className="text-base font-semibold text-slate-900">Upload from Device</span>
                       </label>
                     </div>
                   </div>
@@ -517,23 +517,23 @@ export default function Admin() {
                   {portfolioUploadMethod === "link" && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-sm font-semibold text-foreground block mb-2">Image URL *</label>
+                        <label className="text-base font-bold text-slate-900 block mb-3">🔗 Image URL *</label>
                         <Input
                           type="url"
                           placeholder="https://example.com/image.jpg"
                           value={formData.image}
                           onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                          className="border-border placeholder:text-foreground/50"
+                          className="border-2 border-border placeholder:text-slate-400"
                           data-testid="input-image"
                         />
                       </div>
                       <div>
-                        <label className="text-sm font-semibold text-foreground block mb-2">Client Name</label>
+                        <label className="text-base font-bold text-slate-900 block mb-3">👤 Client Name</label>
                         <Input
                           placeholder="e.g., Acme Corp"
                           value={formData.client}
                           onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="border-border placeholder:text-foreground/50"
+                          className="border-2 border-border placeholder:text-slate-400"
                           data-testid="input-client"
                         />
                       </div>
@@ -544,7 +544,7 @@ export default function Admin() {
                   {portfolioUploadMethod === "device" && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-sm font-semibold text-foreground block mb-3">Select Image *</label>
+                        <label className="text-base font-bold text-slate-900 block mb-3">🖼️ Select Image *</label>
                         <div className="border-2 border-dashed border-border rounded-lg p-6 bg-white text-center cursor-pointer hover:bg-slate-50 transition-colors">
                           <input
                             type="file"
@@ -568,27 +568,27 @@ export default function Admin() {
                         </div>
                       </div>
                       <div>
-                        <label className="text-sm font-semibold text-foreground block mb-2">Client Name</label>
+                        <label className="text-base font-bold text-slate-900 block mb-3">👤 Client Name</label>
                         <Input
                           placeholder="e.g., Acme Corp"
                           value={formData.client}
                           onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="border-border placeholder:text-foreground/50"
+                          className="border-2 border-border placeholder:text-slate-400"
                           data-testid="input-client"
                         />
                       </div>
                     </div>
                   )}
 
-                  <div className="bg-white border border-border rounded-lg p-4">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <div className="bg-purple-50 border-2 border-purple-300 rounded-lg p-4">
+                    <label className="flex items-center gap-3 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.isVideo === 1}
                         onChange={(e) => setFormData({ ...formData, isVideo: e.target.checked ? 1 : 0 })}
-                        className="rounded"
+                        className="w-5 h-5 rounded"
                       />
-                      <span className="text-sm font-semibold text-foreground">Is Video?</span>
+                      <span className="text-base font-bold text-slate-900">🎬 Is Video?</span>
                     </label>
                   </div>
 
@@ -666,26 +666,26 @@ export default function Admin() {
                   <Upload className="h-5 w-5" />
                   Upload Asset
                 </CardTitle>
-                <p className="text-sm text-foreground/70 mt-1">Upload images and videos from your device or provide a link</p>
+                <p className="text-sm text-slate-700 font-semibold mt-1">Upload images and videos from your device or provide a link</p>
               </CardHeader>
               <CardContent className="p-6">
                 <form onSubmit={handleAddAsset} className="space-y-6">
                   {/* Asset Name & Type */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="text-sm font-semibold text-foreground block mb-2">Asset Name *</label>
+                      <label className="text-base font-bold text-slate-900 block mb-3">📝 Asset Name *</label>
                       <Input
                         placeholder="e.g., Hero Background"
                         value={assetForm.name}
                         onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
-                        className="mt-1 border-border"
+                        className="border-2 border-border placeholder:text-slate-400"
                         data-testid="input-asset-name"
                       />
                     </div>
                     <div>
-                      <label className="text-sm font-semibold text-foreground block mb-2">Asset Type *</label>
+                      <label className="text-base font-bold text-slate-900 block mb-3">📂 Asset Type *</label>
                       <Select value={assetForm.type} onValueChange={(val) => setAssetForm({ ...assetForm, type: val })}>
-                        <SelectTrigger className="mt-1 border-border" data-testid="select-asset-type">
+                        <SelectTrigger className="border-2 border-border" data-testid="select-asset-type">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -699,30 +699,30 @@ export default function Admin() {
                   </div>
 
                   {/* Upload Method Selector */}
-                  <div className="border border-border rounded-lg p-4 bg-white">
-                    <label className="text-sm font-semibold text-foreground block mb-3">Upload Method *</label>
-                    <div className="flex gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
+                  <div className="border-2 border-cyan-300 rounded-lg p-5 bg-cyan-50">
+                    <label className="text-base font-bold text-slate-900 block mb-4">⬆️ Upload Method *</label>
+                    <div className="flex gap-6">
+                      <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="radio"
                           name="uploadMethod"
                           value="link"
                           checked={uploadMethod === "link"}
                           onChange={() => setUploadMethod("link")}
-                          className="w-4 h-4"
+                          className="w-5 h-5"
                         />
-                        <span className="text-sm font-medium text-foreground">Upload from Link</span>
+                        <span className="text-base font-semibold text-slate-900">Upload from Link</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="radio"
                           name="uploadMethod"
                           value="device"
                           checked={uploadMethod === "device"}
                           onChange={() => setUploadMethod("device")}
-                          className="w-4 h-4"
+                          className="w-5 h-5"
                         />
-                        <span className="text-sm font-medium text-foreground">Upload from Device</span>
+                        <span className="text-base font-semibold text-slate-900">Upload from Device</span>
                       </label>
                     </div>
                   </div>
@@ -730,23 +730,23 @@ export default function Admin() {
                   {/* Link Input */}
                   {uploadMethod === "link" && (
                     <div>
-                      <label className="text-sm font-semibold text-foreground block mb-2">Image/Video URL *</label>
+                      <label className="text-base font-bold text-slate-900 block mb-3">🔗 Image/Video URL *</label>
                       <Input
                         type="url"
                         placeholder="https://example.com/image.jpg"
                         value={assetForm.url}
                         onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
-                        className="border-border"
+                        className="border-2 border-border placeholder:text-slate-400"
                         data-testid="input-asset-url"
                       />
-                      <p className="text-xs text-foreground/60 mt-2">Paste a direct link to an image or video file</p>
+                      <p className="text-sm text-slate-700 font-semibold mt-3">Paste a direct link to an image or video file</p>
                     </div>
                   )}
 
                   {/* File Upload */}
                   {uploadMethod === "device" && (
                     <div>
-                      <label className="text-sm font-semibold text-foreground block mb-3">Select File *</label>
+                      <label className="text-base font-bold text-slate-900 block mb-3">🖼️ Select File *</label>
                       <div className="border-2 border-dashed border-border rounded-lg p-6 bg-white text-center cursor-pointer hover:bg-slate-50 transition-colors">
                         <input
                           type="file"
