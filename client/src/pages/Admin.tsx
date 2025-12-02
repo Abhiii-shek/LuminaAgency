@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, FolderOpen, X, Check, ImageIcon, FileText, Save, Eye } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, X, Check, ImageIcon, FileText, Save, Star, Briefcase, Tag, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 
 interface Message {
@@ -19,22 +19,46 @@ interface Message {
   date: string;
 }
 
+interface PortfolioCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  sortOrder?: number;
+  createdAt?: string;
+}
+
 interface PortfolioItem {
   id: string;
   title: string;
-  category: "web" | "graphic" | "video";
+  category: string;
   image: string;
   client?: string;
   isVideo: number;
   createdAt?: string;
 }
 
-interface Asset {
+interface Service {
+  id: string;
+  title: string;
+  description: string;
+  icon?: string;
+  imageUrl?: string;
+  features?: string[];
+  price?: string;
+  sortOrder?: number;
+  createdAt?: string;
+}
+
+interface Testimonial {
   id: string;
   name: string;
-  type: string;
-  url: string;
-  mimeType?: string;
+  role: string;
+  company?: string;
+  quote: string;
+  avatarUrl?: string;
+  rating?: number;
+  sortOrder?: number;
   createdAt?: string;
 }
 
@@ -57,7 +81,7 @@ interface SiteContent {
   updatedAt?: string;
 }
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/webm"];
 
 export default function Admin() {
@@ -65,28 +89,37 @@ export default function Admin() {
   const [authToken, setAuthToken] = useState("");
   const [password, setPassword] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [categories, setCategories] = useState<PortfolioCategory[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [websiteImages, setWebsiteImages] = useState<WebsiteImage[]>([]);
   const [siteContent, setSiteContent] = useState<SiteContent[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   
+  // Category form
+  const [categoryForm, setCategoryForm] = useState({ name: "", slug: "", description: "" });
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [editCategoryForm, setEditCategoryForm] = useState<Partial<PortfolioCategory>>({});
+  
   // Portfolio form
-  const [portfolioForm, setPortfolioForm] = useState({
-    title: "",
-    category: "web" as "web" | "graphic" | "video",
-    client: "",
-    isVideo: 0,
-    imageUrl: ""
-  });
+  const [portfolioForm, setPortfolioForm] = useState({ title: "", category: "", client: "", isVideo: 0, imageUrl: "" });
   const [portfolioUseFile, setPortfolioUseFile] = useState(true);
   const [editingPortfolio, setEditingPortfolio] = useState<string | null>(null);
   const [editPortfolioForm, setEditPortfolioForm] = useState<Partial<PortfolioItem>>({});
-
-  // Asset form with URL option
-  const [assetForm, setAssetForm] = useState({ name: "", type: "portfolio", url: "" });
-  const [assetUseFile, setAssetUseFile] = useState(true);
+  
+  // Service form
+  const [serviceForm, setServiceForm] = useState({ title: "", description: "", icon: "", imageUrl: "", features: "", price: "" });
+  const [serviceUseFile, setServiceUseFile] = useState(true);
+  const [editingService, setEditingService] = useState<string | null>(null);
+  const [editServiceForm, setEditServiceForm] = useState<Partial<Service & { featuresText?: string }>>({});
+  
+  // Testimonial form
+  const [testimonialForm, setTestimonialForm] = useState({ name: "", role: "", company: "", quote: "", avatarUrl: "", rating: 5 });
+  const [testimonialUseFile, setTestimonialUseFile] = useState(true);
+  const [editingTestimonial, setEditingTestimonial] = useState<string | null>(null);
+  const [editTestimonialForm, setEditTestimonialForm] = useState<Partial<Testimonial>>({});
   
   // Website image URL input per image
   const [websiteImageUrls, setWebsiteImageUrls] = useState<Record<string, string>>({});
@@ -101,18 +134,31 @@ export default function Admin() {
   const [portfolioPreview, setPortfolioPreview] = useState<string | null>(null);
   const portfolioInputRef = useRef<HTMLInputElement>(null);
   
+  // Service file upload
+  const [serviceFile, setServiceFile] = useState<File | null>(null);
+  const [servicePreview, setServicePreview] = useState<string | null>(null);
+  const serviceInputRef = useRef<HTMLInputElement>(null);
+  
+  // Testimonial file upload
+  const [testimonialFile, setTestimonialFile] = useState<File | null>(null);
+  const [testimonialPreview, setTestimonialPreview] = useState<string | null>(null);
+  const testimonialInputRef = useRef<HTMLInputElement>(null);
+  
   // Website image file upload (per image)
   const [websiteImageFiles, setWebsiteImageFiles] = useState<Record<string, File>>({});
   const [websiteImagePreviews, setWebsiteImagePreviews] = useState<Record<string, string>>({});
   
-  // Asset file upload
-  const [assetFile, setAssetFile] = useState<File | null>(null);
-  const [assetPreview, setAssetPreview] = useState<string | null>(null);
-  const assetInputRef = useRef<HTMLInputElement>(null);
-  
   // Edit portfolio file upload
   const [editPortfolioFile, setEditPortfolioFile] = useState<File | null>(null);
   const [editPortfolioPreview, setEditPortfolioPreview] = useState<string | null>(null);
+  
+  // Edit service file upload
+  const [editServiceFile, setEditServiceFile] = useState<File | null>(null);
+  const [editServicePreview, setEditServicePreview] = useState<string | null>(null);
+  
+  // Edit testimonial file upload
+  const [editTestimonialFile, setEditTestimonialFile] = useState<File | null>(null);
+  const [editTestimonialPreview, setEditTestimonialPreview] = useState<string | null>(null);
 
   // Site content editing
   const [editingContent, setEditingContent] = useState<Record<string, string>>({});
@@ -135,8 +181,10 @@ export default function Admin() {
   const loadAll = async () => {
     await Promise.all([
       loadMessages(),
+      loadCategories(),
       loadPortfolio(),
-      loadAssets(),
+      loadServices(),
+      loadTestimonials(),
       loadWebsiteImages(),
       loadSiteContent()
     ]);
@@ -144,8 +192,15 @@ export default function Admin() {
 
   const loadMessages = () => {
     const stored = localStorage.getItem("lumina_messages");
-    if (stored) {
-      setMessages(JSON.parse(stored));
+    if (stored) setMessages(JSON.parse(stored));
+  };
+
+  const loadCategories = async () => {
+    try {
+      const response = await fetch("/api/portfolio-categories");
+      if (response.ok) setCategories(await response.json());
+    } catch (error) {
+      console.error("Failed to load categories:", error);
     }
   };
 
@@ -158,12 +213,21 @@ export default function Admin() {
     }
   };
 
-  const loadAssets = async () => {
+  const loadServices = async () => {
     try {
-      const response = await fetch("/api/assets");
-      if (response.ok) setAssets(await response.json());
+      const response = await fetch("/api/services");
+      if (response.ok) setServices(await response.json());
     } catch (error) {
-      console.error("Failed to load assets:", error);
+      console.error("Failed to load services:", error);
+    }
+  };
+
+  const loadTestimonials = async () => {
+    try {
+      const response = await fetch("/api/testimonials");
+      if (response.ok) setTestimonials(await response.json());
+    } catch (error) {
+      console.error("Failed to load testimonials:", error);
     }
   };
 
@@ -216,18 +280,12 @@ export default function Admin() {
     setPassword("");
   };
 
-  // File validation
   const validateFile = (file: File): string | null => {
-    if (file.size > MAX_FILE_SIZE) {
-      return `File is too large. Maximum size is ${MAX_FILE_SIZE / 1024 / 1024}MB.`;
-    }
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return "Invalid file type. Allowed: JPEG, PNG, GIF, WebP, MP4, WebM";
-    }
+    if (file.size > MAX_FILE_SIZE) return `File too large. Max ${MAX_FILE_SIZE / 1024 / 1024}MB.`;
+    if (!ALLOWED_TYPES.includes(file.type)) return "Invalid file type.";
     return null;
   };
 
-  // Generic file upload with auth
   const uploadFile = async (file: File): Promise<string | null> => {
     setUploading(true);
     setUploadProgress(0);
@@ -265,13 +323,73 @@ export default function Admin() {
     }
   };
 
+  // Category handlers
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!categoryForm.name || !categoryForm.slug) {
+      toast({ title: "Error", description: "Name and slug are required", variant: "destructive" });
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      const response = await fetch("/api/portfolio-categories", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(categoryForm)
+      });
+      
+      if (response.ok) {
+        await loadCategories();
+        setCategoryForm({ name: "", slug: "", description: "" });
+        toast({ title: "Success!", description: "Category added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add category", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateCategory = async (id: string) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/portfolio-categories/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(editCategoryForm)
+      });
+      
+      if (response.ok) {
+        await loadCategories();
+        setEditingCategory(null);
+        toast({ title: "Success!", description: "Category updated" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update category", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    if (!confirm("Delete this category?")) return;
+    try {
+      await fetch(`/api/portfolio-categories/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+      await loadCategories();
+      toast({ title: "Deleted", description: "Category removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete category", variant: "destructive" });
+    }
+  };
+
   // Portfolio handlers
   const handlePortfolioFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const error = validateFile(file);
       if (error) {
-        toast({ title: "Invalid File", description: error, variant: "destructive" });
+        toast({ title: "Error", description: error, variant: "destructive" });
         return;
       }
       setPortfolioFile(file);
@@ -280,16 +398,16 @@ export default function Admin() {
   };
 
   const clearPortfolioFile = () => {
-    setPortfolioFile(null);
     if (portfolioPreview) URL.revokeObjectURL(portfolioPreview);
+    setPortfolioFile(null);
     setPortfolioPreview(null);
     if (portfolioInputRef.current) portfolioInputRef.current.value = "";
   };
 
   const handleAddPortfolio = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!portfolioForm.title) {
-      toast({ title: "Error", description: "Title is required", variant: "destructive" });
+    if (!portfolioForm.title || !portfolioForm.category) {
+      toast({ title: "Error", description: "Title and category are required", variant: "destructive" });
       return;
     }
     
@@ -299,24 +417,19 @@ export default function Admin() {
         toast({ title: "Error", description: "Please select an image file", variant: "destructive" });
         return;
       }
+      const uploaded = await uploadFile(portfolioFile);
+      if (!uploaded) return;
+      imageUrl = uploaded;
     } else {
       if (!portfolioForm.imageUrl) {
         toast({ title: "Error", description: "Please enter an image URL", variant: "destructive" });
         return;
       }
+      imageUrl = portfolioForm.imageUrl;
     }
     
     try {
       setLoading(true);
-      
-      if (portfolioUseFile && portfolioFile) {
-        const uploaded = await uploadFile(portfolioFile);
-        if (!uploaded) return;
-        imageUrl = uploaded;
-      } else {
-        imageUrl = portfolioForm.imageUrl;
-      }
-      
       const response = await fetch("/api/portfolio", {
         method: "POST",
         headers: getAuthHeaders(),
@@ -331,7 +444,7 @@ export default function Admin() {
       
       if (response.ok) {
         await loadPortfolio();
-        setPortfolioForm({ title: "", category: "web", client: "", isVideo: 0, imageUrl: "" });
+        setPortfolioForm({ title: "", category: "", client: "", isVideo: 0, imageUrl: "" });
         clearPortfolioFile();
         toast({ title: "Success!", description: "Portfolio item added" });
       }
@@ -339,26 +452,6 @@ export default function Admin() {
       toast({ title: "Error", description: "Failed to add item", variant: "destructive" });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const startEditPortfolio = (item: PortfolioItem) => {
-    setEditingPortfolio(item.id);
-    setEditPortfolioForm({ ...item });
-    setEditPortfolioFile(null);
-    setEditPortfolioPreview(null);
-  };
-
-  const handleEditPortfolioFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const error = validateFile(file);
-      if (error) {
-        toast({ title: "Invalid File", description: error, variant: "destructive" });
-        return;
-      }
-      setEditPortfolioFile(file);
-      setEditPortfolioPreview(URL.createObjectURL(file));
     }
   };
 
@@ -395,16 +488,224 @@ export default function Admin() {
   };
 
   const handleDeletePortfolio = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this item?")) return;
+    if (!confirm("Delete this portfolio item?")) return;
     try {
-      await fetch(`/api/portfolio/${id}`, { 
-        method: "DELETE",
-        headers: getAuthHeaders()
-      });
+      await fetch(`/api/portfolio/${id}`, { method: "DELETE", headers: getAuthHeaders() });
       await loadPortfolio();
       toast({ title: "Deleted", description: "Portfolio item removed" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete item", variant: "destructive" });
+    }
+  };
+
+  // Service handlers
+  const handleServiceFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Error", description: error, variant: "destructive" });
+        return;
+      }
+      setServiceFile(file);
+      setServicePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const clearServiceFile = () => {
+    if (servicePreview) URL.revokeObjectURL(servicePreview);
+    setServiceFile(null);
+    setServicePreview(null);
+    if (serviceInputRef.current) serviceInputRef.current.value = "";
+  };
+
+  const handleAddService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!serviceForm.title || !serviceForm.description) {
+      toast({ title: "Error", description: "Title and description are required", variant: "destructive" });
+      return;
+    }
+    
+    let imageUrl = serviceForm.imageUrl;
+    if (serviceUseFile && serviceFile) {
+      const uploaded = await uploadFile(serviceFile);
+      if (!uploaded) return;
+      imageUrl = uploaded;
+    }
+    
+    try {
+      setLoading(true);
+      const features = serviceForm.features.split(",").map(f => f.trim()).filter(f => f);
+      const response = await fetch("/api/services", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ 
+          title: serviceForm.title,
+          description: serviceForm.description,
+          icon: serviceForm.icon,
+          imageUrl,
+          features,
+          price: serviceForm.price
+        })
+      });
+      
+      if (response.ok) {
+        await loadServices();
+        setServiceForm({ title: "", description: "", icon: "", imageUrl: "", features: "", price: "" });
+        clearServiceFile();
+        toast({ title: "Success!", description: "Service added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add service", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateService = async (id: string) => {
+    try {
+      setLoading(true);
+      let updates: any = { ...editServiceForm };
+      
+      if (editServiceFile) {
+        const imageUrl = await uploadFile(editServiceFile);
+        if (!imageUrl) return;
+        updates.imageUrl = imageUrl;
+      }
+      
+      if (updates.featuresText !== undefined) {
+        updates.features = updates.featuresText.split(",").map((f: string) => f.trim()).filter((f: string) => f);
+        delete updates.featuresText;
+      }
+      
+      const response = await fetch(`/api/services/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(updates)
+      });
+      
+      if (response.ok) {
+        await loadServices();
+        setEditingService(null);
+        setEditServiceFile(null);
+        if (editServicePreview) URL.revokeObjectURL(editServicePreview);
+        setEditServicePreview(null);
+        toast({ title: "Success!", description: "Service updated" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update service", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (!confirm("Delete this service?")) return;
+    try {
+      await fetch(`/api/services/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+      await loadServices();
+      toast({ title: "Deleted", description: "Service removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete service", variant: "destructive" });
+    }
+  };
+
+  // Testimonial handlers
+  const handleTestimonialFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Error", description: error, variant: "destructive" });
+        return;
+      }
+      setTestimonialFile(file);
+      setTestimonialPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const clearTestimonialFile = () => {
+    if (testimonialPreview) URL.revokeObjectURL(testimonialPreview);
+    setTestimonialFile(null);
+    setTestimonialPreview(null);
+    if (testimonialInputRef.current) testimonialInputRef.current.value = "";
+  };
+
+  const handleAddTestimonial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!testimonialForm.name || !testimonialForm.role || !testimonialForm.quote) {
+      toast({ title: "Error", description: "Name, role, and quote are required", variant: "destructive" });
+      return;
+    }
+    
+    let avatarUrl = testimonialForm.avatarUrl;
+    if (testimonialUseFile && testimonialFile) {
+      const uploaded = await uploadFile(testimonialFile);
+      if (!uploaded) return;
+      avatarUrl = uploaded;
+    }
+    
+    try {
+      setLoading(true);
+      const response = await fetch("/api/testimonials", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ ...testimonialForm, avatarUrl })
+      });
+      
+      if (response.ok) {
+        await loadTestimonials();
+        setTestimonialForm({ name: "", role: "", company: "", quote: "", avatarUrl: "", rating: 5 });
+        clearTestimonialFile();
+        toast({ title: "Success!", description: "Testimonial added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add testimonial", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateTestimonial = async (id: string) => {
+    try {
+      setLoading(true);
+      let updates = { ...editTestimonialForm };
+      
+      if (editTestimonialFile) {
+        const avatarUrl = await uploadFile(editTestimonialFile);
+        if (!avatarUrl) return;
+        updates.avatarUrl = avatarUrl;
+      }
+      
+      const response = await fetch(`/api/testimonials/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(updates)
+      });
+      
+      if (response.ok) {
+        await loadTestimonials();
+        setEditingTestimonial(null);
+        setEditTestimonialFile(null);
+        if (editTestimonialPreview) URL.revokeObjectURL(editTestimonialPreview);
+        setEditTestimonialPreview(null);
+        toast({ title: "Success!", description: "Testimonial updated" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update testimonial", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteTestimonial = async (id: string) => {
+    if (!confirm("Delete this testimonial?")) return;
+    try {
+      await fetch(`/api/testimonials/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+      await loadTestimonials();
+      toast({ title: "Deleted", description: "Testimonial removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete testimonial", variant: "destructive" });
     }
   };
 
@@ -414,7 +715,7 @@ export default function Admin() {
     if (file) {
       const error = validateFile(file);
       if (error) {
-        toast({ title: "Invalid File", description: error, variant: "destructive" });
+        toast({ title: "Error", description: error, variant: "destructive" });
         return;
       }
       setWebsiteImageFiles(prev => ({ ...prev, [id]: file }));
@@ -437,7 +738,7 @@ export default function Admin() {
   };
 
   const handleUpdateWebsiteImage = async (id: string) => {
-    const useFile = websiteImageUseFile[id] !== false; // default to file
+    const useFile = websiteImageUseFile[id] !== false;
     const file = websiteImageFiles[id];
     const url = websiteImageUrls[id];
     
@@ -494,89 +795,6 @@ export default function Admin() {
     }
   };
 
-  // Asset handlers
-  const handleAssetFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const error = validateFile(file);
-      if (error) {
-        toast({ title: "Invalid File", description: error, variant: "destructive" });
-        return;
-      }
-      setAssetFile(file);
-      setAssetPreview(URL.createObjectURL(file));
-      if (!assetForm.name) {
-        setAssetForm(prev => ({ ...prev, name: file.name.split('.')[0] }));
-      }
-    }
-  };
-
-  const clearAssetFile = () => {
-    setAssetFile(null);
-    if (assetPreview) URL.revokeObjectURL(assetPreview);
-    setAssetPreview(null);
-    if (assetInputRef.current) assetInputRef.current.value = "";
-  };
-
-  const handleAddAsset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assetForm.name) {
-      toast({ title: "Error", description: "Name is required", variant: "destructive" });
-      return;
-    }
-    
-    if (assetUseFile && !assetFile) {
-      toast({ title: "Error", description: "Please select a file to upload", variant: "destructive" });
-      return;
-    }
-    if (!assetUseFile && !assetForm.url) {
-      toast({ title: "Error", description: "Please enter a URL", variant: "destructive" });
-      return;
-    }
-    
-    try {
-      setLoading(true);
-      let url = assetForm.url;
-      
-      if (assetUseFile && assetFile) {
-        const uploaded = await uploadFile(assetFile);
-        if (!uploaded) return;
-        url = uploaded;
-      }
-      
-      const response = await fetch("/api/assets", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ name: assetForm.name, type: assetForm.type, url })
-      });
-      
-      if (response.ok) {
-        await loadAssets();
-        setAssetForm({ name: "", type: "portfolio", url: "" });
-        clearAssetFile();
-        toast({ title: "Success!", description: "Asset added" });
-      }
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to add asset", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDeleteAsset = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this asset?")) return;
-    try {
-      await fetch(`/api/assets/${id}`, { 
-        method: "DELETE",
-        headers: getAuthHeaders()
-      });
-      await loadAssets();
-      toast({ title: "Deleted", description: "Asset removed" });
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to delete asset", variant: "destructive" });
-    }
-  };
-
   // Site content handlers
   const handleContentEdit = (id: string, value: string) => {
     setEditingContent(prev => ({ ...prev, [id]: value }));
@@ -618,33 +836,25 @@ export default function Admin() {
     toast({ title: "Deleted", description: "Message removed" });
   };
 
-  // Group site content by section
-  const contentBySection = siteContent.reduce((acc, item) => {
-    if (!acc[item.section]) acc[item.section] = [];
-    acc[item.section].push(item);
-    return acc;
-  }, {} as Record<string, SiteContent[]>);
-
   if (!isAuthenticated) {
     return (
       <Layout>
-        <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
-          <Card className="w-full max-w-md bg-slate-50 shadow-2xl">
-            <CardHeader className="text-center pb-2">
-              <CardTitle className="text-2xl font-bold text-slate-900">Admin Login</CardTitle>
-              <p className="text-slate-600 mt-2">Enter password to access the dashboard</p>
+        <div className="min-h-screen flex items-center justify-center bg-[#0A0E27]">
+          <Card className="w-full max-w-md bg-[#1a1f3a] border-[#2a2f4a]">
+            <CardHeader>
+              <CardTitle className="text-2xl text-center text-white">Admin Login</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
                 <Input
                   type="password"
-                  placeholder="Enter password..."
+                  placeholder="Enter admin password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="text-slate-900 bg-white border-2 border-slate-300 text-lg h-12"
-                  data-testid="input-password"
+                  className="bg-[#0A0E27] border-[#2a2f4a] text-white"
+                  data-testid="input-admin-password"
                 />
-                <Button type="submit" className="w-full h-12 text-lg font-semibold" data-testid="button-login">
+                <Button type="submit" className="w-full bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" data-testid="button-admin-login">
                   Login
                 </Button>
               </form>
@@ -655,634 +865,667 @@ export default function Admin() {
     );
   }
 
+  const contentBySection = siteContent.reduce((acc, item) => {
+    if (!acc[item.section]) acc[item.section] = [];
+    acc[item.section].push(item);
+    return acc;
+  }, {} as Record<string, SiteContent[]>);
+
   return (
     <Layout>
-      <div className="min-h-screen bg-gradient-to-br from-slate-100 to-slate-200 py-8">
-        <div className="container max-w-7xl mx-auto px-4">
+      <div className="min-h-screen bg-[#0A0E27] py-20">
+        <div className="container mx-auto px-4">
           <div className="flex justify-between items-center mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">Admin Dashboard</h1>
-              <p className="text-slate-600 mt-1">Full control over your website content</p>
-            </div>
-            <Button variant="outline" onClick={handleLogout} className="gap-2 text-slate-700 border-slate-400" data-testid="button-logout">
-              <LogOut className="h-4 w-4" /> Logout
+            <h1 className="text-3xl font-bold text-white">Admin Panel</h1>
+            <Button onClick={handleLogout} variant="outline" className="border-red-500 text-red-500 hover:bg-red-500/10" data-testid="button-admin-logout">
+              <LogOut className="w-4 h-4 mr-2" /> Logout
             </Button>
           </div>
 
           <Tabs defaultValue="content" className="space-y-6">
-            <TabsList className="bg-white p-1 shadow-md rounded-xl flex-wrap">
-              <TabsTrigger value="content" className="gap-2 text-slate-700 data-[state=active]:bg-emerald-500 data-[state=active]:text-white px-4">
-                <FileText className="h-4 w-4" /> Site Content
+            <TabsList className="bg-[#1a1f3a] border-[#2a2f4a] flex-wrap h-auto p-2 gap-2">
+              <TabsTrigger value="content" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <FileText className="w-4 h-4 mr-2" /> Site Content
               </TabsTrigger>
-              <TabsTrigger value="website" className="gap-2 text-slate-700 data-[state=active]:bg-cyan-500 data-[state=active]:text-white px-4">
-                <Globe className="h-4 w-4" /> Website Images
+              <TabsTrigger value="images" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <ImageIcon className="w-4 h-4 mr-2" /> Website Images
               </TabsTrigger>
-              <TabsTrigger value="portfolio" className="gap-2 text-slate-700 data-[state=active]:bg-purple-500 data-[state=active]:text-white px-4">
-                <FolderOpen className="h-4 w-4" /> Portfolio
+              <TabsTrigger value="categories" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Tag className="w-4 h-4 mr-2" /> Categories
               </TabsTrigger>
-              <TabsTrigger value="assets" className="gap-2 text-slate-700 data-[state=active]:bg-amber-500 data-[state=active]:text-white px-4">
-                <Upload className="h-4 w-4" /> Assets
+              <TabsTrigger value="portfolio" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Globe className="w-4 h-4 mr-2" /> Portfolio
               </TabsTrigger>
-              <TabsTrigger value="messages" className="gap-2 text-slate-700 data-[state=active]:bg-rose-500 data-[state=active]:text-white px-4">
-                <Mail className="h-4 w-4" /> Messages ({messages.length})
+              <TabsTrigger value="services" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Briefcase className="w-4 h-4 mr-2" /> Services
+              </TabsTrigger>
+              <TabsTrigger value="testimonials" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Star className="w-4 h-4 mr-2" /> Testimonials
+              </TabsTrigger>
+              <TabsTrigger value="messages" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Mail className="w-4 h-4 mr-2" /> Messages ({messages.length})
               </TabsTrigger>
             </TabsList>
 
             {/* Site Content Tab */}
-            <TabsContent value="content" className="space-y-6">
-              <Card className="bg-white shadow-lg border-0">
-                <CardHeader className="bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-t-lg">
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Site Content Management
-                  </CardTitle>
-                  <p className="text-emerald-100 text-sm mt-1">Edit all text content across your website</p>
+            <TabsContent value="content">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Edit Site Content</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
-                  {Object.entries(contentBySection).length === 0 ? (
-                    <div className="text-center py-12 text-slate-500">
-                      <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>Loading site content...</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-8">
-                      {Object.entries(contentBySection).map(([section, items]) => (
-                        <div key={section} className="border-2 border-slate-200 rounded-xl p-6">
-                          <h3 className="text-lg font-bold text-slate-900 capitalize mb-4 flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-emerald-500"></span>
-                            {section} Section
-                          </h3>
-                          <div className="space-y-4">
-                            {items.map((item) => (
-                              <div key={item.id} className="bg-slate-50 rounded-lg p-4">
-                                <label className="block text-sm font-medium text-slate-700 mb-2 capitalize">
-                                  {item.key.replace(/-/g, ' ')}
-                                </label>
+                <CardContent className="space-y-6">
+                  {Object.entries(contentBySection).map(([section, items]) => (
+                    <div key={section} className="space-y-4">
+                      <h3 className="text-lg font-semibold text-[#00D9FF] capitalize border-b border-[#2a2f4a] pb-2">{section}</h3>
+                      <div className="grid gap-4">
+                        {items.map(item => (
+                          <div key={item.id} className="bg-[#0A0E27] p-4 rounded-lg">
+                            <div className="flex justify-between items-start gap-4">
+                              <div className="flex-1">
+                                <label className="text-sm text-gray-400 capitalize">{item.key.replace(/-/g, " ")}</label>
                                 {item.type === "textarea" ? (
                                   <Textarea
                                     value={editingContent[item.id] ?? item.value}
                                     onChange={(e) => handleContentEdit(item.id, e.target.value)}
-                                    className="text-slate-900 bg-white border-2 min-h-[100px]"
-                                    data-testid={`textarea-${item.id}`}
+                                    className="mt-1 bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                    rows={3}
+                                    data-testid={`textarea-content-${item.id}`}
                                   />
                                 ) : (
                                   <Input
                                     value={editingContent[item.id] ?? item.value}
                                     onChange={(e) => handleContentEdit(item.id, e.target.value)}
-                                    className="text-slate-900 bg-white border-2"
-                                    data-testid={`input-${item.id}`}
+                                    className="mt-1 bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                    data-testid={`input-content-${item.id}`}
                                   />
                                 )}
-                                {editingContent[item.id] !== undefined && editingContent[item.id] !== item.value && (
-                                  <div className="flex gap-2 mt-2">
-                                    <Button
-                                      size="sm"
-                                      onClick={() => handleSaveContent(item.id)}
-                                      disabled={loading}
-                                      className="bg-emerald-600 hover:bg-emerald-700"
-                                      data-testid={`save-${item.id}`}
-                                    >
-                                      <Save className="h-3 w-3 mr-1" /> Save Changes
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => setEditingContent(prev => {
-                                        const copy = { ...prev };
-                                        delete copy[item.id];
-                                        return copy;
-                                      })}
-                                    >
-                                      Cancel
-                                    </Button>
-                                  </div>
-                                )}
                               </div>
-                            ))}
+                              {editingContent[item.id] !== undefined && editingContent[item.id] !== item.value && (
+                                <Button
+                                  onClick={() => handleSaveContent(item.id)}
+                                  size="sm"
+                                  className="bg-green-600 hover:bg-green-700"
+                                  disabled={loading}
+                                  data-testid={`button-save-content-${item.id}`}
+                                >
+                                  <Save className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </CardContent>
               </Card>
             </TabsContent>
 
             {/* Website Images Tab */}
-            <TabsContent value="website" className="space-y-6">
-              <Card className="bg-white shadow-lg border-0">
-                <CardHeader className="bg-gradient-to-r from-cyan-500 to-cyan-600 text-white rounded-t-lg">
-                  <CardTitle className="flex items-center gap-2">
-                    <Globe className="h-5 w-5" />
-                    Website Images
-                  </CardTitle>
-                  <p className="text-cyan-100 text-sm mt-1">Replace or reset images used across your website</p>
+            <TabsContent value="images">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Website Images</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
-                  {websiteImages.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500">
-                      <ImageIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>Loading website images...</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {websiteImages.map((img) => (
-                        <div key={img.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-cyan-300 transition-colors">
-                          <div className="aspect-video relative bg-slate-100">
-                            <img
-                              src={websiteImagePreviews[img.id] || img.currentUrl}
-                              alt={img.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Image+Not+Found";
-                              }}
-                            />
-                            {img.currentUrl !== img.defaultUrl && (
-                              <span className="absolute top-2 right-2 bg-amber-500 text-white text-xs px-2 py-1 rounded-full font-medium">
-                                Modified
-                              </span>
-                            )}
-                            {websiteImagePreviews[img.id] && (
-                              <span className="absolute top-2 left-2 bg-cyan-500 text-white text-xs px-2 py-1 rounded-full font-medium">
-                                New Preview
-                              </span>
-                            )}
+                <CardContent>
+                  <div className="grid gap-6">
+                    {websiteImages.map(image => (
+                      <div key={image.id} className="bg-[#0A0E27] p-4 rounded-lg">
+                        <div className="flex flex-col md:flex-row gap-4">
+                          <div className="w-full md:w-48 h-32 rounded overflow-hidden flex-shrink-0">
+                            <img src={websiteImagePreviews[image.id] || image.currentUrl} alt={image.name} className="w-full h-full object-cover" />
                           </div>
-                          <div className="p-4 bg-slate-50">
-                            <h3 className="font-bold text-slate-900 text-lg">{img.name}</h3>
-                            <p className="text-slate-600 text-sm mb-4">Used in: {img.location}</p>
+                          <div className="flex-1 space-y-2">
+                            <h4 className="font-medium text-white">{image.name}</h4>
+                            <p className="text-sm text-gray-400">{image.location} - {image.section}</p>
                             
-                            {/* Always visible file upload */}
-                            <div className="space-y-3">
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(e) => handleWebsiteImageFileSelect(img.id, e)}
-                                  className="hidden"
-                                  id={`file-${img.id}`}
-                                  data-testid={`file-input-${img.id}`}
-                                />
-                                <label
-                                  htmlFor={`file-${img.id}`}
-                                  className="flex-1 flex items-center justify-center gap-2 h-10 px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg cursor-pointer transition-colors font-medium"
-                                >
-                                  <Upload className="h-4 w-4" />
-                                  {websiteImageFiles[img.id] ? "Change File" : "Upload from Device"}
-                                </label>
-                              </div>
-                              
-                              {websiteImageFiles[img.id] && (
-                                <div className="flex items-center gap-2 p-2 bg-white rounded-lg border-2 border-cyan-200">
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900 truncate">{websiteImageFiles[img.id].name}</p>
-                                    <p className="text-xs text-slate-500">{(websiteImageFiles[img.id].size / 1024 / 1024).toFixed(2)} MB</p>
-                                  </div>
-                                  <Button size="sm" variant="ghost" onClick={() => clearWebsiteImageFile(img.id)}>
-                                    <X className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              )}
-                              
+                            <div className="flex gap-2 mb-2">
+                              <Button size="sm" variant={websiteImageUseFile[image.id] !== false ? "default" : "outline"} onClick={() => setWebsiteImageUseFile(prev => ({ ...prev, [image.id]: true }))} className="text-xs">
+                                Upload File
+                              </Button>
+                              <Button size="sm" variant={websiteImageUseFile[image.id] === false ? "default" : "outline"} onClick={() => setWebsiteImageUseFile(prev => ({ ...prev, [image.id]: false }))} className="text-xs">
+                                Use URL
+                              </Button>
+                            </div>
+                            
+                            {websiteImageUseFile[image.id] !== false ? (
                               <div className="flex gap-2">
-                                {websiteImageFiles[img.id] && (
-                                  <Button
-                                    onClick={() => handleUpdateWebsiteImage(img.id)}
-                                    disabled={loading || uploading}
-                                    className="flex-1 bg-cyan-600 hover:bg-cyan-700"
-                                    data-testid={`save-image-${img.id}`}
-                                  >
-                                    {uploading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Check className="h-4 w-4 mr-1" />}
-                                    Save New Image
-                                  </Button>
-                                )}
-                                {img.currentUrl !== img.defaultUrl && (
-                                  <Button
-                                    variant="outline"
-                                    onClick={() => handleResetWebsiteImage(img.id)}
-                                    className="gap-1"
-                                    data-testid={`reset-image-${img.id}`}
-                                  >
-                                    <RotateCcw className="h-4 w-4" /> Reset
-                                  </Button>
+                                <Input type="file" accept="image/*" onChange={(e) => handleWebsiteImageFileSelect(image.id, e)} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                                {websiteImageFiles[image.id] && (
+                                  <Button onClick={() => clearWebsiteImageFile(image.id)} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
                                 )}
                               </div>
+                            ) : (
+                              <Input
+                                placeholder="Enter image URL"
+                                value={websiteImageUrls[image.id] || ""}
+                                onChange={(e) => setWebsiteImageUrls(prev => ({ ...prev, [image.id]: e.target.value }))}
+                                className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                              />
+                            )}
+                            
+                            <div className="flex gap-2">
+                              <Button onClick={() => handleUpdateWebsiteImage(image.id)} size="sm" className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" disabled={loading || uploading}>
+                                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 mr-1" />} Replace
+                              </Button>
+                              {image.currentUrl !== image.defaultUrl && (
+                                <Button onClick={() => handleResetWebsiteImage(image.id)} size="sm" variant="outline" className="border-yellow-500 text-yellow-500">
+                                  <RotateCcw className="w-4 h-4 mr-1" /> Reset
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </div>
-                      ))}
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Categories Tab */}
+            <TabsContent value="categories">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Portfolio Categories</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <form onSubmit={handleAddCategory} className="bg-[#0A0E27] p-4 rounded-lg space-y-4">
+                    <h3 className="text-lg font-medium text-white">Add New Category</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <Input
+                        placeholder="Category Name"
+                        value={categoryForm.name}
+                        onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-category-name"
+                      />
+                      <Input
+                        placeholder="Slug (e.g., web-design)"
+                        value={categoryForm.slug}
+                        onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-category-slug"
+                      />
+                      <Input
+                        placeholder="Description (optional)"
+                        value={categoryForm.description}
+                        onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-category-description"
+                      />
                     </div>
-                  )}
+                    <Button type="submit" className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" disabled={loading} data-testid="button-add-category">
+                      <Plus className="w-4 h-4 mr-2" /> Add Category
+                    </Button>
+                  </form>
+
+                  <div className="space-y-4">
+                    {categories.length === 0 ? (
+                      <p className="text-gray-400 text-center py-8">No categories yet. Add your first category above.</p>
+                    ) : (
+                      categories.map(cat => (
+                        <div key={cat.id} className="bg-[#0A0E27] p-4 rounded-lg">
+                          {editingCategory === cat.id ? (
+                            <div className="space-y-4">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <Input
+                                  value={editCategoryForm.name || ""}
+                                  onChange={(e) => setEditCategoryForm({ ...editCategoryForm, name: e.target.value })}
+                                  className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                />
+                                <Input
+                                  value={editCategoryForm.slug || ""}
+                                  onChange={(e) => setEditCategoryForm({ ...editCategoryForm, slug: e.target.value })}
+                                  className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                />
+                                <Input
+                                  value={editCategoryForm.description || ""}
+                                  onChange={(e) => setEditCategoryForm({ ...editCategoryForm, description: e.target.value })}
+                                  className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                />
+                              </div>
+                              <div className="flex gap-2">
+                                <Button onClick={() => handleUpdateCategory(cat.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
+                                <Button onClick={() => setEditingCategory(null)} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <h4 className="font-medium text-white">{cat.name}</h4>
+                                <p className="text-sm text-gray-400">Slug: {cat.slug} {cat.description && `• ${cat.description}`}</p>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button onClick={() => { setEditingCategory(cat.id); setEditCategoryForm(cat); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
+                                <Button onClick={() => handleDeleteCategory(cat.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             {/* Portfolio Tab */}
-            <TabsContent value="portfolio" className="space-y-6">
-              {/* Add Portfolio Form */}
-              <Card className="bg-white shadow-lg border-0">
-                <CardHeader className="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-t-lg">
-                  <CardTitle className="flex items-center gap-2">
-                    <Plus className="h-5 w-5" />
-                    Add New Portfolio Item
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-6">
-                  <form onSubmit={handleAddPortfolio} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Title *</label>
-                        <Input
-                          placeholder="Project title..."
-                          value={portfolioForm.title}
-                          onChange={(e) => setPortfolioForm(prev => ({ ...prev, title: e.target.value }))}
-                          className="text-slate-900 bg-white border-2"
-                          data-testid="input-portfolio-title"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Client</label>
-                        <Input
-                          placeholder="Client name..."
-                          value={portfolioForm.client}
-                          onChange={(e) => setPortfolioForm(prev => ({ ...prev, client: e.target.value }))}
-                          className="text-slate-900 bg-white border-2"
-                          data-testid="input-portfolio-client"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
-                        <Select
-                          value={portfolioForm.category}
-                          onValueChange={(v) => setPortfolioForm(prev => ({ ...prev, category: v as "web" | "graphic" | "video" }))}
-                        >
-                          <SelectTrigger className="bg-white border-2" data-testid="select-portfolio-category">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="web">Web Design</SelectItem>
-                            <SelectItem value="graphic">Graphic Design</SelectItem>
-                            <SelectItem value="video">Video Editing</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
-                        <Select
-                          value={portfolioForm.isVideo.toString()}
-                          onValueChange={(v) => setPortfolioForm(prev => ({ ...prev, isVideo: parseInt(v) }))}
-                        >
-                          <SelectTrigger className="bg-white border-2" data-testid="select-portfolio-type">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="0">Image</SelectItem>
-                            <SelectItem value="1">Video</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    
-                    {/* File Upload - Always Visible */}
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">Image/Video File *</label>
-                      <div className="flex items-center gap-3">
-                        <input
-                          ref={portfolioInputRef}
-                          type="file"
-                          accept="image/*,video/mp4,video/webm"
-                          onChange={handlePortfolioFileSelect}
-                          className="hidden"
-                          id="portfolio-file-input"
-                          data-testid="input-portfolio-file"
-                        />
-                        <label
-                          htmlFor="portfolio-file-input"
-                          className="flex items-center justify-center gap-2 h-12 px-6 bg-purple-600 hover:bg-purple-700 text-white rounded-lg cursor-pointer transition-colors font-medium"
-                        >
-                          <Upload className="h-5 w-5" />
-                          {portfolioFile ? "Change File" : "Upload from Device"}
-                        </label>
-                        <span className="text-sm text-slate-500">Max 50MB (JPEG, PNG, GIF, WebP, MP4, WebM)</span>
-                      </div>
-                      
-                      {portfolioFile && (
-                        <div className="mt-3 flex items-center gap-3 p-3 bg-purple-50 rounded-lg border-2 border-purple-200">
-                          {portfolioPreview && (
-                            <img src={portfolioPreview} alt="Preview" className="w-20 h-20 rounded-lg object-cover" />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-slate-900 truncate">{portfolioFile.name}</p>
-                            <p className="text-sm text-slate-500">{(portfolioFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                          </div>
-                          <Button type="button" size="sm" variant="ghost" onClick={clearPortfolioFile}>
-                            <X className="h-5 w-5" />
-                          </Button>
-                        </div>
-                      )}
-                      
-                      {uploading && (
-                        <div className="mt-2 h-2 bg-purple-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-purple-600 transition-all" style={{ width: `${uploadProgress}%` }} />
-                        </div>
-                      )}
-                    </div>
-                    
-                    <Button type="submit" disabled={loading || uploading || !portfolioFile} className="w-full bg-purple-600 hover:bg-purple-700 h-12" data-testid="button-add-portfolio">
-                      {loading || uploading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
-                      Add to Portfolio
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Items List */}
-              <Card className="bg-white shadow-lg border-0">
+            <TabsContent value="portfolio">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
                 <CardHeader>
-                  <CardTitle className="text-slate-900">Portfolio Items ({portfolio.length})</CardTitle>
+                  <CardTitle className="text-white">Portfolio Items</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  {portfolio.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500">
-                      <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>No portfolio items yet. Add your first project above!</p>
+                <CardContent className="space-y-6">
+                  <form onSubmit={handleAddPortfolio} className="bg-[#0A0E27] p-4 rounded-lg space-y-4">
+                    <h3 className="text-lg font-medium text-white">Add Portfolio Item</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Input
+                        placeholder="Title"
+                        value={portfolioForm.title}
+                        onChange={(e) => setPortfolioForm({ ...portfolioForm, title: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-portfolio-title"
+                      />
+                      <Select value={portfolioForm.category} onValueChange={(v) => setPortfolioForm({ ...portfolioForm, category: v })}>
+                        <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white" data-testid="select-portfolio-category">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map(cat => (
+                            <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        placeholder="Client (optional)"
+                        value={portfolioForm.client}
+                        onChange={(e) => setPortfolioForm({ ...portfolioForm, client: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-portfolio-client"
+                      />
+                      <Select value={portfolioForm.isVideo.toString()} onValueChange={(v) => setPortfolioForm({ ...portfolioForm, isVideo: parseInt(v) })}>
+                        <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">Image</SelectItem>
+                          <SelectItem value="1">Video</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {portfolio.map((item) => (
-                        <div key={item.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-purple-300 transition-colors">
-                          <div className="aspect-video relative bg-slate-100">
-                            <img
-                              src={editingPortfolio === item.id && editPortfolioPreview ? editPortfolioPreview : item.image}
-                              alt={item.title}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Image";
-                              }}
-                            />
-                            <span className={`absolute top-2 right-2 text-white text-xs px-2 py-1 rounded-full font-medium ${
-                              item.category === "web" ? "bg-cyan-500" : 
-                              item.category === "graphic" ? "bg-purple-500" : "bg-amber-500"
-                            }`}>
-                              {item.category === "web" ? "Web" : item.category === "graphic" ? "Graphic" : "Video"}
-                            </span>
+                    
+                    <div className="flex gap-2 mb-2">
+                      <Button type="button" size="sm" variant={portfolioUseFile ? "default" : "outline"} onClick={() => setPortfolioUseFile(true)}>Upload File</Button>
+                      <Button type="button" size="sm" variant={!portfolioUseFile ? "default" : "outline"} onClick={() => setPortfolioUseFile(false)}>Use URL</Button>
+                    </div>
+                    
+                    {portfolioUseFile ? (
+                      <div className="space-y-2">
+                        <Input type="file" ref={portfolioInputRef} accept="image/*,video/mp4,video/webm" onChange={handlePortfolioFileSelect} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                        {portfolioPreview && (
+                          <div className="relative w-32 h-32">
+                            <img src={portfolioPreview} alt="Preview" className="w-full h-full object-cover rounded" />
+                            <Button onClick={clearPortfolioFile} size="sm" variant="destructive" className="absolute -top-2 -right-2 w-6 h-6 p-0"><X className="w-4 h-4" /></Button>
                           </div>
-                          <div className="p-4">
-                            {editingPortfolio === item.id ? (
-                              <div className="space-y-3">
-                                <Input
-                                  value={editPortfolioForm.title || ""}
-                                  onChange={(e) => setEditPortfolioForm(prev => ({ ...prev, title: e.target.value }))}
-                                  placeholder="Title"
-                                  className="text-slate-900 bg-white border-2"
-                                />
-                                <Input
-                                  value={editPortfolioForm.client || ""}
-                                  onChange={(e) => setEditPortfolioForm(prev => ({ ...prev, client: e.target.value }))}
-                                  placeholder="Client"
-                                  className="text-slate-900 bg-white border-2"
-                                />
-                                
-                                {/* Edit image upload */}
-                                <div>
-                                  <input
-                                    type="file"
-                                    accept="image/*,video/mp4,video/webm"
-                                    onChange={handleEditPortfolioFileSelect}
-                                    className="hidden"
-                                    id={`edit-file-${item.id}`}
-                                  />
-                                  <label
-                                    htmlFor={`edit-file-${item.id}`}
-                                    className="flex items-center justify-center gap-2 h-10 w-full bg-purple-100 hover:bg-purple-200 text-purple-700 rounded-lg cursor-pointer transition-colors font-medium"
-                                  >
-                                    <Upload className="h-4 w-4" />
-                                    {editPortfolioFile ? "Change Image" : "Replace Image"}
-                                  </label>
-                                  {editPortfolioFile && (
-                                    <p className="text-xs text-slate-600 mt-1 truncate">{editPortfolioFile.name}</p>
-                                  )}
-                                </div>
-                                
-                                <div className="flex gap-2">
-                                  <Button size="sm" onClick={() => handleUpdatePortfolio(item.id)} disabled={loading} className="flex-1 bg-purple-600 hover:bg-purple-700">
-                                    <Check className="h-4 w-4 mr-1" /> Save
-                                  </Button>
-                                  <Button size="sm" variant="outline" onClick={() => {
-                                    setEditingPortfolio(null);
-                                    setEditPortfolioFile(null);
-                                    if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview);
-                                    setEditPortfolioPreview(null);
-                                  }}>
-                                    Cancel
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                <h3 className="font-bold text-slate-900">{item.title}</h3>
-                                {item.client && <p className="text-sm text-slate-600">{item.client}</p>}
-                                <div className="flex gap-2 mt-3">
-                                  <Button size="sm" variant="outline" onClick={() => startEditPortfolio(item)} className="flex-1">
-                                    <Pencil className="h-4 w-4 mr-1" /> Edit
-                                  </Button>
-                                  <Button size="sm" variant="destructive" onClick={() => handleDeletePortfolio(item.id)} data-testid={`delete-portfolio-${item.id}`}>
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </>
-                            )}
-                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <Input
+                        placeholder="Image/Video URL"
+                        value={portfolioForm.imageUrl}
+                        onChange={(e) => setPortfolioForm({ ...portfolioForm, imageUrl: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                    )}
+                    
+                    <Button type="submit" className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" disabled={loading || uploading || categories.length === 0} data-testid="button-add-portfolio">
+                      {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</> : <><Plus className="w-4 h-4 mr-2" /> Add Item</>}
+                    </Button>
+                    {categories.length === 0 && <p className="text-yellow-500 text-sm">Please create a category first.</p>}
+                  </form>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {portfolio.map(item => (
+                      <div key={item.id} className="bg-[#0A0E27] rounded-lg overflow-hidden">
+                        <div className="aspect-video relative">
+                          {item.isVideo ? (
+                            <video src={item.image} className="w-full h-full object-cover" />
+                          ) : (
+                            <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                        <div className="p-4">
+                          {editingPortfolio === item.id ? (
+                            <div className="space-y-2">
+                              <Input value={editPortfolioForm.title || ""} onChange={(e) => setEditPortfolioForm({ ...editPortfolioForm, title: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Title" />
+                              <Select value={editPortfolioForm.category} onValueChange={(v) => setEditPortfolioForm({ ...editPortfolioForm, category: v })}>
+                                <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {categories.map(cat => (
+                                    <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Input type="file" accept="image/*,video/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setEditPortfolioFile(f); setEditPortfolioPreview(URL.createObjectURL(f)); }}} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                              <div className="flex gap-2">
+                                <Button onClick={() => handleUpdatePortfolio(item.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
+                                <Button onClick={() => { setEditingPortfolio(null); setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <h4 className="font-medium text-white">{item.title}</h4>
+                              <p className="text-sm text-gray-400">{item.category} {item.client && `• ${item.client}`}</p>
+                              <div className="flex gap-2 mt-2">
+                                <Button onClick={() => { setEditingPortfolio(item.id); setEditPortfolioForm(item); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
+                                <Button onClick={() => handleDeletePortfolio(item.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            {/* Assets Tab */}
-            <TabsContent value="assets" className="space-y-6">
-              <Card className="bg-white shadow-lg border-0">
-                <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-t-lg">
-                  <CardTitle className="flex items-center gap-2">
-                    <Plus className="h-5 w-5" />
-                    Upload New Asset
-                  </CardTitle>
+            {/* Services Tab */}
+            <TabsContent value="services">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Services</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
-                  <form onSubmit={handleAddAsset} className="space-y-4">
+                <CardContent className="space-y-6">
+                  <form onSubmit={handleAddService} className="bg-[#0A0E27] p-4 rounded-lg space-y-4">
+                    <h3 className="text-lg font-medium text-white">Add New Service</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Asset Name *</label>
-                        <Input
-                          placeholder="Asset name..."
-                          value={assetForm.name}
-                          onChange={(e) => setAssetForm(prev => ({ ...prev, name: e.target.value }))}
-                          className="text-slate-900 bg-white border-2"
-                          data-testid="input-asset-name"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
-                        <Select
-                          value={assetForm.type}
-                          onValueChange={(v) => setAssetForm(prev => ({ ...prev, type: v }))}
-                        >
-                          <SelectTrigger className="bg-white border-2" data-testid="select-asset-type">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="portfolio">Portfolio</SelectItem>
-                            <SelectItem value="hero">Hero</SelectItem>
-                            <SelectItem value="service">Service</SelectItem>
-                            <SelectItem value="about">About</SelectItem>
-                            <SelectItem value="other">Other</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <Input
+                        placeholder="Service Title"
+                        value={serviceForm.title}
+                        onChange={(e) => setServiceForm({ ...serviceForm, title: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-service-title"
+                      />
+                      <Input
+                        placeholder="Icon (lucide icon name, e.g., Globe)"
+                        value={serviceForm.icon}
+                        onChange={(e) => setServiceForm({ ...serviceForm, icon: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                      <Input
+                        placeholder="Price (optional, e.g., From $500)"
+                        value={serviceForm.price}
+                        onChange={(e) => setServiceForm({ ...serviceForm, price: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                      <Input
+                        placeholder="Features (comma-separated)"
+                        value={serviceForm.features}
+                        onChange={(e) => setServiceForm({ ...serviceForm, features: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                    </div>
+                    <Textarea
+                      placeholder="Service Description"
+                      value={serviceForm.description}
+                      onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
+                      className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      rows={3}
+                      data-testid="textarea-service-description"
+                    />
+                    
+                    <div className="flex gap-2 mb-2">
+                      <Button type="button" size="sm" variant={serviceUseFile ? "default" : "outline"} onClick={() => setServiceUseFile(true)}>Upload Image</Button>
+                      <Button type="button" size="sm" variant={!serviceUseFile ? "default" : "outline"} onClick={() => setServiceUseFile(false)}>Use URL</Button>
                     </div>
                     
-                    {/* File Upload - Always Visible */}
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">File *</label>
-                      <div className="flex items-center gap-3">
-                        <input
-                          ref={assetInputRef}
-                          type="file"
-                          accept="image/*,video/mp4,video/webm"
-                          onChange={handleAssetFileSelect}
-                          className="hidden"
-                          id="asset-file-input"
-                          data-testid="input-asset-file"
-                        />
-                        <label
-                          htmlFor="asset-file-input"
-                          className="flex items-center justify-center gap-2 h-12 px-6 bg-amber-600 hover:bg-amber-700 text-white rounded-lg cursor-pointer transition-colors font-medium"
-                        >
-                          <Upload className="h-5 w-5" />
-                          {assetFile ? "Change File" : "Upload from Device"}
-                        </label>
-                        <span className="text-sm text-slate-500">Max 50MB</span>
-                      </div>
-                      
-                      {assetFile && (
-                        <div className="mt-3 flex items-center gap-3 p-3 bg-amber-50 rounded-lg border-2 border-amber-200">
-                          {assetPreview && (
-                            <img src={assetPreview} alt="Preview" className="w-20 h-20 rounded-lg object-cover" />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-slate-900 truncate">{assetFile.name}</p>
-                            <p className="text-sm text-slate-500">{(assetFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                    {serviceUseFile ? (
+                      <div className="space-y-2">
+                        <Input type="file" ref={serviceInputRef} accept="image/*" onChange={handleServiceFileSelect} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                        {servicePreview && (
+                          <div className="relative w-32 h-32">
+                            <img src={servicePreview} alt="Preview" className="w-full h-full object-cover rounded" />
+                            <Button onClick={clearServiceFile} size="sm" variant="destructive" className="absolute -top-2 -right-2 w-6 h-6 p-0"><X className="w-4 h-4" /></Button>
                           </div>
-                          <Button type="button" size="sm" variant="ghost" onClick={clearAssetFile}>
-                            <X className="h-5 w-5" />
-                          </Button>
-                        </div>
-                      )}
-                      
-                      {uploading && (
-                        <div className="mt-2 h-2 bg-amber-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-amber-600 transition-all" style={{ width: `${uploadProgress}%` }} />
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
+                    ) : (
+                      <Input
+                        placeholder="Image URL (optional)"
+                        value={serviceForm.imageUrl}
+                        onChange={(e) => setServiceForm({ ...serviceForm, imageUrl: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                    )}
                     
-                    <Button type="submit" disabled={loading || uploading || !assetFile} className="w-full bg-amber-600 hover:bg-amber-700 h-12" data-testid="button-add-asset">
-                      {loading || uploading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
-                      Upload Asset
+                    <Button type="submit" className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" disabled={loading || uploading} data-testid="button-add-service">
+                      {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</> : <><Plus className="w-4 h-4 mr-2" /> Add Service</>}
                     </Button>
                   </form>
+
+                  <div className="space-y-4">
+                    {services.length === 0 ? (
+                      <p className="text-gray-400 text-center py-8">No services yet. Add your first service above.</p>
+                    ) : (
+                      services.map(service => (
+                        <div key={service.id} className="bg-[#0A0E27] p-4 rounded-lg">
+                          {editingService === service.id ? (
+                            <div className="space-y-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <Input value={editServiceForm.title || ""} onChange={(e) => setEditServiceForm({ ...editServiceForm, title: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Title" />
+                                <Input value={editServiceForm.icon || ""} onChange={(e) => setEditServiceForm({ ...editServiceForm, icon: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Icon" />
+                                <Input value={editServiceForm.price || ""} onChange={(e) => setEditServiceForm({ ...editServiceForm, price: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Price" />
+                                <Input value={editServiceForm.featuresText ?? (service.features?.join(", ") || "")} onChange={(e) => setEditServiceForm({ ...editServiceForm, featuresText: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Features (comma-separated)" />
+                              </div>
+                              <Textarea value={editServiceForm.description || ""} onChange={(e) => setEditServiceForm({ ...editServiceForm, description: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" rows={3} />
+                              <Input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setEditServiceFile(f); setEditServicePreview(URL.createObjectURL(f)); }}} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                              <div className="flex gap-2">
+                                <Button onClick={() => handleUpdateService(service.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
+                                <Button onClick={() => { setEditingService(null); setEditServiceFile(null); if (editServicePreview) URL.revokeObjectURL(editServicePreview); setEditServicePreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between items-start">
+                              <div className="flex gap-4">
+                                {service.imageUrl && (
+                                  <img src={service.imageUrl} alt={service.title} className="w-24 h-24 object-cover rounded" />
+                                )}
+                                <div>
+                                  <h4 className="font-medium text-white">{service.title}</h4>
+                                  <p className="text-sm text-gray-400 mt-1">{service.description}</p>
+                                  {service.features && service.features.length > 0 && (
+                                    <p className="text-xs text-[#00D9FF] mt-1">{service.features.join(" • ")}</p>
+                                  )}
+                                  {service.price && <p className="text-sm text-[#FCD34D] mt-1">{service.price}</p>}
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button onClick={() => { setEditingService(service.id); setEditServiceForm(service); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
+                                <Button onClick={() => handleDeleteService(service.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </CardContent>
               </Card>
+            </TabsContent>
 
-              {/* Assets List */}
-              <Card className="bg-white shadow-lg border-0">
+            {/* Testimonials Tab */}
+            <TabsContent value="testimonials">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
                 <CardHeader>
-                  <CardTitle className="text-slate-900">Uploaded Assets ({assets.length})</CardTitle>
+                  <CardTitle className="text-white">Testimonials</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  {assets.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500">
-                      <Upload className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>No assets uploaded yet.</p>
+                <CardContent className="space-y-6">
+                  <form onSubmit={handleAddTestimonial} className="bg-[#0A0E27] p-4 rounded-lg space-y-4">
+                    <h3 className="text-lg font-medium text-white">Add New Testimonial</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Input
+                        placeholder="Name"
+                        value={testimonialForm.name}
+                        onChange={(e) => setTestimonialForm({ ...testimonialForm, name: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-testimonial-name"
+                      />
+                      <Input
+                        placeholder="Role/Title"
+                        value={testimonialForm.role}
+                        onChange={(e) => setTestimonialForm({ ...testimonialForm, role: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-testimonial-role"
+                      />
+                      <Input
+                        placeholder="Company (optional)"
+                        value={testimonialForm.company}
+                        onChange={(e) => setTestimonialForm({ ...testimonialForm, company: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                      <Select value={testimonialForm.rating.toString()} onValueChange={(v) => setTestimonialForm({ ...testimonialForm, rating: parseInt(v) })}>
+                        <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[5, 4, 3, 2, 1].map(r => (
+                            <SelectItem key={r} value={r.toString()}>{r} Star{r !== 1 && "s"}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {assets.map((asset) => (
-                        <div key={asset.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-amber-300 transition-colors">
-                          <div className="aspect-video relative bg-slate-100">
-                            <img
-                              src={asset.url}
-                              alt={asset.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Asset";
-                              }}
-                            />
-                            <span className="absolute top-2 right-2 bg-amber-500 text-white text-xs px-2 py-1 rounded-full font-medium capitalize">
-                              {asset.type}
-                            </span>
+                    <Textarea
+                      placeholder="Testimonial Quote"
+                      value={testimonialForm.quote}
+                      onChange={(e) => setTestimonialForm({ ...testimonialForm, quote: e.target.value })}
+                      className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      rows={3}
+                      data-testid="textarea-testimonial-quote"
+                    />
+                    
+                    <div className="flex gap-2 mb-2">
+                      <Button type="button" size="sm" variant={testimonialUseFile ? "default" : "outline"} onClick={() => setTestimonialUseFile(true)}>Upload Avatar</Button>
+                      <Button type="button" size="sm" variant={!testimonialUseFile ? "default" : "outline"} onClick={() => setTestimonialUseFile(false)}>Use URL</Button>
+                    </div>
+                    
+                    {testimonialUseFile ? (
+                      <div className="space-y-2">
+                        <Input type="file" ref={testimonialInputRef} accept="image/*" onChange={handleTestimonialFileSelect} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                        {testimonialPreview && (
+                          <div className="relative w-16 h-16">
+                            <img src={testimonialPreview} alt="Preview" className="w-full h-full object-cover rounded-full" />
+                            <Button onClick={clearTestimonialFile} size="sm" variant="destructive" className="absolute -top-2 -right-2 w-6 h-6 p-0"><X className="w-4 h-4" /></Button>
                           </div>
-                          <div className="p-4">
-                            <h3 className="font-bold text-slate-900 truncate">{asset.name}</h3>
-                            <p className="text-xs text-slate-500 truncate mt-1">{asset.url}</p>
-                            <div className="flex gap-2 mt-3">
-                              <Button size="sm" variant="outline" className="flex-1" onClick={() => {
-                                navigator.clipboard.writeText(asset.url);
-                                toast({ title: "Copied!", description: "URL copied to clipboard" });
-                              }}>
-                                <Eye className="h-4 w-4 mr-1" /> Copy URL
-                              </Button>
-                              <Button size="sm" variant="destructive" onClick={() => handleDeleteAsset(asset.id)} data-testid={`delete-asset-${asset.id}`}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                        )}
+                      </div>
+                    ) : (
+                      <Input
+                        placeholder="Avatar URL (optional)"
+                        value={testimonialForm.avatarUrl}
+                        onChange={(e) => setTestimonialForm({ ...testimonialForm, avatarUrl: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                      />
+                    )}
+                    
+                    <Button type="submit" className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" disabled={loading || uploading} data-testid="button-add-testimonial">
+                      {uploading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</> : <><Plus className="w-4 h-4 mr-2" /> Add Testimonial</>}
+                    </Button>
+                  </form>
+
+                  <div className="space-y-4">
+                    {testimonials.length === 0 ? (
+                      <p className="text-gray-400 text-center py-8">No testimonials yet. Add your first testimonial above.</p>
+                    ) : (
+                      testimonials.map(testimonial => (
+                        <div key={testimonial.id} className="bg-[#0A0E27] p-4 rounded-lg">
+                          {editingTestimonial === testimonial.id ? (
+                            <div className="space-y-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <Input value={editTestimonialForm.name || ""} onChange={(e) => setEditTestimonialForm({ ...editTestimonialForm, name: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Name" />
+                                <Input value={editTestimonialForm.role || ""} onChange={(e) => setEditTestimonialForm({ ...editTestimonialForm, role: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Role" />
+                                <Input value={editTestimonialForm.company || ""} onChange={(e) => setEditTestimonialForm({ ...editTestimonialForm, company: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Company" />
+                                <Select value={(editTestimonialForm.rating || 5).toString()} onValueChange={(v) => setEditTestimonialForm({ ...editTestimonialForm, rating: parseInt(v) })}>
+                                  <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {[5, 4, 3, 2, 1].map(r => (
+                                      <SelectItem key={r} value={r.toString()}>{r} Star{r !== 1 && "s"}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <Textarea value={editTestimonialForm.quote || ""} onChange={(e) => setEditTestimonialForm({ ...editTestimonialForm, quote: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" rows={3} />
+                              <Input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setEditTestimonialFile(f); setEditTestimonialPreview(URL.createObjectURL(f)); }}} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                              <div className="flex gap-2">
+                                <Button onClick={() => handleUpdateTestimonial(testimonial.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
+                                <Button onClick={() => { setEditingTestimonial(null); setEditTestimonialFile(null); if (editTestimonialPreview) URL.revokeObjectURL(editTestimonialPreview); setEditTestimonialPreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
+                              </div>
                             </div>
-                          </div>
+                          ) : (
+                            <div className="flex justify-between items-start">
+                              <div className="flex gap-4">
+                                {testimonial.avatarUrl ? (
+                                  <img src={testimonial.avatarUrl} alt={testimonial.name} className="w-12 h-12 object-cover rounded-full" />
+                                ) : (
+                                  <div className="w-12 h-12 bg-[#7C3AED] rounded-full flex items-center justify-center text-white font-bold">
+                                    {testimonial.name.charAt(0)}
+                                  </div>
+                                )}
+                                <div>
+                                  <h4 className="font-medium text-white">{testimonial.name}</h4>
+                                  <p className="text-sm text-gray-400">{testimonial.role} {testimonial.company && `at ${testimonial.company}`}</p>
+                                  <p className="text-sm text-gray-300 mt-2 italic">"{testimonial.quote}"</p>
+                                  <div className="flex gap-1 mt-1">
+                                    {Array.from({ length: testimonial.rating || 5 }).map((_, i) => (
+                                      <Star key={i} className="w-4 h-4 fill-[#FCD34D] text-[#FCD34D]" />
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button onClick={() => { setEditingTestimonial(testimonial.id); setEditTestimonialForm(testimonial); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
+                                <Button onClick={() => handleDeleteTestimonial(testimonial.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      ))
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             {/* Messages Tab */}
-            <TabsContent value="messages" className="space-y-6">
-              <Card className="bg-white shadow-lg border-0">
-                <CardHeader className="bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-t-lg">
-                  <CardTitle className="flex items-center gap-2">
-                    <Mail className="h-5 w-5" />
-                    Contact Messages
-                  </CardTitle>
-                  <p className="text-rose-100 text-sm mt-1">Messages received from the contact form</p>
+            <TabsContent value="messages">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Contact Messages</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
+                <CardContent>
                   {messages.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500">
-                      <Mail className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p>No messages yet.</p>
-                    </div>
+                    <p className="text-gray-400 text-center py-8">No messages yet.</p>
                   ) : (
                     <div className="space-y-4">
-                      {messages.map((msg) => (
-                        <div key={msg.id} className="border-2 border-slate-200 rounded-xl p-4 hover:border-rose-300 transition-colors">
-                          <div className="flex justify-between items-start mb-2">
+                      {messages.map(msg => (
+                        <div key={msg.id} className="bg-[#0A0E27] p-4 rounded-lg">
+                          <div className="flex justify-between items-start">
                             <div>
-                              <h3 className="font-bold text-slate-900">{msg.name}</h3>
-                              <p className="text-sm text-slate-600">{msg.email}</p>
+                              <h4 className="font-medium text-white">{msg.name}</h4>
+                              <p className="text-sm text-[#00D9FF]">{msg.email}</p>
+                              <p className="text-sm text-gray-400">{msg.subject}</p>
+                              <p className="text-gray-300 mt-2">{msg.message}</p>
+                              <p className="text-xs text-gray-500 mt-2">{format(new Date(msg.date), "PPpp")}</p>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-slate-500">
-                                {format(new Date(msg.date), "MMM d, yyyy")}
-                              </span>
-                              <Button size="sm" variant="destructive" onClick={() => handleDeleteMessage(msg.id)} data-testid={`delete-message-${msg.id}`}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
+                            <Button onClick={() => handleDeleteMessage(msg.id)} size="sm" variant="outline" className="text-red-500 border-red-500">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
                           </div>
-                          <p className="font-medium text-slate-800 mb-1">{msg.subject}</p>
-                          <p className="text-slate-600">{msg.message}</p>
                         </div>
                       ))}
                     </div>
