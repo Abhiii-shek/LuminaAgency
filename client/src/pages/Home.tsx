@@ -6,9 +6,7 @@ import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { HeroGeometric } from "@/components/ui/shape-landing-hero";
 import { Link } from "wouter";
-import webDevImg from "@assets/generated_images/abstract_3d_glass_spheres_representing_web_development.png";
-import graphicImg from "@assets/generated_images/abstract_floating_paper_shapes_for_graphic_design.png";
-import videoImg from "@assets/generated_images/abstract_motion_lines_for_video_editing_service.png";
+import { useWebsiteImages } from "@/hooks/useWebsiteImages";
 
 const fadeIn = {
   initial: { opacity: 0, y: 20 },
@@ -25,6 +23,8 @@ const staggerContainer = {
 };
 
 export default function Home() {
+  const { images } = useWebsiteImages();
+  
   return (
     <Layout>
       {/* Hero Section - Shape Landing Hero */}
@@ -72,19 +72,19 @@ export default function Home() {
               {
                 title: "Web Development",
                 desc: "Custom, responsive websites built with modern technologies to convert visitors into customers.",
-                img: webDevImg,
+                img: images["web-dev-service"],
                 link: "/services"
               },
               {
                 title: "Graphic Design",
                 desc: "Stunning visual identities, marketing materials, and UI designs that capture your brand's essence.",
-                img: graphicImg,
+                img: images["graphic-design-service"],
                 link: "/services"
               },
               {
                 title: "Video Editing",
                 desc: "Professional video editing and motion graphics to tell your story and engage your audience.",
-                img: videoImg,
+                img: images["video-editing-service"],
                 link: "/services"
               }
             ].map((service, i) => (

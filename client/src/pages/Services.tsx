@@ -4,17 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
 import { Link } from "wouter";
-import webDevImg from "@assets/generated_images/abstract_3d_glass_spheres_representing_web_development.png";
-import graphicImg from "@assets/generated_images/abstract_floating_paper_shapes_for_graphic_design.png";
-import videoImg from "@assets/generated_images/abstract_motion_lines_for_video_editing_service.png";
+import { useWebsiteImages } from "@/hooks/useWebsiteImages";
 
 export default function Services() {
+  const { images } = useWebsiteImages();
+  
   const services = [
     {
       id: "web-dev",
       title: "Website Development",
       description: "Custom, high-performance websites tailored to your business needs.",
-      image: webDevImg,
+      image: images["web-dev-service"],
       features: [
         "Responsive Design",
         "SEO Optimization",
@@ -29,7 +29,7 @@ export default function Services() {
       id: "graphic-design",
       title: "Graphic Design",
       description: "Visual storytelling that captures your brand's essence and values.",
-      image: graphicImg,
+      image: images["graphic-design-service"],
       features: [
         "Logo & Branding",
         "Marketing Materials",
@@ -44,7 +44,7 @@ export default function Services() {
       id: "video-editing",
       title: "Video Editing",
       description: "Cinematic editing that brings your footage to life.",
-      image: videoImg,
+      image: images["video-editing-service"],
       features: [
         "Commercial Editing",
         "Motion Graphics",

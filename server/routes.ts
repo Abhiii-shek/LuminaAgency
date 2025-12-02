@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPortfolioSchema, insertAssetSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertAssetSchema, insertWebsiteImageSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -118,6 +118,45 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete asset" });
+    }
+  });
+
+  // Website images routes
+  app.get("/api/website-images", async (req, res) => {
+    try {
+      await storage.initializeWebsiteImages();
+      const images = await storage.getWebsiteImages();
+      res.json(images);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch website images" });
+    }
+  });
+
+  app.patch("/api/website-images/:id", async (req, res) => {
+    try {
+      const { url } = req.body;
+      if (!url) {
+        return res.status(400).json({ error: "URL is required" });
+      }
+      const image = await storage.updateWebsiteImage(req.params.id, url);
+      if (!image) {
+        return res.status(404).json({ error: "Website image not found" });
+      }
+      res.json(image);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update website image" });
+    }
+  });
+
+  app.post("/api/website-images/:id/reset", async (req, res) => {
+    try {
+      const image = await storage.resetWebsiteImage(req.params.id);
+      if (!image) {
+        return res.status(404).json({ error: "Website image not found" });
+      }
+      res.json(image);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reset website image" });
     }
   });
 

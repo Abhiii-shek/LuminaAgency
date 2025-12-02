@@ -22,10 +22,20 @@ export const portfolioItems = pgTable("portfolio_items", {
 export const assets = pgTable("assets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  type: text("type").notNull(), // portfolio, hero, service, etc
+  type: text("type").notNull(), // portfolio, hero, service, about, etc
   url: text("url").notNull(),
   mimeType: text("mime_type"),
   createdAt: varchar("created_at").default(sql`now()`),
+});
+
+export const websiteImages = pgTable("website_images", {
+  id: varchar("id").primaryKey(),
+  name: text("name").notNull(),
+  location: text("location").notNull(), // Home, Services, About, etc
+  section: text("section").notNull(), // hero, services, about, etc
+  defaultUrl: text("default_url").notNull(),
+  currentUrl: text("current_url").notNull(),
+  updatedAt: varchar("updated_at").default(sql`now()`),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -43,9 +53,15 @@ export const insertAssetSchema = createInsertSchema(assets).omit({
   createdAt: true,
 });
 
+export const insertWebsiteImageSchema = createInsertSchema(websiteImages).omit({
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPortfolioItem = z.infer<typeof insertPortfolioSchema>;
 export type PortfolioItem = typeof portfolioItems.$inferSelect;
 export type InsertAsset = z.infer<typeof insertAssetSchema>;
 export type Asset = typeof assets.$inferSelect;
+export type InsertWebsiteImage = z.infer<typeof insertWebsiteImageSchema>;
+export type WebsiteImage = typeof websiteImages.$inferSelect;

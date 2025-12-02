@@ -2,12 +2,11 @@ import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, Plus, LogOut, Package, Loader2, Upload } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Image, Pencil, RotateCcw, Globe, FolderOpen, X, Check, ImageIcon } from "lucide-react";
 import { format } from "date-fns";
 
 interface Message {
@@ -38,17 +37,26 @@ interface Asset {
   createdAt?: string;
 }
 
+interface WebsiteImage {
+  id: string;
+  name: string;
+  location: string;
+  section: string;
+  defaultUrl: string;
+  currentUrl: string;
+  updatedAt?: string;
+}
+
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [websiteImages, setWebsiteImages] = useState<WebsiteImage[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
   
-  // Form state for adding portfolio items
   const [formData, setFormData] = useState({
     title: "",
     category: "web" as "web" | "graphic" | "video",
@@ -57,30 +65,32 @@ export default function Admin() {
     isVideo: 0
   });
 
-  // Form state for adding assets
   const [assetForm, setAssetForm] = useState({
     name: "",
     type: "portfolio",
-    url: "",
-    mimeType: ""
+    url: ""
   });
 
-  // File upload state
-  const [uploadMethod, setUploadMethod] = useState<"link" | "device">("link");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [portfolioUploadMethod, setPortfolioUploadMethod] = useState<"link" | "device">("link");
-  const [portfolioSelectedFile, setPortfolioSelectedFile] = useState<File | null>(null);
+  const [editingPortfolio, setEditingPortfolio] = useState<string | null>(null);
+  const [editingWebsiteImage, setEditingWebsiteImage] = useState<string | null>(null);
+  const [newImageUrl, setNewImageUrl] = useState("");
 
   useEffect(() => {
-    // Check if already logged in
     const auth = sessionStorage.getItem("lumina_admin_auth");
     if (auth === "true") {
       setIsAuthenticated(true);
-      loadMessages();
-      loadPortfolio();
-      loadAssets();
+      loadAll();
     }
   }, []);
+
+  const loadAll = async () => {
+    await Promise.all([
+      loadMessages(),
+      loadPortfolio(),
+      loadAssets(),
+      loadWebsiteImages()
+    ]);
+  };
 
   const loadMessages = () => {
     const stored = localStorage.getItem("lumina_messages");
@@ -88,22 +98,8 @@ export default function Admin() {
       setMessages(JSON.parse(stored));
     } else {
       const dummyData = [
-        {
-          id: 1,
-          name: "John Doe",
-          email: "john@example.com",
-          subject: "Website Redesign Inquiry",
-          message: "Hi, I'm looking to redesign my company website. Do you have availability?",
-          date: new Date(Date.now() - 86400000).toISOString()
-        },
-        {
-          id: 2,
-          name: "Alice Smith",
-          email: "alice@studio.com",
-          subject: "Logo Design Project",
-          message: "We need a new logo for our startup. Can you send over your pricing?",
-          date: new Date(Date.now() - 172800000).toISOString()
-        }
+        { id: 1, name: "John Doe", email: "john@example.com", subject: "Website Redesign", message: "Looking to redesign my company website.", date: new Date(Date.now() - 86400000).toISOString() },
+        { id: 2, name: "Alice Smith", email: "alice@studio.com", subject: "Logo Design", message: "We need a new logo for our startup.", date: new Date(Date.now() - 172800000).toISOString() }
       ];
       localStorage.setItem("lumina_messages", JSON.stringify(dummyData));
       setMessages(dummyData);
@@ -112,124 +108,12 @@ export default function Admin() {
 
   const loadPortfolio = async () => {
     try {
-      setLoading(true);
       const response = await fetch("/api/portfolio");
       if (response.ok) {
-        const items = await response.json();
-        setPortfolio(items);
+        setPortfolio(await response.json());
       }
     } catch (error) {
-      console.error("Failed to load portfolio items:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load portfolio items",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAddPortfolioItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.title) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill in project title",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (portfolioUploadMethod === "link" && !formData.image) {
-      toast({
-        title: "Validation Error",
-        description: "Please enter an image URL",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (portfolioUploadMethod === "device" && !portfolioSelectedFile) {
-      toast({
-        title: "Validation Error",
-        description: "Please select an image file",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    try {
-      setLoading(true);
-      let imageUrl = formData.image;
-
-      if (portfolioUploadMethod === "device" && portfolioSelectedFile) {
-        const reader = new FileReader();
-        await new Promise((resolve) => {
-          reader.onload = () => {
-            imageUrl = reader.result as string;
-            resolve(null);
-          };
-          reader.readAsDataURL(portfolioSelectedFile);
-        });
-      }
-
-      const response = await fetch("/api/portfolio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: formData.title,
-          category: formData.category,
-          image: imageUrl,
-          client: formData.client,
-          isVideo: formData.isVideo
-        })
-      });
-
-      if (response.ok) {
-        toast({
-          title: "Success",
-          description: "Portfolio item added successfully"
-        });
-        setFormData({ title: "", category: "web", image: "", client: "", isVideo: 0 });
-        setPortfolioSelectedFile(null);
-        setPortfolioUploadMethod("link");
-        await loadPortfolio();
-      } else {
-        throw new Error("Failed to add portfolio item");
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to add portfolio item",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDeletePortfolio = async (id: string) => {
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/portfolio/${id}`, { method: "DELETE" });
-      if (response.ok) {
-        toast({
-          title: "Success",
-          description: "Portfolio item deleted successfully"
-        });
-        await loadPortfolio();
-      } else {
-        throw new Error("Failed to delete");
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete portfolio item",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
+      console.error("Failed to load portfolio:", error);
     }
   };
 
@@ -237,133 +121,33 @@ export default function Admin() {
     try {
       const response = await fetch("/api/assets");
       if (response.ok) {
-        const items = await response.json();
-        setAssets(items);
+        setAssets(await response.json());
       }
     } catch (error) {
       console.error("Failed to load assets:", error);
     }
   };
 
-  const handleAddAsset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assetForm.name) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill in asset name",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (uploadMethod === "link" && !assetForm.url) {
-      toast({
-        title: "Validation Error",
-        description: "Please enter an image/video URL",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (uploadMethod === "device" && !selectedFile) {
-      toast({
-        title: "Validation Error",
-        description: "Please select a file from your device",
-        variant: "destructive"
-      });
-      return;
-    }
-
+  const loadWebsiteImages = async () => {
     try {
-      setLoading(true);
-      let assetUrl = assetForm.url;
-
-      if (uploadMethod === "device" && selectedFile) {
-        const reader = new FileReader();
-        await new Promise((resolve) => {
-          reader.onload = () => {
-            assetUrl = reader.result as string;
-            resolve(null);
-          };
-          reader.readAsDataURL(selectedFile);
-        });
-      }
-
-      const response = await fetch("/api/assets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: assetForm.name,
-          type: assetForm.type,
-          url: assetUrl,
-          mimeType: selectedFile?.type
-        })
-      });
-
+      const response = await fetch("/api/website-images");
       if (response.ok) {
-        toast({
-          title: "Success",
-          description: "Asset uploaded successfully"
-        });
-        setAssetForm({ name: "", type: "portfolio", url: "", mimeType: "" });
-        setSelectedFile(null);
-        setUploadMethod("link");
-        await loadAssets();
-      } else {
-        throw new Error("Failed to add asset");
+        setWebsiteImages(await response.json());
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to upload asset",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDeleteAsset = async (id: string) => {
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/assets/${id}`, { method: "DELETE" });
-      if (response.ok) {
-        toast({
-          title: "Success",
-          description: "Asset deleted successfully"
-        });
-        await loadAssets();
-      } else {
-        throw new Error("Failed to delete");
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete asset",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
+      console.error("Failed to load website images:", error);
     }
   };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simple mock authentication
-    if (password === "admin" || password === "demo") {
+    if (password === "admin") {
       sessionStorage.setItem("lumina_admin_auth", "true");
       setIsAuthenticated(true);
-      loadMessages();
-      toast({
-        title: "Welcome back",
-        description: "You have successfully logged in to the admin panel.",
-      });
+      loadAll();
+      toast({ title: "Welcome!", description: "Successfully logged in" });
     } else {
-      toast({
-        title: "Access Denied",
-        description: "Incorrect password. Try 'admin' or 'demo'.",
-        variant: "destructive"
-      });
+      toast({ title: "Error", description: "Invalid password", variant: "destructive" });
     }
   };
 
@@ -373,523 +157,565 @@ export default function Admin() {
     setPassword("");
   };
 
-  const handleDelete = (id: number) => {
+  const handleAddPortfolio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title || !formData.image) {
+      toast({ title: "Error", description: "Title and image are required", variant: "destructive" });
+      return;
+    }
+    try {
+      setLoading(true);
+      const response = await fetch("/api/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      });
+      if (response.ok) {
+        await loadPortfolio();
+        setFormData({ title: "", category: "web", image: "", client: "", isVideo: 0 });
+        toast({ title: "Success!", description: "Portfolio item added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add item", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdatePortfolio = async (id: string, updates: Partial<PortfolioItem>) => {
+    try {
+      const response = await fetch(`/api/portfolio/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates)
+      });
+      if (response.ok) {
+        await loadPortfolio();
+        setEditingPortfolio(null);
+        toast({ title: "Success!", description: "Portfolio item updated" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update item", variant: "destructive" });
+    }
+  };
+
+  const handleDeletePortfolio = async (id: string) => {
+    try {
+      await fetch(`/api/portfolio/${id}`, { method: "DELETE" });
+      await loadPortfolio();
+      toast({ title: "Deleted", description: "Portfolio item removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete item", variant: "destructive" });
+    }
+  };
+
+  const handleAddAsset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assetForm.name || !assetForm.url) {
+      toast({ title: "Error", description: "Name and URL are required", variant: "destructive" });
+      return;
+    }
+    try {
+      setLoading(true);
+      const response = await fetch("/api/assets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(assetForm)
+      });
+      if (response.ok) {
+        await loadAssets();
+        setAssetForm({ name: "", type: "portfolio", url: "" });
+        toast({ title: "Success!", description: "Asset added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add asset", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAsset = async (id: string) => {
+    try {
+      await fetch(`/api/assets/${id}`, { method: "DELETE" });
+      await loadAssets();
+      toast({ title: "Deleted", description: "Asset removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete asset", variant: "destructive" });
+    }
+  };
+
+  const handleUpdateWebsiteImage = async (id: string) => {
+    if (!newImageUrl.trim()) {
+      toast({ title: "Error", description: "Please enter an image URL", variant: "destructive" });
+      return;
+    }
+    try {
+      const response = await fetch(`/api/website-images/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: newImageUrl })
+      });
+      if (response.ok) {
+        await loadWebsiteImages();
+        setEditingWebsiteImage(null);
+        setNewImageUrl("");
+        toast({ title: "Success!", description: "Image replaced successfully" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update image", variant: "destructive" });
+    }
+  };
+
+  const handleResetWebsiteImage = async (id: string) => {
+    try {
+      const response = await fetch(`/api/website-images/${id}/reset`, { method: "POST" });
+      if (response.ok) {
+        await loadWebsiteImages();
+        toast({ title: "Reset", description: "Image restored to default" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to reset image", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteMessage = (id: number) => {
     const updated = messages.filter(m => m.id !== id);
     setMessages(updated);
     localStorage.setItem("lumina_messages", JSON.stringify(updated));
-    toast({
-      title: "Message Deleted",
-      description: "The message has been removed.",
-    });
+    toast({ title: "Deleted", description: "Message removed" });
   };
-
-  const filteredMessages = messages.filter(m => 
-    m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.subject.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-secondary/30 p-4">
-        <Card className="w-full max-w-md shadow-2xl shadow-black/5 border-white/50 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="space-y-1 text-center pb-8">
-            <CardTitle className="font-serif text-3xl font-medium">Admin Login</CardTitle>
-            <CardDescription>Enter your credentials to access the dashboard</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Input 
-                  type="password" 
-                  placeholder="Password (hint: admin)" 
+      <Layout>
+        <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
+          <Card className="w-full max-w-md bg-slate-50 shadow-2xl">
+            <CardHeader className="text-center pb-2">
+              <CardTitle className="text-2xl font-bold text-slate-900">Admin Login</CardTitle>
+              <p className="text-slate-600 mt-2">Enter password to access the dashboard</p>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleLogin} className="space-y-4">
+                <Input
+                  type="password"
+                  placeholder="Enter password..."
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 rounded-xl"
+                  className="text-slate-900 bg-white border-2 border-slate-300 text-lg h-12"
+                  data-testid="input-password"
                 />
-              </div>
-              <Button type="submit" className="w-full h-12 rounded-full text-lg">
-                Login
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+                <Button type="submit" className="w-full h-12 text-lg font-semibold" data-testid="button-login">
+                  Login
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-secondary/10 flex flex-col font-sans">
-      {/* Admin Navbar */}
-      <header className="bg-white border-b border-border/40 px-6 py-4 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-2">
-          <span className="font-serif text-2xl font-medium text-primary">Lumina.</span>
-          <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full font-medium uppercase tracking-wider">Admin</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="text-sm text-muted-foreground hidden sm:block">Welcome, Admin</div>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="text-destructive hover:text-destructive hover:bg-destructive/10">
-            <LogOut className="h-4 w-4 mr-2" />
-            Logout
-          </Button>
-        </div>
-      </header>
+    <Layout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-100 to-slate-200 py-8">
+        <div className="container max-w-7xl mx-auto px-4">
+          <div className="flex justify-between items-center mb-8">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900">Admin Dashboard</h1>
+              <p className="text-slate-600 mt-1">Manage your website content</p>
+            </div>
+            <Button variant="outline" onClick={handleLogout} className="gap-2 text-slate-700 border-slate-400" data-testid="button-logout">
+              <LogOut className="h-4 w-4" /> Logout
+            </Button>
+          </div>
 
-      <main className="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full">
-        <h1 className="font-serif text-3xl font-medium mb-2">Dashboard</h1>
-        <p className="text-muted-foreground mb-8">Manage your portfolio and inquiries.</p>
+          <Tabs defaultValue="website" className="space-y-6">
+            <TabsList className="bg-white p-1 shadow-md rounded-xl">
+              <TabsTrigger value="website" className="gap-2 text-slate-700 data-[state=active]:bg-cyan-500 data-[state=active]:text-white px-6">
+                <Globe className="h-4 w-4" /> Website Images
+              </TabsTrigger>
+              <TabsTrigger value="portfolio" className="gap-2 text-slate-700 data-[state=active]:bg-purple-500 data-[state=active]:text-white px-6">
+                <FolderOpen className="h-4 w-4" /> Portfolio
+              </TabsTrigger>
+              <TabsTrigger value="assets" className="gap-2 text-slate-700 data-[state=active]:bg-amber-500 data-[state=active]:text-white px-6">
+                <Upload className="h-4 w-4" /> Assets
+              </TabsTrigger>
+              <TabsTrigger value="messages" className="gap-2 text-slate-700 data-[state=active]:bg-rose-500 data-[state=active]:text-white px-6">
+                <Mail className="h-4 w-4" /> Messages ({messages.length})
+              </TabsTrigger>
+            </TabsList>
 
-        <Tabs defaultValue="portfolio" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="portfolio" data-testid="tab-portfolio">Portfolio</TabsTrigger>
-            <TabsTrigger value="assets" data-testid="tab-assets">Assets</TabsTrigger>
-            <TabsTrigger value="messages" data-testid="tab-messages">Messages</TabsTrigger>
-          </TabsList>
+            {/* Website Images Tab */}
+            <TabsContent value="website" className="space-y-6">
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader className="bg-gradient-to-r from-cyan-500 to-cyan-600 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center gap-2">
+                    <Globe className="h-5 w-5" />
+                    Website Images
+                  </CardTitle>
+                  <p className="text-cyan-100 text-sm mt-1">Replace or reset images used across your website</p>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {websiteImages.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500">
+                      <ImageIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                      <p>Loading website images...</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {websiteImages.map((img) => (
+                        <div key={img.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-cyan-300 transition-colors">
+                          <div className="aspect-video relative bg-slate-100">
+                            <img
+                              src={img.currentUrl}
+                              alt={img.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Image+Not+Found";
+                              }}
+                            />
+                            {img.currentUrl !== img.defaultUrl && (
+                              <span className="absolute top-2 right-2 bg-amber-500 text-white text-xs px-2 py-1 rounded-full font-medium">
+                                Modified
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-4 bg-slate-50">
+                            <h3 className="font-bold text-slate-900 text-lg">{img.name}</h3>
+                            <p className="text-slate-600 text-sm mb-3">📍 Used in: {img.location}</p>
+                            
+                            {editingWebsiteImage === img.id ? (
+                              <div className="space-y-3">
+                                <Input
+                                  type="url"
+                                  placeholder="Enter new image URL..."
+                                  value={newImageUrl}
+                                  onChange={(e) => setNewImageUrl(e.target.value)}
+                                  className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                                />
+                                <div className="flex gap-2">
+                                  <Button size="sm" onClick={() => handleUpdateWebsiteImage(img.id)} className="gap-1 bg-green-600 hover:bg-green-700">
+                                    <Check className="h-4 w-4" /> Save
+                                  </Button>
+                                  <Button size="sm" variant="outline" onClick={() => { setEditingWebsiteImage(null); setNewImageUrl(""); }}>
+                                    <X className="h-4 w-4" /> Cancel
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex gap-2">
+                                <Button size="sm" onClick={() => { setEditingWebsiteImage(img.id); setNewImageUrl(img.currentUrl); }} className="gap-1 bg-cyan-600 hover:bg-cyan-700">
+                                  <Pencil className="h-4 w-4" /> Replace
+                                </Button>
+                                {img.currentUrl !== img.defaultUrl && (
+                                  <Button size="sm" variant="outline" onClick={() => handleResetWebsiteImage(img.id)} className="gap-1 text-amber-600 border-amber-300 hover:bg-amber-50">
+                                    <RotateCcw className="h-4 w-4" /> Reset to Default
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-          {/* Portfolio Tab */}
-          <TabsContent value="portfolio" className="space-y-6">
-            {/* Add Portfolio Form */}
-            <Card className="border border-border bg-slate-50 shadow-sm">
-              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
-                <CardTitle className="font-medium text-lg flex items-center gap-2 text-foreground">
-                  <Plus className="h-5 w-5" />
-                  Add New Project
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                <form onSubmit={handleAddPortfolioItem} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Portfolio Tab */}
+            <TabsContent value="portfolio" className="space-y-6">
+              {/* Add Form */}
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader className="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center gap-2">
+                    <Plus className="h-5 w-5" />
+                    Add New Portfolio Item
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <form onSubmit={handleAddPortfolio} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <label className="text-base font-bold text-slate-900 block mb-3">📝 Project Title *</label>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">📝 Title *</label>
                       <Input
-                        placeholder="e.g., E-Commerce Platform"
+                        placeholder="Project title..."
                         value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
-                        data-testid="input-title"
+                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
                       />
                     </div>
                     <div>
-                      <label className="text-base font-bold text-slate-900 block mb-3">📂 Category *</label>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">📂 Category *</label>
                       <Select value={formData.category} onValueChange={(val: any) => setFormData({ ...formData, category: val })}>
-                        <SelectTrigger className="mt-1 border-border" data-testid="select-category">
+                        <SelectTrigger className="border-2 text-slate-900">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="web">Website Design</SelectItem>
-                          <SelectItem value="graphic">Graphic Design</SelectItem>
-                          <SelectItem value="video">Video Editing</SelectItem>
+                          <SelectItem value="web">🌐 Web Development</SelectItem>
+                          <SelectItem value="graphic">🎨 Graphic Design</SelectItem>
+                          <SelectItem value="video">🎬 Video Editing</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
-
-                  {/* Upload Method Selector */}
-                  <div className="border-2 border-cyan-300 rounded-lg p-5 bg-cyan-50">
-                    <label className="text-base font-bold text-slate-900 block mb-4">⬆️ Upload Method *</label>
-                    <div className="flex gap-6">
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="portfolioUploadMethod"
-                          value="link"
-                          checked={portfolioUploadMethod === "link"}
-                          onChange={() => setPortfolioUploadMethod("link")}
-                          className="w-5 h-5"
-                        />
-                        <span className="text-base font-semibold text-slate-900">Upload from Link</span>
-                      </label>
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="portfolioUploadMethod"
-                          value="device"
-                          checked={portfolioUploadMethod === "device"}
-                          onChange={() => setPortfolioUploadMethod("device")}
-                          className="w-5 h-5"
-                        />
-                        <span className="text-base font-semibold text-slate-900">Upload from Device</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Link Input */}
-                  {portfolioUploadMethod === "link" && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-base font-bold text-slate-900 block mb-3">🔗 Image URL *</label>
-                        <Input
-                          type="url"
-                          placeholder="https://example.com/image.jpg"
-                          value={formData.image}
-                          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                          className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
-                          data-testid="input-image"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-base font-bold text-slate-900 block mb-3">👤 Client Name</label>
-                        <Input
-                          placeholder="e.g., Acme Corp"
-                          value={formData.client}
-                          onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
-                          data-testid="input-client"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* File Upload */}
-                  {portfolioUploadMethod === "device" && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-base font-bold text-slate-900 block mb-3">🖼️ Select Image *</label>
-                        <div className="border-2 border-dashed border-border rounded-lg p-6 bg-white text-center cursor-pointer hover:bg-slate-50 transition-colors">
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => setPortfolioSelectedFile(e.target.files?.[0] || null)}
-                            className="hidden"
-                            id="portfolio-file-upload"
-                            data-testid="input-portfolio-file"
-                          />
-                          <label htmlFor="portfolio-file-upload" className="cursor-pointer">
-                            <Upload className="h-8 w-8 mx-auto mb-2 text-cyan-600" />
-                            <p className="text-sm font-medium text-foreground">Click to select or drag and drop</p>
-                            <p className="text-xs text-foreground/60 mt-1">PNG, JPG, GIF, etc.</p>
-                            {portfolioSelectedFile && (
-                              <div className="mt-3 p-3 bg-cyan-50 rounded border border-cyan-200">
-                                <p className="text-xs font-medium text-cyan-900">Selected: {portfolioSelectedFile.name}</p>
-                                <p className="text-xs text-cyan-700">{(portfolioSelectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                              </div>
-                            )}
-                          </label>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-base font-bold text-slate-900 block mb-3">👤 Client Name</label>
-                        <Input
-                          placeholder="e.g., Acme Corp"
-                          value={formData.client}
-                          onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                          className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
-                          data-testid="input-client"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="bg-purple-50 border-2 border-purple-300 rounded-lg p-4">
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.isVideo === 1}
-                        onChange={(e) => setFormData({ ...formData, isVideo: e.target.checked ? 1 : 0 })}
-                        className="w-5 h-5 rounded"
+                    <div>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">🖼️ Image URL *</label>
+                      <Input
+                        type="url"
+                        placeholder="https://..."
+                        value={formData.image}
+                        onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
                       />
-                      <span className="text-base font-bold text-slate-900">🎬 Is Video?</span>
-                    </label>
-                  </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">👤 Client</label>
+                      <Input
+                        placeholder="Client name..."
+                        value={formData.client}
+                        onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
+                      />
+                    </div>
+                    <div className="md:col-span-2 lg:col-span-4 flex items-center gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formData.isVideo === 1}
+                          onChange={(e) => setFormData({ ...formData, isVideo: e.target.checked ? 1 : 0 })}
+                          className="w-5 h-5"
+                        />
+                        <span className="font-semibold text-slate-900">🎬 This is a video</span>
+                      </label>
+                      <Button type="submit" disabled={loading} className="ml-auto gap-2 bg-purple-600 hover:bg-purple-700">
+                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                        Add Item
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
 
-                  <Button 
-                    type="submit" 
-                    disabled={loading}
-                    className="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium"
-                    data-testid="button-add-project"
-                  >
-                    {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                    {loading ? "Adding..." : "Add Project"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-
-            {/* Portfolio List */}
-            <Card className="border border-border bg-slate-50 shadow-sm">
-              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
-                <CardTitle className="font-medium text-lg flex items-center gap-2 text-foreground">
-                  <Package className="h-5 w-5" />
-                  Portfolio Items ({portfolio.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                {loading && portfolio.length === 0 ? (
-                  <div className="p-12 text-center bg-white">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-foreground/40" />
-                  </div>
-                ) : portfolio.length === 0 ? (
-                  <div className="p-12 text-center text-foreground/60 bg-white">
-                    <Package className="h-12 w-12 mx-auto mb-3 text-foreground/30" />
-                    <p className="font-medium">No portfolio items yet</p>
-                    <p className="text-sm">Add your first project above to get started</p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border bg-white">
-                    {portfolio.map((item) => (
-                      <div key={item.id} className="p-6 hover:bg-slate-50 transition-colors group flex items-center justify-between">
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-foreground">{item.title}</h3>
-                          <div className="flex items-center gap-3 mt-2 text-sm">
-                            <span className="bg-cyan-100 text-cyan-900 px-2 py-1 rounded text-xs font-semibold">
-                              {item.category === "web" && "Web Design"}
-                              {item.category === "graphic" && "Graphic Design"}
-                              {item.category === "video" && "Video Editing"}
+              {/* Portfolio Grid */}
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="text-slate-900">Portfolio Items ({portfolio.length})</CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {portfolio.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500">
+                      <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                      <p>No portfolio items yet. Add your first project above!</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                      {portfolio.map((item) => (
+                        <div key={item.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-purple-300 transition-all hover:shadow-lg group">
+                          <div className="aspect-video relative bg-slate-100">
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Image+Error";
+                              }}
+                            />
+                            <span className={`absolute top-2 left-2 text-xs px-2 py-1 rounded-full font-medium text-white ${
+                              item.category === "web" ? "bg-cyan-500" :
+                              item.category === "graphic" ? "bg-purple-500" : "bg-amber-500"
+                            }`}>
+                              {item.category === "web" ? "🌐 Web" : item.category === "graphic" ? "🎨 Design" : "🎬 Video"}
                             </span>
-                            {item.client && <span className="text-foreground/70">Client: {item.client}</span>}
+                          </div>
+                          <div className="p-3 bg-slate-50">
+                            {editingPortfolio === item.id ? (
+                              <div className="space-y-2">
+                                <Input
+                                  value={item.title}
+                                  onChange={(e) => setPortfolio(portfolio.map(p => p.id === item.id ? { ...p, title: e.target.value } : p))}
+                                  className="text-sm text-slate-900"
+                                />
+                                <Input
+                                  value={item.image}
+                                  onChange={(e) => setPortfolio(portfolio.map(p => p.id === item.id ? { ...p, image: e.target.value } : p))}
+                                  className="text-sm text-slate-900"
+                                  placeholder="Image URL"
+                                />
+                                <div className="flex gap-2">
+                                  <Button size="sm" onClick={() => handleUpdatePortfolio(item.id, { title: item.title, image: item.image })} className="bg-green-600">
+                                    <Check className="h-3 w-3" />
+                                  </Button>
+                                  <Button size="sm" variant="outline" onClick={() => { setEditingPortfolio(null); loadPortfolio(); }}>
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <h3 className="font-bold text-slate-900 text-sm truncate">{item.title}</h3>
+                                {item.client && <p className="text-slate-500 text-xs truncate">👤 {item.client}</p>}
+                                <div className="flex gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Button size="sm" variant="outline" onClick={() => setEditingPortfolio(item.id)} className="h-7 px-2">
+                                    <Pencil className="h-3 w-3" />
+                                  </Button>
+                                  <Button size="sm" variant="outline" onClick={() => handleDeletePortfolio(item.id)} className="h-7 px-2 text-red-600 hover:bg-red-50">
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeletePortfolio(item.id)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity font-medium"
-                          data-testid={`button-delete-${item.id}`}
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-          {/* Assets Tab */}
-          <TabsContent value="assets" className="space-y-6">
-            {/* Upload Asset Form */}
-            <Card className="border border-border bg-slate-50 shadow-sm">
-              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
-                <CardTitle className="font-medium text-lg flex items-center gap-2 text-foreground">
-                  <Upload className="h-5 w-5" />
-                  Upload Asset
-                </CardTitle>
-                <p className="text-sm text-slate-700 font-semibold mt-1">Upload images and videos from your device or provide a link</p>
-              </CardHeader>
-              <CardContent className="p-6">
-                <form onSubmit={handleAddAsset} className="space-y-6">
-                  {/* Asset Name & Type */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Assets Tab */}
+            <TabsContent value="assets" className="space-y-6">
+              {/* Add Asset Form */}
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center gap-2">
+                    <Upload className="h-5 w-5" />
+                    Upload New Asset
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <form onSubmit={handleAddAsset} className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="text-base font-bold text-slate-900 block mb-3">📝 Asset Name *</label>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">📝 Asset Name *</label>
                       <Input
                         placeholder="e.g., Hero Background"
                         value={assetForm.name}
                         onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
-                        className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
-                        data-testid="input-asset-name"
+                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
                       />
                     </div>
                     <div>
-                      <label className="text-base font-bold text-slate-900 block mb-3">📂 Asset Type *</label>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">📂 Asset Type *</label>
                       <Select value={assetForm.type} onValueChange={(val) => setAssetForm({ ...assetForm, type: val })}>
-                        <SelectTrigger className="border-2 border-border" data-testid="select-asset-type">
+                        <SelectTrigger className="border-2 text-slate-900">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="portfolio">Portfolio</SelectItem>
                           <SelectItem value="hero">Hero Section</SelectItem>
-                          <SelectItem value="service">Service</SelectItem>
+                          <SelectItem value="service">Service Image</SelectItem>
+                          <SelectItem value="about">About Section</SelectItem>
                           <SelectItem value="other">Other</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
-
-                  {/* Upload Method Selector */}
-                  <div className="border-2 border-cyan-300 rounded-lg p-5 bg-cyan-50">
-                    <label className="text-base font-bold text-slate-900 block mb-4">⬆️ Upload Method *</label>
-                    <div className="flex gap-6">
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="uploadMethod"
-                          value="link"
-                          checked={uploadMethod === "link"}
-                          onChange={() => setUploadMethod("link")}
-                          className="w-5 h-5"
-                        />
-                        <span className="text-base font-semibold text-slate-900">Upload from Link</span>
-                      </label>
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="uploadMethod"
-                          value="device"
-                          checked={uploadMethod === "device"}
-                          onChange={() => setUploadMethod("device")}
-                          className="w-5 h-5"
-                        />
-                        <span className="text-base font-semibold text-slate-900">Upload from Device</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Link Input */}
-                  {uploadMethod === "link" && (
                     <div>
-                      <label className="text-base font-bold text-slate-900 block mb-3">🔗 Image/Video URL *</label>
+                      <label className="text-sm font-bold text-slate-900 block mb-2">🔗 Asset URL *</label>
                       <Input
                         type="url"
-                        placeholder="https://example.com/image.jpg"
+                        placeholder="https://..."
                         value={assetForm.url}
                         onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
-                        className="border-2 border-border placeholder:text-slate-400 text-slate-900 font-semibold"
-                        data-testid="input-asset-url"
+                        className="text-slate-900 bg-white border-2 placeholder:text-slate-400"
                       />
-                      <p className="text-sm text-slate-700 font-semibold mt-3">Paste a direct link to an image or video file</p>
                     </div>
-                  )}
-
-                  {/* File Upload */}
-                  {uploadMethod === "device" && (
-                    <div>
-                      <label className="text-base font-bold text-slate-900 block mb-3">🖼️ Select File *</label>
-                      <div className="border-2 border-dashed border-border rounded-lg p-6 bg-white text-center cursor-pointer hover:bg-slate-50 transition-colors">
-                        <input
-                          type="file"
-                          accept="image/*,video/*"
-                          onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                          className="hidden"
-                          id="file-upload"
-                          data-testid="input-file-upload"
-                        />
-                        <label htmlFor="file-upload" className="cursor-pointer">
-                          <Upload className="h-8 w-8 mx-auto mb-2 text-cyan-600" />
-                          <p className="text-sm font-medium text-foreground">Click to select or drag and drop</p>
-                          <p className="text-xs text-foreground/60 mt-1">PNG, JPG, GIF, MP4, WebM, etc.</p>
-                          {selectedFile && (
-                            <div className="mt-3 p-3 bg-cyan-50 rounded border border-cyan-200">
-                              <p className="text-xs font-medium text-cyan-900">Selected: {selectedFile.name}</p>
-                              <p className="text-xs text-cyan-700">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                            </div>
-                          )}
-                        </label>
-                      </div>
+                    <div className="md:col-span-3 flex justify-end">
+                      <Button type="submit" disabled={loading} className="gap-2 bg-amber-600 hover:bg-amber-700">
+                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                        Upload Asset
+                      </Button>
                     </div>
-                  )}
+                  </form>
+                </CardContent>
+              </Card>
 
-                  <Button 
-                    type="submit" 
-                    disabled={loading}
-                    className="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium"
-                    data-testid="button-upload-asset"
-                  >
-                    {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
-                    {loading ? "Uploading..." : "Upload Asset"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-
-            {/* Assets List */}
-            <Card className="border border-border bg-slate-50 shadow-sm">
-              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
-                <CardTitle className="font-medium text-lg text-foreground">All Assets ({assets.length})</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                {assets.length === 0 ? (
-                  <div className="p-12 text-center text-foreground/60">
-                    <Package className="h-12 w-12 mx-auto mb-3 text-foreground/30" />
-                    <p className="font-medium">No assets yet</p>
-                    <p className="text-sm">Upload your first image or video to get started</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full bg-white">
-                      <thead className="bg-slate-100 border-b border-border">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Name</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Type</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">URL</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {assets.map((asset) => (
-                          <tr key={asset.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="px-6 py-4 text-sm font-medium text-foreground">{asset.name}</td>
-                            <td className="px-6 py-4 text-sm">
-                              <span className="bg-cyan-100 text-cyan-900 px-2 py-1 rounded text-xs font-semibold">
-                                {asset.type}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 text-sm truncate max-w-xs">
-                              <a href={asset.url} target="_blank" rel="noopener noreferrer" className="hover:underline text-cyan-600 font-medium">
-                                View
-                              </a>
-                            </td>
-                            <td className="px-6 py-4 text-sm">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteAsset(asset.id)}
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50 font-medium"
-                                data-testid={`button-delete-asset-${asset.id}`}
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Messages Tab */}
-          <TabsContent value="messages" className="space-y-6">
-            <Card className="bg-white border-none shadow-sm">
-              <CardHeader className="border-b border-border/10 bg-secondary/5">
-                <CardTitle className="font-medium text-lg">Recent Messages ({messages.length})</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                {filteredMessages.length === 0 ? (
-                  <div className="p-12 text-center text-muted-foreground">
-                    No messages found.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border/10">
-                    {filteredMessages.map((msg) => (
-                      <div key={msg.id} className="p-6 hover:bg-secondary/5 transition-colors group">
-                        <div className="flex flex-col md:flex-row justify-between gap-4 mb-3">
-                          <div>
-                            <h3 className="font-medium text-foreground">{msg.name}</h3>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                              <Mail className="h-3 w-3" /> {msg.email}
+              {/* Assets Grid */}
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="text-slate-900">Uploaded Assets ({assets.length})</CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {assets.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500">
+                      <Upload className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                      <p>No assets uploaded yet. Add your first asset above!</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                      {assets.map((asset) => (
+                        <div key={asset.id} className="border-2 border-slate-200 rounded-xl overflow-hidden hover:border-amber-300 transition-all hover:shadow-lg group">
+                          <div className="aspect-video relative bg-slate-100">
+                            <img
+                              src={asset.url}
+                              alt={asset.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "https://via.placeholder.com/400x300?text=Asset";
+                              }}
+                            />
+                            <span className="absolute top-2 left-2 text-xs px-2 py-1 rounded-full font-medium text-white bg-amber-500">
+                              {asset.type}
+                            </span>
+                          </div>
+                          <div className="p-3 bg-slate-50 flex items-center justify-between">
+                            <div className="min-w-0 flex-1">
+                              <h3 className="font-bold text-slate-900 text-sm truncate">{asset.name}</h3>
+                              <p className="text-slate-500 text-xs">📅 {asset.createdAt ? format(new Date(asset.createdAt), "MMM d, yyyy") : "N/A"}</p>
                             </div>
+                            <Button size="sm" variant="outline" onClick={() => handleDeleteAsset(asset.id)} className="h-7 px-2 text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
                           </div>
                         </div>
-                        <h4 className="font-medium text-sm mb-2 text-foreground/90">{msg.subject}</h4>
-                        <p className="text-sm text-muted-foreground leading-relaxed bg-secondary/10 p-4 rounded-lg">
-                          {msg.message}
-                        </p>
-                        <div className="flex justify-end mt-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(msg.id)}
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </Button>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Messages Tab */}
+            <TabsContent value="messages" className="space-y-6">
+              <Card className="bg-white shadow-lg border-0">
+                <CardHeader className="bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center gap-2">
+                    <Mail className="h-5 w-5" />
+                    Contact Messages
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {messages.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500">
+                      <Mail className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                      <p>No messages yet</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {messages.map((msg) => (
+                        <div key={msg.id} className="border-2 border-slate-200 rounded-xl p-4 hover:border-rose-300 transition-colors">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h3 className="font-bold text-slate-900">{msg.name}</h3>
+                              <p className="text-slate-600 text-sm">{msg.email}</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-slate-500 text-xs">{format(new Date(msg.date), "MMM d, yyyy")}</span>
+                              <Button size="sm" variant="outline" onClick={() => handleDeleteMessage(msg.id)} className="h-7 px-2 text-red-600 hover:bg-red-50">
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          <h4 className="font-semibold text-slate-800 mb-1">{msg.subject}</h4>
+                          <p className="text-slate-600 text-sm">{msg.message}</p>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
-    </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+    </Layout>
   );
 }

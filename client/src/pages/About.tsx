@@ -1,8 +1,10 @@
 import { Layout } from "@/components/layout/Layout";
-import aboutImg from "@assets/generated_images/bright_minimal_office_interior_for_about_us_page.png";
+import { useWebsiteImages } from "@/hooks/useWebsiteImages";
 import { motion } from "framer-motion";
 
 export default function About() {
+  const { images } = useWebsiteImages();
+  
   return (
     <Layout>
       <section className="pt-20 pb-12 md:pt-32 md:pb-20 container px-4 md:px-6 relative">
@@ -35,7 +37,7 @@ export default function About() {
               <div className="absolute -top-4 -left-4 w-24 h-24 bg-indigo-500/10 rounded-full -z-10" />
               <div className="absolute -bottom-4 -right-4 w-32 h-32 bg-rose-500/10 rounded-full -z-10" />
               <img 
-                src={aboutImg} 
+                src={images["about-page"]} 
                 alt="Office Interior" 
                 className="rounded-2xl shadow-2xl shadow-black/40 border border-white/[0.08] w-full aspect-[4/3] object-cover opacity-90"
               />
