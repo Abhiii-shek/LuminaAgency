@@ -188,14 +188,6 @@ export function DynamicFrameLayout({
   const getRowSizes = () => {
     if (hovered === null) return "1fr 1fr 1fr"
     const { row } = hovered
-    const nonHoveredSize = (3 - (hoverSize / 4)) / 2 // approximate ratio adjustment
-    // Actually let's stick to the original logic but normalized
-    // Original was (12 - hoverSize) / 2 for other cols.
-    // If hoverSize is 6 (out of 12 grid units?), then others are 3.
-    // But here we are using 'fr'.
-    // If we want the hovered row to be X times larger...
-    
-    // Let's just use the original logic if it assumes a 12-unit grid system
     const nonHoveredSize = (12 - hoverSize) / 2
     return [0, 1, 2].map((r) => (r === row ? `${hoverSize}fr` : `${nonHoveredSize}fr`)).join(" ")
   }
