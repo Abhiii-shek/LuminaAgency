@@ -38,6 +38,15 @@ export const websiteImages = pgTable("website_images", {
   updatedAt: varchar("updated_at").default(sql`now()`),
 });
 
+export const siteContent = pgTable("site_content", {
+  id: varchar("id").primaryKey(),
+  section: text("section").notNull(), // hero, services, about, contact, footer
+  key: text("key").notNull(), // title, subtitle, description, etc
+  value: text("value").notNull(),
+  type: text("type").notNull().default("text"), // text, textarea, link
+  updatedAt: varchar("updated_at").default(sql`now()`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -57,6 +66,10 @@ export const insertWebsiteImageSchema = createInsertSchema(websiteImages).omit({
   updatedAt: true,
 });
 
+export const insertSiteContentSchema = createInsertSchema(siteContent).omit({
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPortfolioItem = z.infer<typeof insertPortfolioSchema>;
@@ -65,3 +78,5 @@ export type InsertAsset = z.infer<typeof insertAssetSchema>;
 export type Asset = typeof assets.$inferSelect;
 export type InsertWebsiteImage = z.infer<typeof insertWebsiteImageSchema>;
 export type WebsiteImage = typeof websiteImages.$inferSelect;
+export type InsertSiteContent = z.infer<typeof insertSiteContentSchema>;
+export type SiteContent = typeof siteContent.$inferSelect;

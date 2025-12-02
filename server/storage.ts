@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PortfolioItem, type InsertPortfolioItem, type Asset, type InsertAsset, type WebsiteImage, type InsertWebsiteImage, portfolioItems, users, assets, websiteImages } from "@shared/schema";
+import { type User, type InsertUser, type PortfolioItem, type InsertPortfolioItem, type Asset, type InsertAsset, type WebsiteImage, type InsertWebsiteImage, type SiteContent, type InsertSiteContent, portfolioItems, users, assets, websiteImages, siteContent } from "@shared/schema";
 import { db } from "./db";
 import { randomUUID } from "crypto";
 import { eq, sql } from "drizzle-orm";
@@ -27,6 +27,12 @@ export interface IStorage {
   updateWebsiteImage(id: string, url: string): Promise<WebsiteImage | undefined>;
   resetWebsiteImage(id: string): Promise<WebsiteImage | undefined>;
   initializeWebsiteImages(): Promise<void>;
+  
+  // Site content methods
+  getSiteContent(): Promise<SiteContent[]>;
+  getSiteContentBySection(section: string): Promise<SiteContent[]>;
+  updateSiteContent(id: string, value: string): Promise<SiteContent | undefined>;
+  initializeSiteContent(): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -152,6 +158,62 @@ export class DbStorage implements IStorage {
     ];
 
     await db.insert(websiteImages).values(defaultImages);
+  }
+
+  async getSiteContent(): Promise<SiteContent[]> {
+    return db.select().from(siteContent);
+  }
+
+  async getSiteContentBySection(section: string): Promise<SiteContent[]> {
+    return db.select().from(siteContent).where(eq(siteContent.section, section));
+  }
+
+  async updateSiteContent(id: string, value: string): Promise<SiteContent | undefined> {
+    const result = await db.update(siteContent)
+      .set({ value, updatedAt: sql`now()` })
+      .where(eq(siteContent.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async initializeSiteContent(): Promise<void> {
+    const existing = await db.select().from(siteContent);
+    if (existing.length > 0) return;
+
+    const defaultContent: InsertSiteContent[] = [
+      // Hero Section
+      { id: "hero-badge", section: "hero", key: "badge", value: "Premium Creative Agency", type: "text" },
+      { id: "hero-title1", section: "hero", key: "title1", value: "We Craft Digital", type: "text" },
+      { id: "hero-title2", section: "hero", key: "title2", value: "Masterpieces.", type: "text" },
+      { id: "hero-description", section: "hero", key: "description", value: "Crafting exceptional digital experiences through innovative design and cutting-edge technology.", type: "textarea" },
+      
+      // Services Section
+      { id: "services-title", section: "services", key: "title", value: "Our Expertise", type: "text" },
+      { id: "services-description", section: "services", key: "description", value: "We offer a comprehensive suite of creative services designed to help your business thrive in the digital landscape.", type: "textarea" },
+      { id: "service-web-title", section: "services", key: "web-title", value: "Web Development", type: "text" },
+      { id: "service-web-desc", section: "services", key: "web-description", value: "Custom, responsive websites built with modern technologies to convert visitors into customers.", type: "textarea" },
+      { id: "service-graphic-title", section: "services", key: "graphic-title", value: "Graphic Design", type: "text" },
+      { id: "service-graphic-desc", section: "services", key: "graphic-description", value: "Stunning visual identities, marketing materials, and UI designs that capture your brand's essence.", type: "textarea" },
+      { id: "service-video-title", section: "services", key: "video-title", value: "Video Editing", type: "text" },
+      { id: "service-video-desc", section: "services", key: "video-description", value: "Professional video editing and motion graphics to tell your story and engage your audience.", type: "textarea" },
+      
+      // About Section
+      { id: "about-title", section: "about", key: "title", value: "About Lumina", type: "text" },
+      { id: "about-description", section: "about", key: "description", value: "At Lumina, we are passionate about transforming ideas into stunning digital experiences. Our team of creative experts combines innovative design with cutting-edge technology to deliver exceptional results that exceed expectations.", type: "textarea" },
+      
+      // Contact Section
+      { id: "contact-title", section: "contact", key: "title", value: "Get In Touch", type: "text" },
+      { id: "contact-description", section: "contact", key: "description", value: "Ready to start your project? We'd love to hear from you.", type: "textarea" },
+      { id: "contact-email", section: "contact", key: "email", value: "hello@lumina.agency", type: "text" },
+      { id: "contact-phone", section: "contact", key: "phone", value: "+1 (555) 123-4567", type: "text" },
+      { id: "contact-address", section: "contact", key: "address", value: "123 Creative Street, Design District, NY 10001", type: "text" },
+      
+      // Footer
+      { id: "footer-copyright", section: "footer", key: "copyright", value: "© 2024 Lumina Creative Agency. All rights reserved.", type: "text" },
+      { id: "footer-tagline", section: "footer", key: "tagline", value: "Crafting Digital Excellence", type: "text" },
+    ];
+
+    await db.insert(siteContent).values(defaultContent);
   }
 }
 
