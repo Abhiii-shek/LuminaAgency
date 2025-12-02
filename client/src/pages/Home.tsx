@@ -57,11 +57,12 @@ export default function Home() {
       <div className="h-20 md:h-24" />
 
       {/* Services Section */}
-      <section className="py-24 bg-secondary/30">
-        <div className="container px-4 md:px-6">
+      <section className="py-24 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#030303] to-[#050505]" />
+        <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="font-serif text-4xl font-medium mb-4">Our Expertise</h2>
-            <p className="text-muted-foreground">
+            <h2 className="font-serif text-4xl font-medium mb-4 text-white">Our Expertise</h2>
+            <p className="text-white/60">
               We offer a comprehensive suite of creative services designed to help your business thrive in the digital landscape.
             </p>
           </ScrollReveal>
@@ -88,22 +89,22 @@ export default function Home() {
               }
             ].map((service, i) => (
               <ScrollReveal key={i} variant="fadeUp" delay={i * 0.15}>
-                <Card className="overflow-hidden border-none shadow-lg shadow-black/5 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 bg-white h-full group">
+                <Card className="overflow-hidden border-white/[0.08] shadow-lg shadow-black/20 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 bg-white/[0.03] backdrop-blur-sm h-full group">
                   <div className="h-48 overflow-hidden relative">
                     <img 
                       src={service.img} 
                       alt={service.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
                     />
-                    <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#030303] to-transparent opacity-60" />
                   </div>
                   <CardContent className="p-8">
-                    <h3 className="font-serif text-2xl font-medium mb-3 group-hover:text-primary transition-colors">{service.title}</h3>
-                    <p className="text-muted-foreground mb-6 leading-relaxed">
+                    <h3 className="font-serif text-2xl font-medium mb-3 text-white group-hover:text-rose-300 transition-colors">{service.title}</h3>
+                    <p className="text-white/60 mb-6 leading-relaxed">
                       {service.desc}
                     </p>
                     <Link href={service.link}>
-                      <motion.div whileHover={{ x: 5 }} className="inline-flex items-center text-primary font-medium hover:underline underline-offset-4 cursor-pointer">
+                      <motion.div whileHover={{ x: 5 }} className="inline-flex items-center text-white font-medium hover:text-rose-300 transition-colors cursor-pointer">
                         Learn More <ArrowRight className="ml-2 h-4 w-4" />
                       </motion.div>
                     </Link>
@@ -116,11 +117,12 @@ export default function Home() {
       </section>
 
       {/* Testimonials */}
-      <section className="py-24">
-        <div className="container px-4 md:px-6">
+      <section className="py-24 relative">
+        <div className="absolute inset-0 bg-[#030303]" />
+        <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="font-serif text-4xl font-medium mb-4">Client Stories</h2>
-            <p className="text-muted-foreground">
+            <h2 className="font-serif text-4xl font-medium mb-4 text-white">Client Stories</h2>
+            <p className="text-white/60">
               Don't just take our word for it. Here's what our partners have to say about working with Lumina.
             </p>
           </ScrollReveal>
@@ -144,16 +146,16 @@ export default function Home() {
               }
             ].map((testimonial, i) => (
               <ScrollReveal key={i} variant="scale" delay={i * 0.15}>
-                <div className="bg-gradient-to-br from-secondary/30 to-secondary/10 p-8 rounded-3xl border border-border/50 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 h-full">
-                  <div className="flex gap-1 text-primary mb-4">
+                <div className="bg-white/[0.03] p-8 rounded-3xl border border-white/[0.08] hover:bg-white/[0.05] transition-all duration-300 hover:-translate-y-1 h-full">
+                  <div className="flex gap-1 text-rose-400 mb-4">
                     {[...Array(5)].map((_, j) => (
                       <Star key={j} className="h-4 w-4 fill-current" />
                     ))}
                   </div>
-                  <p className="text-lg font-serif italic mb-6 text-foreground/80">"{testimonial.quote}"</p>
+                  <p className="text-lg font-serif italic mb-6 text-white/80">"{testimonial.quote}"</p>
                   <div>
-                    <div className="font-bold text-foreground">{testimonial.author}</div>
-                    <div className="text-sm text-muted-foreground">{testimonial.role}</div>
+                    <div className="font-bold text-white">{testimonial.author}</div>
+                    <div className="text-sm text-white/40">{testimonial.role}</div>
                   </div>
                 </div>
               </ScrollReveal>
@@ -163,23 +165,24 @@ export default function Home() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-r from-primary/10 via-secondary/30 to-primary/10 relative overflow-hidden border-t border-secondary/30">
+      <section className="py-24 relative overflow-hidden border-t border-white/[0.08]">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#030303] to-[#050505]" />
         <div className="container px-4 md:px-6 text-center relative z-10">
           <ScrollReveal variant="scale">
-            <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6">Ready to Elevate Your Brand?</h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
+            <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6 text-white">Ready to Elevate Your Brand?</h2>
+            <p className="text-lg text-white/60 max-w-2xl mx-auto mb-10">
               Let's create something extraordinary together. Contact us today for a free consultation.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Link href="/contact">
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-xl shadow-primary/20 hover:shadow-primary/30">
+                  <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-[0_0_20px_-5px_rgba(244,63,94,0.4)] hover:shadow-[0_0_25px_-5px_rgba(244,63,94,0.6)] bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white">
                     Get a Quote <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </motion.div>
               </Link>
               <Link href="/portfolio">
-                <Button variant="outline" size="lg" className="rounded-full px-10 h-14 text-lg">
+                <Button variant="outline" size="lg" className="rounded-full px-10 h-14 text-lg border-white/20 text-white hover:bg-white/10 hover:text-white">
                   View Our Work
                 </Button>
               </Link>
@@ -190,12 +193,12 @@ export default function Home() {
         <motion.div 
           animate={{ y: [0, 20, 0] }}
           transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-0 left-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" 
+          className="absolute top-0 left-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" 
         />
         <motion.div 
           animate={{ y: [0, -20, 0] }}
           transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-0 right-0 w-96 h-96 bg-accent/40 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" 
+          className="absolute bottom-0 right-0 w-96 h-96 bg-rose-500/10 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" 
         />
       </section>
     </Layout>

@@ -122,13 +122,13 @@ export default function Portfolio() {
             setSelectedImage(item.image);
             setSelectedTitle(item.title);
           }}
-          className="group relative rounded-3xl overflow-hidden h-72 bg-secondary/30 cursor-pointer transform"
+          className="group relative rounded-3xl overflow-hidden h-72 bg-white/[0.03] border border-white/[0.08] cursor-pointer transform"
         >
           {/* Image */}
           <img 
             src={item.image} 
             alt={item.title} 
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 opacity-90"
           />
           
           {/* Overlay */}
@@ -136,10 +136,10 @@ export default function Portfolio() {
             initial={{ opacity: 0 }}
             whileHover={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
-            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-6"
+            className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col justify-end p-6"
           >
             <h3 className="text-white font-serif text-lg font-medium line-clamp-2">{item.title}</h3>
-            <p className="text-primary/80 text-sm mt-2">Click to preview</p>
+            <p className="text-rose-300 text-sm mt-2">Click to preview</p>
           </motion.div>
 
           {/* Shine effect on hover */}
@@ -147,7 +147,7 @@ export default function Portfolio() {
             initial={{ opacity: 0, x: "-100%" }}
             whileHover={{ opacity: 1, x: "100%" }}
             transition={{ duration: 0.6 }}
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
           />
         </motion.div>
       ))}
@@ -157,13 +157,16 @@ export default function Portfolio() {
   return (
     <Layout>
       {/* Hero Section */}
-      <div className="bg-gradient-to-br from-secondary/40 to-primary/10 py-24 border-b border-secondary/30">
-        <div className="container px-4 md:px-6 text-center">
+      <div className="relative py-24 border-b border-white/[0.08]">
+        <div className="absolute inset-0 bg-[#030303]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
+        
+        <div className="container px-4 md:px-6 text-center relative z-10">
           <ScrollReveal variant="fadeUp">
-            <h1 className="font-serif text-6xl font-medium mb-4 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text">
+            <h1 className="font-serif text-6xl font-medium mb-4 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
               Our Portfolio
             </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-white/60 max-w-2xl mx-auto">
               Explore our latest graphic design and video editing work. Click any image to view in full detail.
             </p>
           </ScrollReveal>
@@ -184,10 +187,10 @@ export default function Portfolio() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setServiceFilter(filter.value)}
-                className={`px-6 py-2.5 rounded-full font-medium transition-all ${
+                className={`px-6 py-2.5 rounded-full font-medium transition-all border ${
                   serviceFilter === filter.value
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                    : "bg-secondary/30 text-foreground hover:bg-secondary/50"
+                    ? "bg-white text-black border-white shadow-[0_0_20px_-5px_rgba(255,255,255,0.3)]"
+                    : "bg-transparent text-white/60 border-white/[0.1] hover:border-white/30 hover:text-white"
                 }`}
               >
                 {filter.label}
@@ -208,19 +211,19 @@ export default function Portfolio() {
           className="mb-32"
         >
           <div className="mb-12">
-            <h2 className="font-serif text-5xl font-medium mb-2">Graphic Design</h2>
-            <div className="w-20 h-1 bg-gradient-to-r from-primary to-primary/40 rounded-full" />
+            <h2 className="font-serif text-5xl font-medium mb-2 text-white">Graphic Design</h2>
+            <div className="w-20 h-1 bg-gradient-to-r from-indigo-500 to-rose-500 rounded-full" />
           </div>
           
           <Tabs value={graphicTab} onValueChange={setGraphicTab} className="w-full">
-            <TabsList className="grid w-full md:w-fit grid-cols-3 mb-12 bg-secondary/20 p-1 rounded-2xl">
-              <TabsTrigger value="mockups" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+            <TabsList className="grid w-full md:w-fit grid-cols-3 mb-12 bg-white/[0.05] p-1 rounded-2xl border border-white/[0.08]">
+              <TabsTrigger value="mockups" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
                 Mockups
               </TabsTrigger>
-              <TabsTrigger value="save-the-date" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+              <TabsTrigger value="save-the-date" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
                 Wedding
               </TabsTrigger>
-              <TabsTrigger value="posts" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+              <TabsTrigger value="posts" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
                 Social Media
               </TabsTrigger>
             </TabsList>
@@ -248,16 +251,16 @@ export default function Portfolio() {
           transition={{ delay: 0.3, duration: 0.6 }}
         >
           <div className="mb-12">
-            <h2 className="font-serif text-5xl font-medium mb-2">Video Editing</h2>
-            <div className="w-20 h-1 bg-gradient-to-r from-primary to-primary/40 rounded-full" />
+            <h2 className="font-serif text-5xl font-medium mb-2 text-white">Video Editing</h2>
+            <div className="w-20 h-1 bg-gradient-to-r from-indigo-500 to-rose-500 rounded-full" />
           </div>
           
           <Tabs value={videoTab} onValueChange={setVideoTab} className="w-full">
-            <TabsList className="grid w-full md:w-fit grid-cols-2 mb-12 bg-secondary/20 p-1 rounded-2xl">
-              <TabsTrigger value="logo-reveal" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+            <TabsList className="grid w-full md:w-fit grid-cols-2 mb-12 bg-white/[0.05] p-1 rounded-2xl border border-white/[0.08]">
+              <TabsTrigger value="logo-reveal" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
                 Logo Reveal
               </TabsTrigger>
-              <TabsTrigger value="reels" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all">
+              <TabsTrigger value="reels" className="rounded-xl data-[state=active]:bg-white data-[state=active]:text-black transition-all">
                 Reels & Posts
               </TabsTrigger>
             </TabsList>

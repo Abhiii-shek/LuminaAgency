@@ -87,13 +87,15 @@ export default function Blog() {
   return (
     <Layout>
       {/* Hero Section */}
-      <div className="bg-gradient-to-br from-secondary/40 to-primary/10 py-24 border-b border-secondary/30">
-        <div className="container px-4 md:px-6 text-center">
+      <div className="relative py-24 border-b border-white/[0.08]">
+        <div className="absolute inset-0 bg-[#030303]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
+        <div className="container px-4 md:px-6 text-center relative z-10">
           <ScrollReveal variant="fadeUp">
-            <h1 className="font-serif text-6xl font-medium mb-4">
+            <h1 className="font-serif text-6xl font-medium mb-4 text-white">
               Insights & Ideas
             </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-white/60 max-w-2xl mx-auto">
               Stay updated with the latest trends in web development, graphic design, and video editing.
             </p>
           </ScrollReveal>
@@ -110,10 +112,10 @@ export default function Blog() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-6 py-2.5 rounded-full font-medium transition-all ${
+                className={`px-6 py-2.5 rounded-full font-medium transition-all border ${
                   selectedCategory === category
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                    : "bg-secondary/30 text-foreground hover:bg-secondary/50"
+                    ? "bg-white text-black border-white shadow-[0_0_20px_-5px_rgba(255,255,255,0.3)]"
+                    : "bg-transparent text-white/60 border-white/[0.1] hover:border-white/30 hover:text-white"
                 }`}
               >
                 {category}
@@ -136,35 +138,35 @@ export default function Blog() {
               delay={idx * 0.1}
               className="group"
             >
-              <Card className="overflow-hidden border-none shadow-lg shadow-black/5 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 h-full flex flex-col bg-white">
+              <Card className="overflow-hidden border-white/[0.08] shadow-lg shadow-black/20 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 h-full flex flex-col bg-white/[0.03] backdrop-blur-sm">
                 {/* Image */}
                 <div className="h-56 overflow-hidden relative">
                   <img
                     src={post.image}
                     alt={post.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-90 group-hover:opacity-100"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#030303] to-transparent opacity-60" />
                 </div>
 
                 <CardContent className="flex-1 pt-6 flex flex-col">
                   {/* Category Badge */}
-                  <span className="inline-block w-fit mb-3 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wide">
+                  <span className="inline-block w-fit mb-3 px-3 py-1 rounded-full bg-white/[0.05] text-rose-300 border border-white/[0.1] text-xs font-semibold uppercase tracking-wide">
                     {post.category}
                   </span>
 
                   {/* Title */}
-                  <h3 className="font-serif text-xl font-medium mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                  <h3 className="font-serif text-xl font-medium mb-2 line-clamp-2 text-white group-hover:text-rose-300 transition-colors">
                     {post.title}
                   </h3>
 
                   {/* Excerpt */}
-                  <p className="text-muted-foreground text-sm mb-4 line-clamp-2 flex-1">
+                  <p className="text-white/60 text-sm mb-4 line-clamp-2 flex-1">
                     {post.excerpt}
                   </p>
 
                   {/* Meta */}
-                  <div className="flex items-center justify-between text-xs text-muted-foreground mb-4 pb-4 border-t border-secondary/30 pt-4">
+                  <div className="flex items-center justify-between text-xs text-white/40 mb-4 pb-4 border-t border-white/[0.08] pt-4">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-1">
                         <Calendar size={14} />
@@ -177,7 +179,7 @@ export default function Blog() {
                   {/* Read More Button */}
                   <motion.button
                     whileHover={{ x: 5 }}
-                    className="flex items-center gap-2 text-primary font-semibold text-sm hover:gap-3 transition-all"
+                    className="flex items-center gap-2 text-white font-semibold text-sm hover:text-rose-300 hover:gap-3 transition-all"
                   >
                     Read More <ArrowRight size={16} />
                   </motion.button>
@@ -189,15 +191,15 @@ export default function Blog() {
       </div>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-primary/5 via-secondary/30 to-primary/5 border-t border-secondary/30">
+      <section className="py-20 bg-gradient-to-r from-indigo-500/10 via-transparent to-rose-500/10 border-t border-white/[0.08]">
         <div className="container px-4 md:px-6">
           <ScrollReveal variant="scale" className="text-center max-w-2xl mx-auto">
-            <h2 className="font-serif text-4xl font-medium mb-4">Ready to Start Your Project?</h2>
-            <p className="text-muted-foreground mb-8">
+            <h2 className="font-serif text-4xl font-medium mb-4 text-white">Ready to Start Your Project?</h2>
+            <p className="text-white/60 mb-8">
               Let's discuss your next big idea and how we can bring it to life.
             </p>
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Button size="lg" className="rounded-full px-10 h-12 shadow-xl shadow-primary/20 hover:shadow-primary/30">
+              <Button size="lg" className="rounded-full px-10 h-12 shadow-[0_0_20px_-5px_rgba(244,63,94,0.4)] hover:shadow-[0_0_25px_-5px_rgba(244,63,94,0.6)] bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white">
                 Get Started Today <ArrowRight className="ml-2" size={18} />
               </Button>
             </motion.div>

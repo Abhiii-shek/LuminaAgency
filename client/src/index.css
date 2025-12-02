@@ -59,76 +59,69 @@
 }
 
 :root {
-  /* Soft, Calming Palette */
-  /* Background: Warm Cream/Off-White */
-  --background: 40 20% 98%;
-  /* Foreground: Deep Charcoal/Warm Grey */
-  --foreground: 220 20% 20%;
+  /* Dark Geometric Theme (Default) */
+  /* Background: #030303 (Very Dark Grey/Black) */
+  --background: 0 0% 1.2%;
+  /* Foreground: White/Off-White */
+  --foreground: 0 0% 98%;
   
-  /* Card: White with slight warmth */
-  --card: 0 0% 100%;
-  --card-foreground: 220 20% 20%;
+  /* Card: Dark Glass */
+  --card: 0 0% 3%;
+  --card-foreground: 0 0% 98%;
   
   /* Popover */
-  --popover: 0 0% 100%;
-  --popover-foreground: 220 20% 20%;
+  --popover: 0 0% 3%;
+  --popover-foreground: 0 0% 98%;
   
-  /* Primary: Soft Sage Green / Muted Eucalyptus */
-  --primary: 140 15% 45%;
+  /* Primary: Rose/Indigo Gradient feeling (Using Rose as base) */
+  --primary: 346 84% 61%; /* Rose 500 */
   --primary-foreground: 0 0% 100%;
   
-  /* Secondary: Soft Beige/Sand */
-  --secondary: 40 20% 92%;
-  --secondary-foreground: 220 20% 20%;
+  /* Secondary: Deep Grey */
+  --secondary: 240 4% 10%;
+  --secondary-foreground: 0 0% 98%;
   
-  /* Muted: Light Grey */
-  --muted: 220 10% 94%;
-  --muted-foreground: 220 10% 45%;
+  /* Muted: Dark Grey */
+  --muted: 240 4% 10%;
+  --muted-foreground: 240 5% 65%;
   
-  /* Accent: Soft Lavender/Periwinkle */
-  --accent: 230 25% 94%;
-  --accent-foreground: 220 20% 20%;
+  /* Accent: Indigo */
+  --accent: 240 4% 10%;
+  --accent-foreground: 0 0% 98%;
   
   /* Destructive */
-  --destructive: 0 60% 65%;
-  --destructive-foreground: 0 0% 100%;
+  --destructive: 0 62% 30%;
+  --destructive-foreground: 0 0% 98%;
 
-  --border: 220 10% 90%;
-  --input: 220 10% 90%;
-  --ring: 140 15% 45%;
+  /* Border: Very subtle white opacity */
+  --border: 0 0% 12%;
+  --input: 0 0% 12%;
+  --ring: 346 84% 61%;
   
   --radius: 1rem;
 }
 
 .dark {
-  /* Dark Mode: Deep Warm Grey/Charcoal (not pure black) */
-  --background: 220 15% 12%;
-  --foreground: 40 10% 90%;
-  
-  --card: 220 15% 16%;
-  --card-foreground: 40 10% 90%;
-  
-  --popover: 220 15% 16%;
-  --popover-foreground: 40 10% 90%;
-  
-  --primary: 140 20% 65%; /* Lighter Sage */
-  --primary-foreground: 220 15% 12%;
-  
-  --secondary: 220 15% 20%;
-  --secondary-foreground: 40 10% 90%;
-  
-  --muted: 220 15% 20%;
-  --muted-foreground: 220 10% 60%;
-  
-  --accent: 230 15% 20%;
-  --accent-foreground: 40 10% 90%;
-  
-  --destructive: 0 50% 50%;
-  --destructive-foreground: 40 10% 90%;
-  
-  --border: 220 15% 24%;
-  --input: 220 15% 24%;
-  --ring: 140 20% 65%;
+  /* Dark Mode matches Root (since we are forcing dark theme) */
+  --background: 0 0% 1.2%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 3%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 3%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 346 84% 61%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 4% 10%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 4% 10%;
+  --muted-foreground: 240 5% 65%;
+  --accent: 240 4% 10%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 62% 30%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 0 0% 12%;
+  --input: 0 0% 12%;
+  --ring: 346 84% 61%;
 }
 
 @layer base {
@@ -143,18 +136,18 @@
   }
 }
 
-/* Custom Utility Classes for "Soft" Aesthetic */
+/* Custom Utility Classes for "Geometric" Aesthetic */
 @layer utilities {
   .glass-panel {
-    @apply bg-white/70 dark:bg-black/40 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-sm;
+    @apply bg-white/[0.03] backdrop-blur-md border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.3)];
+  }
+  
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-white/90 to-rose-300;
   }
   
   .text-balance {
     text-wrap: balance;
-  }
-  
-  .soft-shadow {
-    box-shadow: 0 10px 40px -10px rgba(0,0,0,0.05);
   }
   
   .hover-lift {

@@ -49,10 +49,12 @@ export default function Contact() {
 
   return (
     <Layout>
-      <div className="bg-secondary/30 py-20">
-        <div className="container px-4 md:px-6 text-center">
-          <h1 className="font-serif text-5xl font-medium mb-4">Get in Touch</h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+      <div className="relative py-24 border-b border-white/[0.08]">
+        <div className="absolute inset-0 bg-[#030303]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
+        <div className="container px-4 md:px-6 text-center relative z-10">
+          <h1 className="font-serif text-5xl font-medium mb-4 text-white">Get in Touch</h1>
+          <p className="text-lg text-white/60 max-w-2xl mx-auto">
             Have a project in mind? We'd love to hear from you.
           </p>
         </div>
@@ -64,41 +66,41 @@ export default function Contact() {
           {/* Contact Info */}
           <div className="space-y-10">
             <div>
-              <h2 className="font-serif text-3xl font-medium mb-6">Let's start a conversation</h2>
-              <p className="text-muted-foreground leading-relaxed">
+              <h2 className="font-serif text-3xl font-medium mb-6 text-white">Let's start a conversation</h2>
+              <p className="text-white/60 leading-relaxed">
                 Whether you're interested in a new website, a branding overhaul, or professional video editing, our team is ready to help you achieve your goals.
               </p>
             </div>
             
             <div className="space-y-6">
               <div className="flex items-start gap-4">
-                <div className="bg-primary/10 p-3 rounded-full text-primary">
+                <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
                   <MapPin className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-lg">Visit Us</h3>
-                  <p className="text-muted-foreground">123 Creative Ave, Design District<br />New York, NY 10012</p>
+                  <h3 className="font-medium text-lg text-white">Visit Us</h3>
+                  <p className="text-white/60">123 Creative Ave, Design District<br />New York, NY 10012</p>
                 </div>
               </div>
               
               <div className="flex items-start gap-4">
-                <div className="bg-primary/10 p-3 rounded-full text-primary">
+                <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
                   <Mail className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-lg">Email Us</h3>
-                  <p className="text-muted-foreground">hello@lumina.agency</p>
+                  <h3 className="font-medium text-lg text-white">Email Us</h3>
+                  <p className="text-white/60">hello@lumina.agency</p>
                 </div>
               </div>
               
               <div className="flex items-start gap-4">
-                <div className="bg-primary/10 p-3 rounded-full text-primary">
+                <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
                   <Phone className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-lg">Call Us</h3>
-                  <p className="text-muted-foreground">+1 (555) 123-4567</p>
-                  <p className="text-xs text-muted-foreground mt-1">Mon-Fri, 9am - 6pm EST</p>
+                  <h3 className="font-medium text-lg text-white">Call Us</h3>
+                  <p className="text-white/60">+1 (555) 123-4567</p>
+                  <p className="text-xs text-white/40 mt-1">Mon-Fri, 9am - 6pm EST</p>
                 </div>
               </div>
             </div>
@@ -106,7 +108,7 @@ export default function Contact() {
             <div className="pt-4">
                <Button 
                  variant="outline" 
-                 className="w-full border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700"
+                 className="w-full border-green-500/50 text-green-400 hover:bg-green-500/10 hover:text-green-300 hover:border-green-500"
                  onClick={() => window.open("https://wa.me/15551234567", "_blank")}
                >
                  Chat on WhatsApp
@@ -115,7 +117,7 @@ export default function Contact() {
           </div>
 
           {/* Form */}
-          <div className="bg-white p-8 rounded-3xl shadow-xl shadow-black/5 border border-border/50">
+          <div className="bg-white/[0.03] p-8 rounded-3xl shadow-xl shadow-black/20 border border-white/[0.08] backdrop-blur-md">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField
@@ -123,9 +125,9 @@ export default function Contact() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name</FormLabel>
+                      <FormLabel className="text-white">Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your name" {...field} className="rounded-xl h-12 bg-secondary/20 border-transparent focus:bg-white" />
+                        <Input placeholder="Your name" {...field} className="rounded-xl h-12 bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] placeholder:text-white/20" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -136,9 +138,9 @@ export default function Contact() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel className="text-white">Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="your@email.com" {...field} className="rounded-xl h-12 bg-secondary/20 border-transparent focus:bg-white" />
+                        <Input placeholder="your@email.com" {...field} className="rounded-xl h-12 bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] placeholder:text-white/20" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -149,9 +151,9 @@ export default function Contact() {
                   name="subject"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Subject</FormLabel>
+                      <FormLabel className="text-white">Subject</FormLabel>
                       <FormControl>
-                        <Input placeholder="Project Inquiry" {...field} className="rounded-xl h-12 bg-secondary/20 border-transparent focus:bg-white" />
+                        <Input placeholder="Project Inquiry" {...field} className="rounded-xl h-12 bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] placeholder:text-white/20" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -162,15 +164,15 @@ export default function Contact() {
                   name="message"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Message</FormLabel>
+                      <FormLabel className="text-white">Message</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Tell us about your project..." {...field} className="rounded-xl min-h-[150px] bg-secondary/20 border-transparent focus:bg-white resize-none" />
+                        <Textarea placeholder="Tell us about your project..." {...field} className="rounded-xl min-h-[150px] bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] placeholder:text-white/20 resize-none" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full rounded-full h-12 text-lg">Send Message</Button>
+                <Button type="submit" className="w-full rounded-full h-12 text-lg bg-white text-black hover:bg-white/90">Send Message</Button>
               </form>
             </Form>
           </div>
