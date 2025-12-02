@@ -171,7 +171,7 @@ function HeroGeometric({
                                 {title1}
                             </span>
                             <br />
-                            <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-white to-purple-300">
+                            <span className="text-white">
                                 {title2}
                             </span>
                         </h1>
