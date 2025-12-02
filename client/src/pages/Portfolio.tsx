@@ -4,12 +4,17 @@ import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Play, Loader2 } from "lucide-react";
 
-type CategoryType = "all" | "web" | "graphic" | "video";
+interface PortfolioCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+}
 
 interface PortfolioItem {
   id: string;
   title: string;
-  category: "web" | "graphic" | "video";
+  category: string;
   image: string;
   client?: string;
   isVideo: number;
@@ -17,24 +22,27 @@ interface PortfolioItem {
 }
 
 export default function Portfolio() {
-  const [activeCategory, setActiveCategory] = useState<CategoryType>("all");
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [categories, setCategories] = useState<PortfolioCategory[]>([]);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadPortfolio();
+    loadData();
   }, []);
 
-  const loadPortfolio = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/portfolio");
-      if (response.ok) {
-        const items = await response.json();
-        setPortfolioItems(items);
-      }
+      const [catRes, portRes] = await Promise.all([
+        fetch("/api/portfolio-categories"),
+        fetch("/api/portfolio")
+      ]);
+      
+      if (catRes.ok) setCategories(await catRes.json());
+      if (portRes.ok) setPortfolioItems(await portRes.json());
     } catch (error) {
-      console.error("Failed to load portfolio items:", error);
+      console.error("Failed to load data:", error);
     } finally {
       setLoading(false);
     }
@@ -42,24 +50,24 @@ export default function Portfolio() {
 
   const getFilteredItems = () => {
     if (activeCategory === "all") return portfolioItems;
-    if (activeCategory === "web") return portfolioItems.filter(i => i.category === "web");
-    if (activeCategory === "graphic") return portfolioItems.filter(i => i.category === "graphic");
-    if (activeCategory === "video") return portfolioItems.filter(i => i.category === "video");
-    return portfolioItems;
+    return portfolioItems.filter(i => i.category === activeCategory);
   };
 
-  const categories = [
-    { id: "all", label: "All Projects", color: "text-cyan-400" },
-    { id: "web", label: "Website Design", color: "text-cyan-400" },
-    { id: "graphic", label: "Graphic Design", color: "text-purple-400" },
-    { id: "video", label: "Video Editing", color: "text-amber-400" },
-  ];
+  const getCategoryBadgeColor = (categorySlug: string) => {
+    const colors = [
+      "bg-cyan-500/20 text-cyan-400 border-cyan-500/50",
+      "bg-purple-500/20 text-purple-400 border-purple-500/50",
+      "bg-amber-500/20 text-amber-400 border-amber-500/50",
+      "bg-rose-500/20 text-rose-400 border-rose-500/50",
+      "bg-emerald-500/20 text-emerald-400 border-emerald-500/50",
+    ];
+    const index = categories.findIndex(c => c.slug === categorySlug);
+    return colors[index % colors.length];
+  };
 
-  const getCategoryBadgeColor = (category: string) => {
-    if (category === "web") return "bg-cyan-500/20 text-cyan-400 border-cyan-500/50";
-    if (category === "graphic") return "bg-purple-500/20 text-purple-400 border-purple-500/50";
-    if (category === "video") return "bg-amber-500/20 text-amber-400 border-amber-500/50";
-    return "bg-cyan-500/20 text-cyan-400 border-cyan-500/50";
+  const getCategoryName = (slug: string) => {
+    const cat = categories.find(c => c.slug === slug);
+    return cat?.name || slug;
   };
 
   const filteredPortfolio = getFilteredItems();
@@ -76,7 +84,7 @@ export default function Portfolio() {
               Our Portfolio
             </h1>
             <p className="text-lg text-white/60 max-w-2xl mx-auto">
-              Explore our work across Web Design, Graphic Design, and Video Editing.
+              Explore our work across all our creative services.
             </p>
           </ScrollReveal>
         </div>
@@ -87,20 +95,33 @@ export default function Portfolio() {
         <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp">
             <div className="flex flex-wrap justify-center gap-4">
+              <motion.button
+                onClick={() => setActiveCategory("all")}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                data-testid="filter-all"
+                className={`px-6 py-2 rounded-full font-medium transition-all duration-300 border ${
+                  activeCategory === "all"
+                    ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/50 shadow-lg shadow-cyan-500/20"
+                    : "bg-white/[0.03] text-white/60 border-white/[0.1] hover:text-white hover:border-white/[0.2]"
+                }`}
+              >
+                All Projects
+              </motion.button>
               {categories.map((cat) => (
                 <motion.button
                   key={cat.id}
-                  onClick={() => setActiveCategory(cat.id as CategoryType)}
+                  onClick={() => setActiveCategory(cat.slug)}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  data-testid={`filter-${cat.id}`}
+                  data-testid={`filter-${cat.slug}`}
                   className={`px-6 py-2 rounded-full font-medium transition-all duration-300 border ${
-                    activeCategory === cat.id
+                    activeCategory === cat.slug
                       ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/50 shadow-lg shadow-cyan-500/20"
                       : "bg-white/[0.03] text-white/60 border-white/[0.1] hover:text-white hover:border-white/[0.2]"
                   }`}
                 >
-                  {cat.label}
+                  {cat.name}
                 </motion.button>
               ))}
             </div>
@@ -188,9 +209,7 @@ export default function Portfolio() {
                       data-testid={`badge-${item.id}`}
                       className={`inline-block px-3 py-1 rounded-full text-xs font-medium border transition-all ${getCategoryBadgeColor(item.category)}`}
                     >
-                      {item.category === "web" && "Web Design"}
-                      {item.category === "graphic" && "Graphic Design"}
-                      {item.category === "video" && "Video Editing"}
+                      {getCategoryName(item.category)}
                     </span>
                   </div>
                 </div>
