@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPortfolioSchema, insertAssetSchema, insertWebsiteImageSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertAssetSchema, insertWebsiteImageSchema, insertSiteContentSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -195,6 +195,42 @@ export async function registerRoutes(
       res.json(image);
     } catch (error) {
       res.status(500).json({ error: "Failed to reset website image" });
+    }
+  });
+
+  // Site content routes
+  app.get("/api/site-content", async (req, res) => {
+    try {
+      await storage.initializeSiteContent();
+      const content = await storage.getSiteContent();
+      res.json(content);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch site content" });
+    }
+  });
+
+  app.get("/api/site-content/section/:section", async (req, res) => {
+    try {
+      const content = await storage.getSiteContentBySection(req.params.section);
+      res.json(content);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch site content" });
+    }
+  });
+
+  app.patch("/api/site-content/:id", async (req, res) => {
+    try {
+      const { value } = req.body;
+      if (value === undefined) {
+        return res.status(400).json({ error: "Value is required" });
+      }
+      const content = await storage.updateSiteContent(req.params.id, value);
+      if (!content) {
+        return res.status(404).json({ error: "Content not found" });
+      }
+      res.json(content);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update site content" });
     }
   });
 
