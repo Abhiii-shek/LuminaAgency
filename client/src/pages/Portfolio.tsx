@@ -16,31 +16,9 @@ interface PortfolioItem {
   createdAt?: string;
 }
 
-// Default mock data for initial load
-const defaultPortfolioItems: PortfolioItem[] = [
-  { id: "1", title: "E-Commerce Platform", category: "web", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop", client: "Fashion Retail Co.", isVideo: 0 },
-  { id: "2", title: "Corporate Website", category: "web", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", client: "Tech Startup", isVideo: 0 },
-  { id: "3", title: "SaaS Dashboard", category: "web", image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop", client: "Analytics Company", isVideo: 0 },
-  { id: "4", title: "Mobile App Landing", category: "web", image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=800&auto=format&fit=crop", client: "Fintech Startup", isVideo: 0 },
-  { id: "5", title: "Restaurant Website", category: "web", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=800&auto=format&fit=crop", client: "Fine Dining", isVideo: 0 },
-  { id: "6", title: "Portfolio Site", category: "web", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=800&auto=format&fit=crop", client: "Creative Studio", isVideo: 0 },
-  { id: "7", title: "Brand Identity", category: "graphic", image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=800&auto=format&fit=crop", client: "Wellness Brand", isVideo: 0 },
-  { id: "8", title: "Packaging Design", category: "graphic", image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=800&auto=format&fit=crop", client: "Beverage Company", isVideo: 0 },
-  { id: "9", title: "Marketing Poster", category: "graphic", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop", client: "Event Agency", isVideo: 0 },
-  { id: "10", title: "Social Media Campaign", category: "graphic", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", client: "Fashion Brand", isVideo: 0 },
-  { id: "11", title: "Annual Report Design", category: "graphic", image: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop", client: "Corporate Client", isVideo: 0 },
-  { id: "12", title: "Illustration Series", category: "graphic", image: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=800&auto=format&fit=crop", client: "Publishing House", isVideo: 0 },
-  { id: "13", title: "Product Commercial", category: "video", image: "https://images.unsplash.com/photo-1598679847173-9a6bb83b94ae?q=80&w=800&auto=format&fit=crop", client: "Tech Product", isVideo: 1 },
-  { id: "14", title: "Corporate Video", category: "video", image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=800&auto=format&fit=crop", client: "Enterprise Company", isVideo: 1 },
-  { id: "15", title: "Social Media Reel", category: "video", image: "https://images.unsplash.com/photo-1604356209793-fca674dca977?q=80&w=800&auto=format&fit=crop", client: "Influencer", isVideo: 1 },
-  { id: "16", title: "Event Highlight", category: "video", image: "https://images.unsplash.com/photo-1633356122544-f134324ef6db?q=80&w=800&auto=format&fit=crop", client: "Event Company", isVideo: 1 },
-  { id: "17", title: "Documentary", category: "video", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop", client: "Media Production", isVideo: 1 },
-  { id: "18", title: "Animation Sequence", category: "video", image: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", client: "Studio Partner", isVideo: 1 },
-];
-
 export default function Portfolio() {
   const [activeCategory, setActiveCategory] = useState<CategoryType>("all");
-  const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>(defaultPortfolioItems);
+  const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -53,13 +31,10 @@ export default function Portfolio() {
       const response = await fetch("/api/portfolio");
       if (response.ok) {
         const items = await response.json();
-        if (items.length > 0) {
-          setPortfolioItems(items);
-        }
+        setPortfolioItems(items);
       }
     } catch (error) {
       console.error("Failed to load portfolio items:", error);
-      // Use default items if API fails
     } finally {
       setLoading(false);
     }
@@ -137,6 +112,23 @@ export default function Portfolio() {
       <div className="relative py-24">
         <div className="absolute inset-0 bg-[#030303]" />
         <div className="container px-4 md:px-6 relative z-10">
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+            </div>
+          ) : filteredPortfolio.length === 0 ? (
+            <div className="text-center py-20">
+              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-white/[0.03] border border-white/[0.08] flex items-center justify-center">
+                <svg className="w-10 h-10 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-medium text-white/80 mb-2">Portfolio Coming Soon</h3>
+              <p className="text-white/50 max-w-md mx-auto">
+                We're curating our best work. Check back soon to see our latest projects.
+              </p>
+            </div>
+          ) : (
           <motion.div
             layout
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
@@ -205,11 +197,6 @@ export default function Portfolio() {
               </motion.div>
             ))}
           </motion.div>
-
-          {filteredPortfolio.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-white/60 text-lg">No projects found in this category.</p>
-            </div>
           )}
         </div>
       </div>
