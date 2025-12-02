@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, Plus, LogOut, Package, Loader2 } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Package, Loader2, Upload } from "lucide-react";
 import { format } from "date-fns";
 
 interface Message {
@@ -64,6 +64,10 @@ export default function Admin() {
     url: "",
     mimeType: ""
   });
+
+  // File upload state
+  const [uploadMethod, setUploadMethod] = useState<"link" | "device">("link");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   useEffect(() => {
     // Check if already logged in
@@ -202,10 +206,28 @@ export default function Admin() {
 
   const handleAddAsset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assetForm.name || !assetForm.url) {
+    if (!assetForm.name) {
       toast({
         title: "Validation Error",
-        description: "Please fill in name and URL",
+        description: "Please fill in asset name",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (uploadMethod === "link" && !assetForm.url) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter an image/video URL",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (uploadMethod === "device" && !selectedFile) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a file from your device",
         variant: "destructive"
       });
       return;
@@ -213,10 +235,28 @@ export default function Admin() {
 
     try {
       setLoading(true);
+      let assetUrl = assetForm.url;
+
+      if (uploadMethod === "device" && selectedFile) {
+        const reader = new FileReader();
+        await new Promise((resolve) => {
+          reader.onload = () => {
+            assetUrl = reader.result as string;
+            resolve(null);
+          };
+          reader.readAsDataURL(selectedFile);
+        });
+      }
+
       const response = await fetch("/api/assets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(assetForm)
+        body: JSON.stringify({
+          name: assetForm.name,
+          type: assetForm.type,
+          url: assetUrl,
+          mimeType: selectedFile?.type
+        })
       });
 
       if (response.ok) {
@@ -225,6 +265,8 @@ export default function Admin() {
           description: "Asset uploaded successfully"
         });
         setAssetForm({ name: "", type: "portfolio", url: "", mimeType: "" });
+        setSelectedFile(null);
+        setUploadMethod("link");
         await loadAssets();
       } else {
         throw new Error("Failed to add asset");
@@ -502,30 +544,32 @@ export default function Admin() {
           {/* Assets Tab */}
           <TabsContent value="assets" className="space-y-6">
             {/* Upload Asset Form */}
-            <Card className="bg-white border-none shadow-sm">
-              <CardHeader className="border-b border-border/10 bg-secondary/5">
-                <CardTitle className="font-medium text-lg flex items-center gap-2">
-                  <Plus className="h-5 w-5" />
+            <Card className="border border-border bg-slate-50 shadow-sm">
+              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
+                <CardTitle className="font-medium text-lg flex items-center gap-2 text-foreground">
+                  <Upload className="h-5 w-5" />
                   Upload Asset
                 </CardTitle>
+                <p className="text-sm text-foreground/70 mt-1">Upload images and videos from your device or provide a link</p>
               </CardHeader>
               <CardContent className="p-6">
-                <form onSubmit={handleAddAsset} className="space-y-4">
+                <form onSubmit={handleAddAsset} className="space-y-6">
+                  {/* Asset Name & Type */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-sm font-medium">Asset Name *</label>
+                      <label className="text-sm font-semibold text-foreground block mb-2">Asset Name *</label>
                       <Input
                         placeholder="e.g., Hero Background"
                         value={assetForm.name}
                         onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
-                        className="mt-1"
+                        className="mt-1 border-border"
                         data-testid="input-asset-name"
                       />
                     </div>
                     <div>
-                      <label className="text-sm font-medium">Asset Type *</label>
+                      <label className="text-sm font-semibold text-foreground block mb-2">Asset Type *</label>
                       <Select value={assetForm.type} onValueChange={(val) => setAssetForm({ ...assetForm, type: val })}>
-                        <SelectTrigger className="mt-1" data-testid="select-asset-type">
+                        <SelectTrigger className="mt-1 border-border" data-testid="select-asset-type">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -538,62 +582,126 @@ export default function Admin() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="text-sm font-medium">Image/Video URL *</label>
-                    <Input
-                      placeholder="https://..."
-                      value={assetForm.url}
-                      onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
-                      className="mt-1"
-                      data-testid="input-asset-url"
-                    />
+                  {/* Upload Method Selector */}
+                  <div className="border border-border rounded-lg p-4 bg-white">
+                    <label className="text-sm font-semibold text-foreground block mb-3">Upload Method *</label>
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="uploadMethod"
+                          value="link"
+                          checked={uploadMethod === "link"}
+                          onChange={() => setUploadMethod("link")}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium text-foreground">Upload from Link</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="uploadMethod"
+                          value="device"
+                          checked={uploadMethod === "device"}
+                          onChange={() => setUploadMethod("device")}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium text-foreground">Upload from Device</span>
+                      </label>
+                    </div>
                   </div>
+
+                  {/* Link Input */}
+                  {uploadMethod === "link" && (
+                    <div>
+                      <label className="text-sm font-semibold text-foreground block mb-2">Image/Video URL *</label>
+                      <Input
+                        type="url"
+                        placeholder="https://example.com/image.jpg"
+                        value={assetForm.url}
+                        onChange={(e) => setAssetForm({ ...assetForm, url: e.target.value })}
+                        className="border-border"
+                        data-testid="input-asset-url"
+                      />
+                      <p className="text-xs text-foreground/60 mt-2">Paste a direct link to an image or video file</p>
+                    </div>
+                  )}
+
+                  {/* File Upload */}
+                  {uploadMethod === "device" && (
+                    <div>
+                      <label className="text-sm font-semibold text-foreground block mb-3">Select File *</label>
+                      <div className="border-2 border-dashed border-border rounded-lg p-6 bg-white text-center cursor-pointer hover:bg-slate-50 transition-colors">
+                        <input
+                          type="file"
+                          accept="image/*,video/*"
+                          onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                          className="hidden"
+                          id="file-upload"
+                          data-testid="input-file-upload"
+                        />
+                        <label htmlFor="file-upload" className="cursor-pointer">
+                          <Upload className="h-8 w-8 mx-auto mb-2 text-cyan-600" />
+                          <p className="text-sm font-medium text-foreground">Click to select or drag and drop</p>
+                          <p className="text-xs text-foreground/60 mt-1">PNG, JPG, GIF, MP4, WebM, etc.</p>
+                          {selectedFile && (
+                            <div className="mt-3 p-3 bg-cyan-50 rounded border border-cyan-200">
+                              <p className="text-xs font-medium text-cyan-900">Selected: {selectedFile.name}</p>
+                              <p className="text-xs text-cyan-700">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                            </div>
+                          )}
+                        </label>
+                      </div>
+                    </div>
+                  )}
 
                   <Button 
                     type="submit" 
                     disabled={loading}
-                    className="w-full md:w-auto"
+                    className="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium"
                     data-testid="button-upload-asset"
                   >
-                    {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                    Upload Asset
+                    {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
+                    {loading ? "Uploading..." : "Upload Asset"}
                   </Button>
                 </form>
               </CardContent>
             </Card>
 
             {/* Assets List */}
-            <Card className="bg-white border-none shadow-sm">
-              <CardHeader className="border-b border-border/10 bg-secondary/5">
-                <CardTitle className="font-medium text-lg">All Assets ({assets.length})</CardTitle>
+            <Card className="border border-border bg-slate-50 shadow-sm">
+              <CardHeader className="border-b border-border bg-gradient-to-r from-slate-100 to-slate-50">
+                <CardTitle className="font-medium text-lg text-foreground">All Assets ({assets.length})</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 {assets.length === 0 ? (
-                  <div className="p-12 text-center text-muted-foreground">
-                    No assets yet. Upload one to get started!
+                  <div className="p-12 text-center text-foreground/60">
+                    <Package className="h-12 w-12 mx-auto mb-3 text-foreground/30" />
+                    <p className="font-medium">No assets yet</p>
+                    <p className="text-sm">Upload your first image or video to get started</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-secondary/5 border-b border-border/10">
+                    <table className="w-full bg-white">
+                      <thead className="bg-slate-100 border-b border-border">
                         <tr>
-                          <th className="px-6 py-3 text-left text-sm font-medium">Name</th>
-                          <th className="px-6 py-3 text-left text-sm font-medium">Type</th>
-                          <th className="px-6 py-3 text-left text-sm font-medium">URL</th>
-                          <th className="px-6 py-3 text-left text-sm font-medium">Action</th>
+                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Name</th>
+                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Type</th>
+                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">URL</th>
+                          <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border/10">
+                      <tbody className="divide-y divide-border">
                         {assets.map((asset) => (
-                          <tr key={asset.id} className="hover:bg-secondary/5 transition-colors">
+                          <tr key={asset.id} className="hover:bg-slate-50 transition-colors">
                             <td className="px-6 py-4 text-sm font-medium text-foreground">{asset.name}</td>
                             <td className="px-6 py-4 text-sm">
-                              <span className="bg-cyan-100 text-cyan-800 px-2 py-1 rounded text-xs font-medium">
+                              <span className="bg-cyan-100 text-cyan-900 px-2 py-1 rounded text-xs font-semibold">
                                 {asset.type}
                               </span>
                             </td>
-                            <td className="px-6 py-4 text-sm text-muted-foreground truncate max-w-xs">
-                              <a href={asset.url} target="_blank" rel="noopener noreferrer" className="hover:underline text-cyan-600">
+                            <td className="px-6 py-4 text-sm truncate max-w-xs">
+                              <a href={asset.url} target="_blank" rel="noopener noreferrer" className="hover:underline text-cyan-600 font-medium">
                                 View
                               </a>
                             </td>
@@ -602,7 +710,7 @@ export default function Admin() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDeleteAsset(asset.id)}
-                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 font-medium"
                                 data-testid={`button-delete-asset-${asset.id}`}
                               >
                                 <Trash2 className="h-4 w-4 mr-2" />
