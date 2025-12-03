@@ -9,16 +9,11 @@ packages = ["unzip"]
 [deployment]
 deploymentTarget = "autoscale"
 build = ["npm", "run", "build"]
-publicDir = "dist/public"
 run = ["npm", "run", "start"]
 
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 35771
-externalPort = 3002
 
 [[ports]]
 localPort = 42117
