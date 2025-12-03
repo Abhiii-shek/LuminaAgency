@@ -187,24 +187,27 @@ export default function Admin() {
   // Site content editing
   const [editingContent, setEditingContent] = useState<Record<string, string>>({});
 
-  // Auth header helper
-  const getAuthHeaders = () => ({
-    "Content-Type": "application/json",
-    "Authorization": `Bearer ${authToken}`
-  });
+  // Auth header helper - uses token from param or sessionStorage as fallback
+  const getAuthHeaders = (token?: string) => {
+    const authToken = token || sessionStorage.getItem("lumina_admin_token") || "";
+    return {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${authToken}`
+    };
+  };
 
   useEffect(() => {
     const token = sessionStorage.getItem("lumina_admin_token");
     if (token) {
       setAuthToken(token);
       setIsAuthenticated(true);
-      loadAll();
+      loadAll(token);
     }
   }, []);
 
-  const loadAll = async () => {
+  const loadAll = async (token?: string) => {
     await Promise.all([
-      loadMessages(),
+      loadMessages(token),
       loadCategories(),
       loadPortfolio(),
       loadServices(),
@@ -215,10 +218,10 @@ export default function Admin() {
     ]);
   };
 
-  const loadMessages = async () => {
+  const loadMessages = async (token?: string) => {
     try {
       const response = await fetch("/api/contact-messages", {
-        headers: getAuthHeaders()
+        headers: getAuthHeaders(token)
       });
       if (response.ok) setMessages(await response.json());
     } catch (error) {
