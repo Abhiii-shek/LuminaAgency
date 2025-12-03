@@ -163,7 +163,14 @@ export default function Contact() {
           {/* Form */}
           <div className="bg-white/[0.03] p-8 rounded-3xl shadow-xl shadow-black/20 border border-white/[0.08] backdrop-blur-md">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={form.handleSubmit(onSubmit, (errors) => {
+                console.log("Form validation errors:", errors);
+                toast({
+                  title: "Please fill all fields",
+                  description: "Check that all fields are filled correctly.",
+                  variant: "destructive"
+                });
+              })} className="space-y-6">
                 <FormField
                   control={form.control}
                   name="name"
