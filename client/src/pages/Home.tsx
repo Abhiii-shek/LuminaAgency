@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { HeroGeometric } from "@/components/ui/shape-landing-hero";
+import { ClientLogoCarousel } from "@/components/ClientLogoCarousel";
 import { Link } from "wouter";
 
 interface Service {
@@ -84,6 +85,9 @@ export default function Home() {
       </div>
 
       <div className="h-20 md:h-24" />
+
+      {/* Client Logo Carousel */}
+      <ClientLogoCarousel />
 
       {/* Services Section */}
       <section className="py-24 relative">

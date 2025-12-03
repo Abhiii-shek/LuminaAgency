@@ -62,6 +62,15 @@ interface Testimonial {
   createdAt?: string;
 }
 
+interface ClientLogo {
+  id: string;
+  name: string;
+  logoUrl: string;
+  websiteUrl?: string;
+  sortOrder?: number;
+  createdAt?: string;
+}
+
 interface WebsiteImage {
   id: string;
   name: string;
@@ -93,6 +102,7 @@ export default function Admin() {
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [clientLogos, setClientLogos] = useState<ClientLogo[]>([]);
   const [websiteImages, setWebsiteImages] = useState<WebsiteImage[]>([]);
   const [siteContent, setSiteContent] = useState<SiteContent[]>([]);
   const [loading, setLoading] = useState(false);
@@ -121,6 +131,12 @@ export default function Admin() {
   const [editingTestimonial, setEditingTestimonial] = useState<string | null>(null);
   const [editTestimonialForm, setEditTestimonialForm] = useState<Partial<Testimonial>>({});
   
+  // Client Logo form
+  const [clientLogoForm, setClientLogoForm] = useState({ name: "", logoUrl: "", websiteUrl: "" });
+  const [clientLogoUseFile, setClientLogoUseFile] = useState(true);
+  const [editingClientLogo, setEditingClientLogo] = useState<string | null>(null);
+  const [editClientLogoForm, setEditClientLogoForm] = useState<Partial<ClientLogo>>({});
+  
   // Website image URL input per image
   const [websiteImageUrls, setWebsiteImageUrls] = useState<Record<string, string>>({});
   const [websiteImageUseFile, setWebsiteImageUseFile] = useState<Record<string, boolean>>({});
@@ -144,6 +160,11 @@ export default function Admin() {
   const [testimonialPreview, setTestimonialPreview] = useState<string | null>(null);
   const testimonialInputRef = useRef<HTMLInputElement>(null);
   
+  // Client Logo file upload
+  const [clientLogoFile, setClientLogoFile] = useState<File | null>(null);
+  const [clientLogoPreview, setClientLogoPreview] = useState<string | null>(null);
+  const clientLogoInputRef = useRef<HTMLInputElement>(null);
+  
   // Website image file upload (per image)
   const [websiteImageFiles, setWebsiteImageFiles] = useState<Record<string, File>>({});
   const [websiteImagePreviews, setWebsiteImagePreviews] = useState<Record<string, string>>({});
@@ -159,6 +180,10 @@ export default function Admin() {
   // Edit testimonial file upload
   const [editTestimonialFile, setEditTestimonialFile] = useState<File | null>(null);
   const [editTestimonialPreview, setEditTestimonialPreview] = useState<string | null>(null);
+  
+  // Edit client logo file upload
+  const [editClientLogoFile, setEditClientLogoFile] = useState<File | null>(null);
+  const [editClientLogoPreview, setEditClientLogoPreview] = useState<string | null>(null);
 
   // Site content editing
   const [editingContent, setEditingContent] = useState<Record<string, string>>({});
@@ -185,6 +210,7 @@ export default function Admin() {
       loadPortfolio(),
       loadServices(),
       loadTestimonials(),
+      loadClientLogos(),
       loadWebsiteImages(),
       loadSiteContent()
     ]);
@@ -228,6 +254,15 @@ export default function Admin() {
       if (response.ok) setTestimonials(await response.json());
     } catch (error) {
       console.error("Failed to load testimonials:", error);
+    }
+  };
+
+  const loadClientLogos = async () => {
+    try {
+      const response = await fetch("/api/client-logos");
+      if (response.ok) setClientLogos(await response.json());
+    } catch (error) {
+      console.error("Failed to load client logos:", error);
     }
   };
 
@@ -709,6 +744,109 @@ export default function Admin() {
     }
   };
 
+  // Client Logo handlers
+  const handleClientLogoFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const error = validateFile(file);
+      if (error) {
+        toast({ title: "Error", description: error, variant: "destructive" });
+        return;
+      }
+      setClientLogoFile(file);
+      const previewUrl = URL.createObjectURL(file);
+      setClientLogoPreview(previewUrl);
+    }
+  };
+
+  const clearClientLogoFile = () => {
+    setClientLogoFile(null);
+    if (clientLogoPreview) URL.revokeObjectURL(clientLogoPreview);
+    setClientLogoPreview(null);
+    if (clientLogoInputRef.current) clientLogoInputRef.current.value = "";
+  };
+
+  const handleAddClientLogo = async () => {
+    if (!clientLogoForm.name) {
+      toast({ title: "Error", description: "Client name is required", variant: "destructive" });
+      return;
+    }
+
+    let logoUrl = clientLogoForm.logoUrl;
+    
+    if (clientLogoUseFile && clientLogoFile) {
+      const uploadedUrl = await uploadFile(clientLogoFile);
+      if (!uploadedUrl) return;
+      logoUrl = uploadedUrl;
+    }
+
+    if (!logoUrl) {
+      toast({ title: "Error", description: "Please provide a logo image", variant: "destructive" });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch("/api/client-logos", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ ...clientLogoForm, logoUrl })
+      });
+      if (response.ok) {
+        await loadClientLogos();
+        setClientLogoForm({ name: "", logoUrl: "", websiteUrl: "" });
+        clearClientLogoFile();
+        toast({ title: "Success!", description: "Client logo added" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to add client logo", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateClientLogo = async (id: string) => {
+    let logoUrl = editClientLogoForm.logoUrl;
+    
+    if (editClientLogoFile) {
+      const uploadedUrl = await uploadFile(editClientLogoFile);
+      if (!uploadedUrl) return;
+      logoUrl = uploadedUrl;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/client-logos/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ ...editClientLogoForm, logoUrl })
+      });
+      if (response.ok) {
+        await loadClientLogos();
+        setEditingClientLogo(null);
+        setEditClientLogoFile(null);
+        if (editClientLogoPreview) URL.revokeObjectURL(editClientLogoPreview);
+        setEditClientLogoPreview(null);
+        toast({ title: "Success!", description: "Client logo updated" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update client logo", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteClientLogo = async (id: string) => {
+    if (!confirm("Delete this client logo?")) return;
+    try {
+      await fetch(`/api/client-logos/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+      await loadClientLogos();
+      toast({ title: "Deleted", description: "Client logo removed" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete client logo", variant: "destructive" });
+    }
+  };
+
   // Website image handlers
   const handleWebsiteImageFileSelect = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -901,6 +1039,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="testimonials" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
                 <Star className="w-4 h-4 mr-2" /> Testimonials
+              </TabsTrigger>
+              <TabsTrigger value="clients" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Globe className="w-4 h-4 mr-2" /> Client Logos
               </TabsTrigger>
               <TabsTrigger value="messages" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
                 <Mail className="w-4 h-4 mr-2" /> Messages ({messages.length})
@@ -1495,6 +1636,192 @@ export default function Admin() {
                           )}
                         </div>
                       ))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Client Logos Tab */}
+            <TabsContent value="clients">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Client Logos</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Add Client Logo Form */}
+                  <div className="bg-[#0A0E27] p-4 rounded-lg space-y-4">
+                    <h3 className="font-semibold text-[#00D9FF]">Add New Client Logo</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Input
+                        placeholder="Client Name"
+                        value={clientLogoForm.name}
+                        onChange={(e) => setClientLogoForm({ ...clientLogoForm, name: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-client-logo-name"
+                      />
+                      <Input
+                        placeholder="Website URL (optional)"
+                        value={clientLogoForm.websiteUrl}
+                        onChange={(e) => setClientLogoForm({ ...clientLogoForm, websiteUrl: e.target.value })}
+                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        data-testid="input-client-logo-website"
+                      />
+                    </div>
+                    
+                    <div className="flex gap-2 mb-2">
+                      <Button
+                        type="button"
+                        variant={clientLogoUseFile ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setClientLogoUseFile(true)}
+                        className={clientLogoUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}
+                      >
+                        <Upload className="w-4 h-4 mr-1" /> Upload File
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={!clientLogoUseFile ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setClientLogoUseFile(false)}
+                        className={!clientLogoUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}
+                      >
+                        <Globe className="w-4 h-4 mr-1" /> Enter URL
+                      </Button>
+                    </div>
+                    
+                    {clientLogoUseFile ? (
+                      <div className="space-y-2">
+                        <input
+                          ref={clientLogoInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleClientLogoFileSelect}
+                          className="hidden"
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => clientLogoInputRef.current?.click()}
+                            className="border-dashed"
+                          >
+                            <Upload className="w-4 h-4 mr-2" />
+                            {clientLogoFile ? clientLogoFile.name : "Choose Logo"}
+                          </Button>
+                          {clientLogoFile && (
+                            <Button type="button" variant="ghost" size="sm" onClick={clearClientLogoFile}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
+                        {clientLogoPreview && (
+                          <img src={clientLogoPreview} alt="Preview" className="w-24 h-24 object-contain rounded bg-white/10" />
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Input
+                          placeholder="Logo URL"
+                          value={clientLogoForm.logoUrl}
+                          onChange={(e) => setClientLogoForm({ ...clientLogoForm, logoUrl: e.target.value })}
+                          className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                        />
+                        {clientLogoForm.logoUrl && (
+                          <img src={clientLogoForm.logoUrl} alt="Preview" className="w-24 h-24 object-contain rounded bg-white/10" />
+                        )}
+                      </div>
+                    )}
+                    
+                    <Button 
+                      onClick={handleAddClientLogo} 
+                      disabled={loading}
+                      className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]"
+                      data-testid="button-add-client-logo"
+                    >
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+                      Add Client Logo
+                    </Button>
+                  </div>
+
+                  {/* Client Logos List */}
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-white">Current Client Logos ({clientLogos.length})</h3>
+                    {clientLogos.length === 0 ? (
+                      <div className="text-center py-8 text-gray-400">
+                        <Globe className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                        <p>No client logos yet. Add your first client!</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                        {clientLogos.map((logo) => (
+                          <div 
+                            key={logo.id} 
+                            className="bg-[#0A0E27] p-4 rounded-lg border border-[#2a2f4a] hover:border-[#00D9FF]/50 transition-colors"
+                            data-testid={`client-logo-${logo.id}`}
+                          >
+                            {editingClientLogo === logo.id ? (
+                              <div className="space-y-2">
+                                <Input
+                                  value={editClientLogoForm.name || ""}
+                                  onChange={(e) => setEditClientLogoForm({ ...editClientLogoForm, name: e.target.value })}
+                                  className="bg-[#1a1f3a] border-[#2a2f4a] text-white text-sm"
+                                  placeholder="Name"
+                                />
+                                <Input
+                                  value={editClientLogoForm.websiteUrl || ""}
+                                  onChange={(e) => setEditClientLogoForm({ ...editClientLogoForm, websiteUrl: e.target.value })}
+                                  className="bg-[#1a1f3a] border-[#2a2f4a] text-white text-sm"
+                                  placeholder="Website URL"
+                                />
+                                <Input
+                                  value={editClientLogoForm.logoUrl || ""}
+                                  onChange={(e) => setEditClientLogoForm({ ...editClientLogoForm, logoUrl: e.target.value })}
+                                  className="bg-[#1a1f3a] border-[#2a2f4a] text-white text-sm"
+                                  placeholder="Logo URL"
+                                />
+                                <div className="flex gap-1">
+                                  <Button onClick={() => handleUpdateClientLogo(logo.id)} size="sm" className="flex-1 bg-green-600 hover:bg-green-700">
+                                    <Check className="w-3 h-3" />
+                                  </Button>
+                                  <Button onClick={() => setEditingClientLogo(null)} size="sm" variant="outline" className="flex-1">
+                                    <X className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="aspect-square bg-white/10 rounded flex items-center justify-center mb-2 overflow-hidden">
+                                  <img 
+                                    src={logo.logoUrl} 
+                                    alt={logo.name} 
+                                    className="w-full h-full object-contain p-2"
+                                  />
+                                </div>
+                                <p className="text-white text-sm font-medium truncate text-center">{logo.name}</p>
+                                <div className="flex gap-1 mt-2">
+                                  <Button 
+                                    onClick={() => { setEditingClientLogo(logo.id); setEditClientLogoForm(logo); }} 
+                                    size="sm" 
+                                    variant="outline" 
+                                    className="flex-1 text-xs"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </Button>
+                                  <Button 
+                                    onClick={() => handleDeleteClientLogo(logo.id)} 
+                                    size="sm" 
+                                    variant="outline" 
+                                    className="flex-1 text-red-500 border-red-500 text-xs"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </CardContent>

@@ -52,6 +52,15 @@ export const testimonials = pgTable("testimonials", {
   createdAt: varchar("created_at").default(sql`now()`),
 });
 
+export const clientLogos = pgTable("client_logos", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  logoUrl: text("logo_url").notNull(),
+  websiteUrl: text("website_url"),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: varchar("created_at").default(sql`now()`),
+});
+
 export const websiteImages = pgTable("website_images", {
   id: varchar("id").primaryKey(),
   name: text("name").notNull(),
@@ -96,6 +105,11 @@ export const insertTestimonialSchema = createInsertSchema(testimonials).omit({
   createdAt: true,
 });
 
+export const insertClientLogoSchema = createInsertSchema(clientLogos).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertWebsiteImageSchema = createInsertSchema(websiteImages).omit({
   updatedAt: true,
 });
@@ -114,6 +128,8 @@ export type InsertService = z.infer<typeof insertServiceSchema>;
 export type Service = typeof services.$inferSelect;
 export type InsertTestimonial = z.infer<typeof insertTestimonialSchema>;
 export type Testimonial = typeof testimonials.$inferSelect;
+export type InsertClientLogo = z.infer<typeof insertClientLogoSchema>;
+export type ClientLogo = typeof clientLogos.$inferSelect;
 export type InsertWebsiteImage = z.infer<typeof insertWebsiteImageSchema>;
 export type WebsiteImage = typeof websiteImages.$inferSelect;
 export type InsertSiteContent = z.infer<typeof insertSiteContentSchema>;

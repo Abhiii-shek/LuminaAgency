@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -264,6 +264,54 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete testimonial" });
+    }
+  });
+
+  // Client Logos API routes
+  app.get("/api/client-logos", async (req, res) => {
+    try {
+      const logos = await storage.getClientLogos();
+      res.json(logos);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch client logos" });
+    }
+  });
+
+  app.post("/api/client-logos", adminAuth, async (req, res) => {
+    try {
+      const validation = insertClientLogoSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid client logo data" });
+      }
+      const logo = await storage.createClientLogo(validation.data);
+      res.status(201).json(logo);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create client logo" });
+    }
+  });
+
+  app.patch("/api/client-logos/:id", adminAuth, async (req, res) => {
+    try {
+      const validation = insertClientLogoSchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid client logo data" });
+      }
+      const logo = await storage.updateClientLogo(req.params.id, validation.data);
+      if (!logo) {
+        return res.status(404).json({ error: "Client logo not found" });
+      }
+      res.json(logo);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update client logo" });
+    }
+  });
+
+  app.delete("/api/client-logos/:id", adminAuth, async (req, res) => {
+    try {
+      await storage.deleteClientLogo(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete client logo" });
     }
   });
 

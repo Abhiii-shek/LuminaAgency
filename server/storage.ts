@@ -4,9 +4,10 @@ import {
   type PortfolioCategory, type InsertPortfolioCategory,
   type Service, type InsertService,
   type Testimonial, type InsertTestimonial,
+  type ClientLogo, type InsertClientLogo,
   type WebsiteImage, type InsertWebsiteImage, 
   type SiteContent, type InsertSiteContent, 
-  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials 
+  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos 
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, asc } from "drizzle-orm";
@@ -40,6 +41,12 @@ export interface IStorage {
   createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial>;
   updateTestimonial(id: string, testimonial: Partial<InsertTestimonial>): Promise<Testimonial | undefined>;
   deleteTestimonial(id: string): Promise<void>;
+  
+  // Client Logo methods
+  getClientLogos(): Promise<ClientLogo[]>;
+  createClientLogo(logo: InsertClientLogo): Promise<ClientLogo>;
+  updateClientLogo(id: string, logo: Partial<InsertClientLogo>): Promise<ClientLogo | undefined>;
+  deleteClientLogo(id: string): Promise<void>;
   
   // Website images methods
   getWebsiteImages(): Promise<WebsiteImage[]>;
@@ -148,6 +155,25 @@ export class DbStorage implements IStorage {
 
   async deleteTestimonial(id: string): Promise<void> {
     await db.delete(testimonials).where(eq(testimonials.id, id));
+  }
+
+  // Client Logos
+  async getClientLogos(): Promise<ClientLogo[]> {
+    return db.select().from(clientLogos).orderBy(asc(clientLogos.sortOrder));
+  }
+
+  async createClientLogo(logo: InsertClientLogo): Promise<ClientLogo> {
+    const result = await db.insert(clientLogos).values(logo).returning();
+    return result[0];
+  }
+
+  async updateClientLogo(id: string, logo: Partial<InsertClientLogo>): Promise<ClientLogo | undefined> {
+    const result = await db.update(clientLogos).set(logo).where(eq(clientLogos.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteClientLogo(id: string): Promise<void> {
+    await db.delete(clientLogos).where(eq(clientLogos.id, id));
   }
 
   // Website Images
