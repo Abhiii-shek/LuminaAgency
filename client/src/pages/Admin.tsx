@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -976,8 +975,7 @@ export default function Admin() {
 
   if (!isAuthenticated) {
     return (
-      <Layout>
-        <div className="min-h-screen flex items-center justify-center bg-[#0A0E27]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0A0E27]">
           <Card className="w-full max-w-md bg-[#1a1f3a] border-[#2a2f4a]">
             <CardHeader>
               <CardTitle className="text-2xl text-center text-white">Admin Login</CardTitle>
@@ -998,8 +996,7 @@ export default function Admin() {
               </form>
             </CardContent>
           </Card>
-        </div>
-      </Layout>
+      </div>
     );
   }
 
@@ -1010,8 +1007,7 @@ export default function Admin() {
   }, {} as Record<string, SiteContent[]>);
 
   return (
-    <Layout>
-      <div className="min-h-screen bg-[#0A0E27] py-20">
+    <div className="min-h-screen bg-[#0A0E27] py-8">
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold text-white">Admin Panel</h1>
@@ -1862,7 +1858,6 @@ export default function Admin() {
             </TabsContent>
           </Tabs>
         </div>
-      </div>
-    </Layout>
+    </div>
   );
 }
