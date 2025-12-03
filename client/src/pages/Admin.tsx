@@ -10,12 +10,12 @@ import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, 
 import { format } from "date-fns";
 
 interface Message {
-  id: number;
+  id: string;
   name: string;
   email: string;
   subject: string;
   message: string;
-  date: string;
+  createdAt: string;
 }
 
 interface PortfolioCategory {
@@ -215,9 +215,15 @@ export default function Admin() {
     ]);
   };
 
-  const loadMessages = () => {
-    const stored = localStorage.getItem("lumina_messages");
-    if (stored) setMessages(JSON.parse(stored));
+  const loadMessages = async () => {
+    try {
+      const response = await fetch("/api/contact-messages", {
+        headers: getAuthHeaders()
+      });
+      if (response.ok) setMessages(await response.json());
+    } catch (error) {
+      console.error("Failed to load messages:", error);
+    }
   };
 
   const loadCategories = async () => {
@@ -966,11 +972,19 @@ export default function Admin() {
   };
 
   // Message handlers
-  const handleDeleteMessage = (id: number) => {
-    const updated = messages.filter(m => m.id !== id);
-    setMessages(updated);
-    localStorage.setItem("lumina_messages", JSON.stringify(updated));
-    toast({ title: "Deleted", description: "Message removed" });
+  const handleDeleteMessage = async (id: string) => {
+    try {
+      const response = await fetch(`/api/contact-messages/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
+      if (response.ok) {
+        setMessages(messages.filter(m => m.id !== id));
+        toast({ title: "Deleted", description: "Message removed" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete message", variant: "destructive" });
+    }
   };
 
   if (!isAuthenticated) {
@@ -1843,7 +1857,7 @@ export default function Admin() {
                               <p className="text-sm text-[#00D9FF]">{msg.email}</p>
                               <p className="text-sm text-gray-400">{msg.subject}</p>
                               <p className="text-gray-300 mt-2">{msg.message}</p>
-                              <p className="text-xs text-gray-500 mt-2">{format(new Date(msg.date), "PPpp")}</p>
+                              <p className="text-xs text-gray-500 mt-2">{format(new Date(msg.createdAt), "PPpp")}</p>
                             </div>
                             <Button onClick={() => handleDeleteMessage(msg.id)} size="sm" variant="outline" className="text-red-500 border-red-500">
                               <Trash2 className="w-4 h-4" />

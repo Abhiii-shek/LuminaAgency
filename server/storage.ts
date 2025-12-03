@@ -6,11 +6,12 @@ import {
   type Testimonial, type InsertTestimonial,
   type ClientLogo, type InsertClientLogo,
   type WebsiteImage, type InsertWebsiteImage, 
-  type SiteContent, type InsertSiteContent, 
-  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos 
+  type SiteContent, type InsertSiteContent,
+  type ContactMessage, type InsertContactMessage,
+  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos, contactMessages 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql, asc } from "drizzle-orm";
+import { eq, sql, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -59,6 +60,11 @@ export interface IStorage {
   getSiteContentBySection(section: string): Promise<SiteContent[]>;
   updateSiteContent(id: string, value: string): Promise<SiteContent | undefined>;
   initializeSiteContent(): Promise<void>;
+
+  // Contact message methods
+  getContactMessages(): Promise<ContactMessage[]>;
+  createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
+  deleteContactMessage(id: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -291,6 +297,20 @@ export class DbStorage implements IStorage {
     ];
 
     await db.insert(siteContent).values(defaultContent);
+  }
+
+  // Contact Messages
+  async getContactMessages(): Promise<ContactMessage[]> {
+    return db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
+  }
+
+  async createContactMessage(message: InsertContactMessage): Promise<ContactMessage> {
+    const result = await db.insert(contactMessages).values(message).returning();
+    return result[0];
+  }
+
+  async deleteContactMessage(id: string): Promise<void> {
+    await db.delete(contactMessages).where(eq(contactMessages.id, id));
   }
 }
 

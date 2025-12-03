@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema, insertContactMessageSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -387,6 +387,39 @@ export async function registerRoutes(
       res.json(content);
     } catch (error) {
       res.status(500).json({ error: "Failed to update site content" });
+    }
+  });
+
+  // Contact Messages API routes
+  app.get("/api/contact-messages", adminAuth, async (req, res) => {
+    try {
+      const messages = await storage.getContactMessages();
+      res.json(messages);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch contact messages" });
+    }
+  });
+
+  app.post("/api/contact-messages", async (req, res) => {
+    try {
+      const data = insertContactMessageSchema.parse(req.body);
+      const message = await storage.createContactMessage(data);
+      res.status(201).json(message);
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ error: "Invalid contact message format" });
+      } else {
+        res.status(500).json({ error: "Failed to save contact message" });
+      }
+    }
+  });
+
+  app.delete("/api/contact-messages/:id", adminAuth, async (req, res) => {
+    try {
+      await storage.deleteContactMessage(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete contact message" });
     }
   });
 

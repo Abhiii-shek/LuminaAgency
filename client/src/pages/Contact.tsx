@@ -31,23 +31,34 @@ export default function Contact() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    
-    // Save to localStorage for Admin Panel Demo
-    const existingMessages = JSON.parse(localStorage.getItem("lumina_messages") || "[]");
-    const newMessage = {
-      id: Date.now(),
-      ...values,
-      date: new Date().toISOString()
-    };
-    localStorage.setItem("lumina_messages", JSON.stringify([newMessage, ...existingMessages]));
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    try {
+      const response = await fetch("/api/contact-messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values)
+      });
 
-    toast({
-      title: "Message Sent",
-      description: "We've received your message and will get back to you soon.",
-    });
-    form.reset();
+      if (response.ok) {
+        toast({
+          title: "Message Sent",
+          description: "We've received your message and will get back to you soon.",
+        });
+        form.reset();
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to send message. Please try again.",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+        variant: "destructive"
+      });
+    }
   }
 
   const contactEmail = get("contact-email", "hello@lumina.agency");
