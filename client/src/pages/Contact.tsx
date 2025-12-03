@@ -7,7 +7,8 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { useSiteContent } from "@/hooks/useSiteContent";
+import { Mail, MapPin, Phone, Loader2 } from "lucide-react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -18,6 +19,8 @@ const formSchema = z.object({
 
 export default function Contact() {
   const { toast } = useToast();
+  const { get, loading } = useSiteContent();
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -47,15 +50,20 @@ export default function Contact() {
     form.reset();
   }
 
+  const contactEmail = get("contact-email", "hello@lumina.agency");
+  const contactPhone = get("contact-phone", "+1 (555) 123-4567");
+  const contactAddress = get("contact-address", "123 Creative Ave, Design District\nNew York, NY 10012");
+  const contactWhatsapp = get("contact-whatsapp");
+
   return (
     <Layout>
       <div className="relative py-24 border-b border-white/[0.08]">
         <div className="absolute inset-0 bg-[#030303]" />
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
         <div className="container px-4 md:px-6 text-center relative z-10">
-          <h1 className="font-serif text-5xl font-medium mb-4 text-white">Get in Touch</h1>
+          <h1 className="font-serif text-5xl font-medium mb-4 text-white">{get("contact-title", "Get in Touch")}</h1>
           <p className="text-lg text-white/60 max-w-2xl mx-auto">
-            Have a project in mind? We'd love to hear from you.
+            {get("contact-description", "Have a project in mind? We'd love to hear from you.")}
           </p>
         </div>
       </div>
@@ -72,48 +80,66 @@ export default function Contact() {
               </p>
             </div>
             
-            <div className="space-y-6">
-              <div className="flex items-start gap-4">
-                <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
-                  <MapPin className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-lg text-white">Visit Us</h3>
-                  <p className="text-white/60">123 Creative Ave, Design District<br />New York, NY 10012</p>
-                </div>
+            {loading ? (
+              <div className="flex items-center justify-center py-10">
+                <Loader2 className="w-6 h-6 text-rose-400 animate-spin" />
               </div>
-              
-              <div className="flex items-start gap-4">
-                <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
-                  <Mail className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-lg text-white">Email Us</h3>
-                  <p className="text-white/60">hello@lumina.agency</p>
-                </div>
+            ) : (
+              <div className="space-y-6">
+                {contactAddress && (
+                  <div className="flex items-start gap-4">
+                    <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
+                      <MapPin className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-lg text-white">Visit Us</h3>
+                      <p className="text-white/60 whitespace-pre-line">{contactAddress}</p>
+                    </div>
+                  </div>
+                )}
+                
+                {contactEmail && (
+                  <div className="flex items-start gap-4">
+                    <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
+                      <Mail className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-lg text-white">Email Us</h3>
+                      <a href={`mailto:${contactEmail}`} className="text-white/60 hover:text-white transition-colors">
+                        {contactEmail}
+                      </a>
+                    </div>
+                  </div>
+                )}
+                
+                {contactPhone && (
+                  <div className="flex items-start gap-4">
+                    <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
+                      <Phone className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-lg text-white">Call Us</h3>
+                      <a href={`tel:${contactPhone}`} className="text-white/60 hover:text-white transition-colors">
+                        {contactPhone}
+                      </a>
+                      <p className="text-xs text-white/40 mt-1">Mon-Fri, 9am - 6pm</p>
+                    </div>
+                  </div>
+                )}
               </div>
-              
-              <div className="flex items-start gap-4">
-                <div className="bg-white/[0.05] p-3 rounded-full text-rose-400 border border-white/[0.08]">
-                  <Phone className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-lg text-white">Call Us</h3>
-                  <p className="text-white/60">+1 (555) 123-4567</p>
-                  <p className="text-xs text-white/40 mt-1">Mon-Fri, 9am - 6pm EST</p>
-                </div>
-              </div>
-            </div>
+            )}
 
-            <div className="pt-4">
-               <Button 
-                 variant="outline" 
-                 className="w-full border-green-500/50 text-green-400 hover:bg-green-500/10 hover:text-green-300 hover:border-green-500"
-                 onClick={() => window.open("https://wa.me/15551234567", "_blank")}
-               >
-                 Chat on WhatsApp
-               </Button>
-            </div>
+            {contactWhatsapp && (
+              <div className="pt-4">
+                <Button 
+                  variant="outline" 
+                  className="w-full border-green-500/50 text-green-400 hover:bg-green-500/10 hover:text-green-300 hover:border-green-500"
+                  onClick={() => window.open(`https://wa.me/${contactWhatsapp.replace(/\D/g, '')}`, "_blank")}
+                >
+                  Chat on WhatsApp
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Form */}
