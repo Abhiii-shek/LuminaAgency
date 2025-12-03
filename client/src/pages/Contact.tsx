@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ const formSchema = z.object({
 export default function Contact() {
   const { toast } = useToast();
   const { get, loading } = useSiteContent();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -32,6 +34,7 @@ export default function Contact() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
     try {
       const response = await fetch("/api/contact-messages", {
         method: "POST",
@@ -46,18 +49,22 @@ export default function Contact() {
         });
         form.reset();
       } else {
+        const errorData = await response.json().catch(() => ({}));
         toast({
           title: "Error",
-          description: "Failed to send message. Please try again.",
+          description: errorData.error || "Failed to send message. Please try again.",
           variant: "destructive"
         });
       }
     } catch (error) {
+      console.error("Contact form error:", error);
       toast({
         title: "Error",
         description: "Failed to send message. Please try again.",
         variant: "destructive"
       });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -209,7 +216,21 @@ export default function Contact() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full rounded-full h-12 text-lg bg-white text-black hover:bg-white/90">Send Message</Button>
+                <Button 
+                  type="submit" 
+                  disabled={isSubmitting}
+                  className="w-full rounded-full h-12 text-lg bg-white text-black hover:bg-white/90 disabled:opacity-50"
+                  data-testid="button-submit-contact"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Send Message"
+                  )}
+                </Button>
               </form>
             </Form>
           </div>
