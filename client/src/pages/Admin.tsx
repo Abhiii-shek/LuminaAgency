@@ -444,29 +444,76 @@ export default function Admin() {
     setUploadProgress(0);
     
     try {
-      const formData = new FormData();
-      formData.append("file", file);
+      const fileExtension = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
       
       const progressInterval = setInterval(() => {
-        setUploadProgress(prev => Math.min(prev + 10, 90));
+        setUploadProgress(prev => Math.min(prev + 5, 40));
       }, 100);
       
-      const response = await fetch("/api/upload", {
+      const uploadUrlResponse = await fetch("/api/objects/upload", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${authToken}` },
-        body: formData
+        headers: { 
+          "Authorization": `Bearer ${authToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ fileExtension })
+      });
+      
+      if (!uploadUrlResponse.ok) {
+        const errorData = await uploadUrlResponse.json();
+        if (errorData.useLocal) {
+          clearInterval(progressInterval);
+          const formData = new FormData();
+          formData.append("file", file);
+          const localResponse = await fetch("/api/upload", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${authToken}` },
+            body: formData
+          });
+          setUploadProgress(100);
+          if (localResponse.ok) {
+            const data = await localResponse.json();
+            return data.url;
+          }
+          throw new Error("Local upload failed");
+        }
+        throw new Error(errorData.error || "Failed to get upload URL");
+      }
+      
+      const { uploadURL, objectPath } = await uploadUrlResponse.json();
+      setUploadProgress(50);
+      
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type || "application/octet-stream"
+        }
       });
       
       clearInterval(progressInterval);
-      setUploadProgress(100);
       
-      if (response.ok) {
-        const data = await response.json();
-        return data.url;
-      } else {
-        const error = await response.json();
-        throw new Error(error.error || "Upload failed");
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload file to cloud storage");
       }
+      
+      setUploadProgress(80);
+      
+      const finalizeResponse = await fetch("/api/objects/finalize", {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${authToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ uploadURL })
+      });
+      
+      if (!finalizeResponse.ok) {
+        console.warn("Failed to finalize upload, using object path anyway");
+      }
+      
+      setUploadProgress(100);
+      return objectPath;
     } catch (error: any) {
       toast({ title: "Upload Error", description: error.message, variant: "destructive" });
       return null;

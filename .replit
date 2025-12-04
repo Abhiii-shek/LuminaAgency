@@ -16,12 +16,12 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 42117
-externalPort = 3000
+localPort = 33623
+externalPort = 3002
 
 [[ports]]
-localPort = 42349
-externalPort = 3002
+localPort = 42117
+externalPort = 3000
 
 [[ports]]
 localPort = 43071
@@ -53,3 +53,4 @@ waitForPort = 5000
 
 [agent]
 mockupState = "FULLSTACK"
+integrations = ["javascript_object_storage:1.0.0"]

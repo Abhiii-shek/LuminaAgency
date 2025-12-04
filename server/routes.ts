@@ -25,21 +25,13 @@ async function deleteUploadedFile(fileUrl: string | null | undefined): Promise<v
         console.error(`Failed to delete local file: ${filePath}`, err);
       }
     }
-  } else if (isCloudStorageConfigured()) {
-    // Try to delete from cloud storage if configured
-    // Extract object path from URL if it's a cloud storage URL
+  } else if (fileUrl.startsWith("/objects/") && isCloudStorageConfigured()) {
     try {
       const objectStorage = new ObjectStorageService();
-      // If URL contains our object storage prefix, extract the path
-      const urlObj = new URL(fileUrl, "http://localhost");
-      const objectPath = urlObj.pathname.replace(/^\//, "");
-      if (objectPath) {
-        await objectStorage.deleteObjectEntity(objectPath);
-        console.log(`Deleted cloud file: ${objectPath}`);
-      }
+      await objectStorage.deleteObject(fileUrl);
+      console.log(`Deleted cloud file: ${fileUrl}`);
     } catch (err) {
-      // Silently fail for non-cloud URLs or already deleted files
-      console.log(`Could not delete from cloud (may be external URL): ${fileUrl}`);
+      console.log(`Could not delete from cloud: ${fileUrl}`, err);
     }
   }
 }
@@ -125,9 +117,10 @@ export async function registerRoutes(
       });
     }
     try {
+      const { fileExtension } = req.body;
       const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      const { uploadURL, objectPath } = await objectStorageService.getObjectEntityUploadURL(fileExtension);
+      res.json({ uploadURL, objectPath });
     } catch (error: any) {
       console.error("Error getting upload URL:", error);
       res.status(500).json({ error: error.message || "Failed to get upload URL" });

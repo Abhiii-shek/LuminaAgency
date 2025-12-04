@@ -129,7 +129,7 @@ export class ObjectStorageService {
     }
   }
 
-  async getObjectEntityUploadURL(): Promise<string> {
+  async getObjectEntityUploadURL(fileExtension?: string): Promise<{ uploadURL: string; objectPath: string }> {
     const privateObjectDir = this.getPrivateObjectDir();
     if (!privateObjectDir) {
       throw new Error(
@@ -138,14 +138,31 @@ export class ObjectStorageService {
       );
     }
     const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    const fileName = fileExtension ? `${objectId}${fileExtension}` : objectId;
+    const fullPath = `${privateObjectDir}/uploads/${fileName}`;
     const { bucketName, objectName } = parseObjectPath(fullPath);
-    return signObjectURL({
+    const uploadURL = await signObjectURL({
       bucketName,
       objectName,
       method: "PUT",
       ttlSec: 900,
     });
+    return {
+      uploadURL,
+      objectPath: `/objects/uploads/${fileName}`,
+    };
+  }
+
+  async deleteObject(objectPath: string): Promise<void> {
+    try {
+      const objectFile = await this.getObjectEntityFile(objectPath);
+      await objectFile.delete();
+    } catch (error) {
+      if (error instanceof ObjectNotFoundError) {
+        return;
+      }
+      throw error;
+    }
   }
 
   async getObjectEntityFile(objectPath: string): Promise<File> {

@@ -147,7 +147,18 @@ Preferred communication style: Simple, everyday language.
 - **Multer** - File upload handling (not implemented)
 - **Google Generative AI / OpenAI** - AI integrations (not implemented)
 
-### Asset Management
-- Attached assets stored in `attached_assets/` directory
-- Mockups, save-the-date, post reels, and logo reveal materials
-- Extraction script (`extract.js`) for processing uploaded ZIP files
+### Asset Management & Cloud Storage
+- **Replit Object Storage** - Persistent cloud storage for all file uploads (images, videos)
+- Files are stored in cloud storage and persist across server restarts
+- Environment variables: `PRIVATE_OBJECT_DIR`, `PUBLIC_OBJECT_SEARCH_PATHS`, `DEFAULT_OBJECT_STORAGE_BUCKET_ID`
+- Object storage service in `server/objectStorage.ts` with ACL support in `server/objectAcl.ts`
+- Upload flow: Get presigned URL → Upload directly to cloud → Finalize with ACL policy
+- Fallback to local storage (`attached_assets/uploads/`) if cloud not configured
+- Attached assets served from `attached_assets/` directory for static files
+
+### Real-time Features
+- **WebSocket** - Real-time data synchronization for contact messages across devices
+- WebSocket manager in `server/websocket.ts` broadcasts data updates
+- Client hook `useWebSocket.ts` handles connection and message handling
+- 10-second polling fallback for mobile browser compatibility
+- Admin authentication uses localStorage for cross-device persistence
