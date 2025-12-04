@@ -350,7 +350,7 @@ export default function Admin() {
         sessionStorage.setItem("lumina_admin_token", data.token);
         setAuthToken(data.token);
         setIsAuthenticated(true);
-        loadAll();
+        loadAll(data.token);
         toast({ title: "Welcome!", description: "Successfully logged in" });
       } else {
         toast({ title: "Error", description: "Invalid password", variant: "destructive" });
