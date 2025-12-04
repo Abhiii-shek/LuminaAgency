@@ -76,6 +76,26 @@ export async function registerRoutes(
     }
   });
 
+  // Get only main categories (parentId is null)
+  app.get("/api/portfolio-categories/main", async (req, res) => {
+    try {
+      const categories = await storage.getMainCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch main categories" });
+    }
+  });
+
+  // Get sub-categories for a parent category
+  app.get("/api/portfolio-categories/:parentId/subcategories", async (req, res) => {
+    try {
+      const subCategories = await storage.getSubCategories(req.params.parentId);
+      res.json(subCategories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch sub-categories" });
+    }
+  });
+
   app.post("/api/portfolio-categories", adminAuth, async (req, res) => {
     try {
       const validation = insertPortfolioCategorySchema.safeParse(req.body);
@@ -130,6 +150,15 @@ export async function registerRoutes(
       res.json(items);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch portfolio items" });
+    }
+  });
+
+  app.get("/api/portfolio/subcategory/:subCategoryId", async (req, res) => {
+    try {
+      const items = await storage.getPortfolioItemsBySubCategory(req.params.subCategoryId);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch portfolio items by sub-category" });
     }
   });
 
