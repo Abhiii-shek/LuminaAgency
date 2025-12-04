@@ -34,15 +34,21 @@ export default function Contact() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log("Form submitted with values:", values);
     setIsSubmitting(true);
     try {
+      console.log("Sending POST request to /api/contact-messages");
       const response = await fetch("/api/contact-messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values)
       });
 
+      console.log("Response status:", response.status);
+      
       if (response.ok) {
+        const data = await response.json();
+        console.log("Message saved successfully:", data);
         toast({
           title: "Message Sent",
           description: "We've received your message and will get back to you soon.",
@@ -50,6 +56,7 @@ export default function Contact() {
         form.reset();
       } else {
         const errorData = await response.json().catch(() => ({}));
+        console.error("Error response:", errorData);
         toast({
           title: "Error",
           description: errorData.error || "Failed to send message. Please try again.",
