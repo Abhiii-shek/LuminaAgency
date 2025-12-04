@@ -12,8 +12,9 @@ export const users = pgTable("users", {
 export const portfolioCategories = pgTable("portfolio_categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
+  slug: text("slug").notNull(),
   description: text("description"),
+  parentId: varchar("parent_id"),
   sortOrder: integer("sort_order").default(0),
   createdAt: varchar("created_at").default(sql`now()`),
 });
@@ -22,6 +23,7 @@ export const portfolioItems = pgTable("portfolio_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   category: text("category").notNull(),
+  subCategoryId: varchar("sub_category_id"),
   image: text("image").notNull(),
   client: text("client"),
   isVideo: integer("is_video").default(0),

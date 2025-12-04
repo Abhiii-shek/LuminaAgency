@@ -11,15 +11,17 @@ import {
   portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos, contactMessages 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql, asc, desc } from "drizzle-orm";
+import { eq, sql, asc, desc, isNull } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
-  // Portfolio category methods
+  // Portfolio category methods (hierarchical)
   getPortfolioCategories(): Promise<PortfolioCategory[]>;
+  getMainCategories(): Promise<PortfolioCategory[]>;
+  getSubCategories(parentId: string): Promise<PortfolioCategory[]>;
   createPortfolioCategory(category: InsertPortfolioCategory): Promise<PortfolioCategory>;
   updatePortfolioCategory(id: string, category: Partial<InsertPortfolioCategory>): Promise<PortfolioCategory | undefined>;
   deletePortfolioCategory(id: string): Promise<void>;
@@ -27,6 +29,7 @@ export interface IStorage {
   // Portfolio methods
   getPortfolioItems(): Promise<PortfolioItem[]>;
   getPortfolioItemsByCategory(category: string): Promise<PortfolioItem[]>;
+  getPortfolioItemsBySubCategory(subCategoryId: string): Promise<PortfolioItem[]>;
   createPortfolioItem(item: InsertPortfolioItem): Promise<PortfolioItem>;
   deletePortfolioItem(id: string): Promise<void>;
   updatePortfolioItem(id: string, item: Partial<InsertPortfolioItem>): Promise<PortfolioItem | undefined>;
@@ -83,9 +86,17 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
-  // Portfolio Categories
+  // Portfolio Categories (hierarchical)
   async getPortfolioCategories(): Promise<PortfolioCategory[]> {
     return db.select().from(portfolioCategories).orderBy(asc(portfolioCategories.sortOrder));
+  }
+
+  async getMainCategories(): Promise<PortfolioCategory[]> {
+    return db.select().from(portfolioCategories).where(isNull(portfolioCategories.parentId)).orderBy(asc(portfolioCategories.sortOrder));
+  }
+
+  async getSubCategories(parentId: string): Promise<PortfolioCategory[]> {
+    return db.select().from(portfolioCategories).where(eq(portfolioCategories.parentId, parentId)).orderBy(asc(portfolioCategories.sortOrder));
   }
 
   async createPortfolioCategory(category: InsertPortfolioCategory): Promise<PortfolioCategory> {
@@ -109,6 +120,10 @@ export class DbStorage implements IStorage {
 
   async getPortfolioItemsByCategory(category: string): Promise<PortfolioItem[]> {
     return db.select().from(portfolioItems).where(eq(portfolioItems.category, category));
+  }
+
+  async getPortfolioItemsBySubCategory(subCategoryId: string): Promise<PortfolioItem[]> {
+    return db.select().from(portfolioItems).where(eq(portfolioItems.subCategoryId, subCategoryId));
   }
 
   async createPortfolioItem(item: InsertPortfolioItem): Promise<PortfolioItem> {
