@@ -280,6 +280,16 @@ export async function registerRoutes(
       if (!validation.success) {
         return res.status(400).json({ error: "Invalid portfolio item data" });
       }
+      
+      // If image is being updated, delete the old file
+      if (validation.data.image) {
+        const items = await storage.getPortfolioItems();
+        const oldItem = items.find(i => i.id === req.params.id);
+        if (oldItem && oldItem.image && oldItem.image !== validation.data.image) {
+          await deleteUploadedFile(oldItem.image);
+        }
+      }
+      
       const item = await storage.updatePortfolioItem(req.params.id, validation.data);
       if (!item) {
         return res.status(404).json({ error: "Portfolio item not found" });
@@ -338,6 +348,16 @@ export async function registerRoutes(
       if (!validation.success) {
         return res.status(400).json({ error: "Invalid service data" });
       }
+      
+      // If imageUrl is being updated, delete the old file
+      if (validation.data.imageUrl) {
+        const items = await storage.getServices();
+        const oldItem = items.find(s => s.id === req.params.id);
+        if (oldItem && oldItem.imageUrl && oldItem.imageUrl !== validation.data.imageUrl) {
+          await deleteUploadedFile(oldItem.imageUrl);
+        }
+      }
+      
       const service = await storage.updateService(req.params.id, validation.data);
       if (!service) {
         return res.status(404).json({ error: "Service not found" });
@@ -396,6 +416,16 @@ export async function registerRoutes(
       if (!validation.success) {
         return res.status(400).json({ error: "Invalid testimonial data" });
       }
+      
+      // If avatarUrl is being updated, delete the old file
+      if (validation.data.avatarUrl) {
+        const items = await storage.getTestimonials();
+        const oldItem = items.find(t => t.id === req.params.id);
+        if (oldItem && oldItem.avatarUrl && oldItem.avatarUrl !== validation.data.avatarUrl) {
+          await deleteUploadedFile(oldItem.avatarUrl);
+        }
+      }
+      
       const testimonial = await storage.updateTestimonial(req.params.id, validation.data);
       if (!testimonial) {
         return res.status(404).json({ error: "Testimonial not found" });
@@ -454,6 +484,16 @@ export async function registerRoutes(
       if (!validation.success) {
         return res.status(400).json({ error: "Invalid client logo data" });
       }
+      
+      // If logoUrl is being updated, delete the old file
+      if (validation.data.logoUrl) {
+        const items = await storage.getClientLogos();
+        const oldItem = items.find(l => l.id === req.params.id);
+        if (oldItem && oldItem.logoUrl && oldItem.logoUrl !== validation.data.logoUrl) {
+          await deleteUploadedFile(oldItem.logoUrl);
+        }
+      }
+      
       const logo = await storage.updateClientLogo(req.params.id, validation.data);
       if (!logo) {
         return res.status(404).json({ error: "Client logo not found" });
@@ -499,6 +539,17 @@ export async function registerRoutes(
       if (!url) {
         return res.status(400).json({ error: "URL is required" });
       }
+      
+      // Delete old uploaded file if it's being replaced (not default images)
+      const images = await storage.getWebsiteImages();
+      const oldImage = images.find(img => img.id === req.params.id);
+      if (oldImage && oldImage.currentUrl && oldImage.currentUrl !== url) {
+        // Only delete if it's an uploaded file (not default generated images)
+        if (oldImage.currentUrl.startsWith("/objects/") || oldImage.currentUrl.startsWith("/attached_assets/uploads/")) {
+          await deleteUploadedFile(oldImage.currentUrl);
+        }
+      }
+      
       const image = await storage.updateWebsiteImage(req.params.id, url);
       if (!image) {
         return res.status(404).json({ error: "Website image not found" });
@@ -511,6 +562,15 @@ export async function registerRoutes(
 
   app.post("/api/website-images/:id/reset", adminAuth, async (req, res) => {
     try {
+      // Delete old uploaded file before resetting to default
+      const images = await storage.getWebsiteImages();
+      const oldImage = images.find(img => img.id === req.params.id);
+      if (oldImage && oldImage.currentUrl && oldImage.currentUrl !== oldImage.defaultUrl) {
+        if (oldImage.currentUrl.startsWith("/objects/") || oldImage.currentUrl.startsWith("/attached_assets/uploads/")) {
+          await deleteUploadedFile(oldImage.currentUrl);
+        }
+      }
+      
       const image = await storage.resetWebsiteImage(req.params.id);
       if (!image) {
         return res.status(404).json({ error: "Website image not found" });
