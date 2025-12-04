@@ -442,6 +442,55 @@ export default function Admin() {
     return null;
   };
 
+  const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'direct' | 'image' | 'invalid'; embedUrl: string | null; thumbnail: string | null } => {
+    if (!url) return { type: 'invalid', embedUrl: null, thumbnail: null };
+    
+    const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (youtubeMatch) {
+      const videoId = youtubeMatch[1];
+      return {
+        type: 'youtube',
+        embedUrl: `https://www.youtube.com/embed/${videoId}`,
+        thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
+      };
+    }
+    
+    const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (vimeoMatch) {
+      const videoId = vimeoMatch[1];
+      return {
+        type: 'vimeo',
+        embedUrl: `https://player.vimeo.com/video/${videoId}`,
+        thumbnail: null
+      };
+    }
+    
+    const driveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+    if (driveMatch) {
+      const fileId = driveMatch[1];
+      return {
+        type: 'drive',
+        embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+        thumbnail: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`
+      };
+    }
+    
+    if (url.match(/\.(mp4|webm|mov|avi)(\?.*)?$/i)) {
+      return { type: 'direct', embedUrl: url, thumbnail: null };
+    }
+    
+    if (url.match(/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i) || url.match(/^https?:\/\//)) {
+      return { type: 'image', embedUrl: null, thumbnail: url };
+    }
+    
+    return { type: 'invalid', embedUrl: null, thumbnail: null };
+  };
+
+  const isExternalVideoUrl = (url: string): boolean => {
+    const { type } = detectVideoUrl(url);
+    return type === 'youtube' || type === 'vimeo' || type === 'drive';
+  };
+
   const formatBytes = (bytes: number): string => {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -1726,12 +1775,87 @@ export default function Admin() {
                         testId="portfolio-upload"
                       />
                     ) : (
-                      <Input
-                        placeholder="Image/Video URL"
-                        value={portfolioForm.imageUrl}
-                        onChange={(e) => setPortfolioForm({ ...portfolioForm, imageUrl: e.target.value })}
-                        className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
-                      />
+                      <div className="space-y-3">
+                        <div className="relative">
+                          <Input
+                            placeholder="Paste image URL, YouTube, Vimeo, or Google Drive link"
+                            value={portfolioForm.imageUrl}
+                            onChange={(e) => {
+                              const url = e.target.value;
+                              const detected = detectVideoUrl(url);
+                              const isVideoType = detected.type === 'youtube' || detected.type === 'vimeo' || detected.type === 'drive' || detected.type === 'direct';
+                              setPortfolioForm({ ...portfolioForm, imageUrl: url, isVideo: isVideoType ? 1 : 0 });
+                            }}
+                            className="bg-[#1a1f3a] border-[#2a2f4a] text-white pr-24"
+                          />
+                          {portfolioForm.imageUrl && (() => {
+                            const detected = detectVideoUrl(portfolioForm.imageUrl);
+                            const badges: Record<string, { text: string; color: string }> = {
+                              youtube: { text: 'YouTube', color: 'bg-red-500' },
+                              vimeo: { text: 'Vimeo', color: 'bg-blue-500' },
+                              drive: { text: 'Drive', color: 'bg-yellow-500' },
+                              direct: { text: 'Video', color: 'bg-green-500' },
+                              image: { text: 'Image', color: 'bg-purple-500' },
+                              invalid: { text: 'URL', color: 'bg-gray-500' }
+                            };
+                            const badge = badges[detected.type] || badges.invalid;
+                            return (
+                              <span className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs px-2 py-0.5 rounded ${badge.color} text-white`}>
+                                {badge.text}
+                              </span>
+                            );
+                          })()}
+                        </div>
+                        
+                        {portfolioForm.imageUrl && (() => {
+                          const detected = detectVideoUrl(portfolioForm.imageUrl);
+                          if (detected.type === 'youtube' && detected.thumbnail) {
+                            return (
+                              <div className="relative aspect-video rounded-lg overflow-hidden bg-[#0A0E27]">
+                                <img src={detected.thumbnail} alt="Video thumbnail" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                  <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center">
+                                    <div className="w-0 h-0 border-t-8 border-b-8 border-l-12 border-transparent border-l-white ml-1" />
+                                  </div>
+                                </div>
+                                <span className="absolute bottom-2 left-2 text-xs bg-black/70 text-white px-2 py-1 rounded">
+                                  YouTube video ready - no upload needed
+                                </span>
+                              </div>
+                            );
+                          }
+                          if (detected.type === 'vimeo') {
+                            return (
+                              <div className="bg-blue-500/20 border border-blue-500/50 rounded-lg p-3 text-sm text-blue-300 flex items-center gap-2">
+                                <Globe className="w-4 h-4" />
+                                Vimeo video detected - will embed directly
+                              </div>
+                            );
+                          }
+                          if (detected.type === 'drive' && detected.thumbnail) {
+                            return (
+                              <div className="relative aspect-video rounded-lg overflow-hidden bg-[#0A0E27]">
+                                <img src={detected.thumbnail} alt="Video thumbnail" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                <span className="absolute bottom-2 left-2 text-xs bg-black/70 text-white px-2 py-1 rounded">
+                                  Google Drive video ready
+                                </span>
+                              </div>
+                            );
+                          }
+                          if (!portfolioForm.imageUrl.match(/\.(mp4|webm|mov)$/i) && portfolioForm.imageUrl.match(/^https?:\/\//)) {
+                            return (
+                              <div className="relative aspect-video rounded-lg overflow-hidden bg-[#0A0E27]">
+                                <img src={portfolioForm.imageUrl} alt="Preview" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
+                        
+                        <p className="text-xs text-gray-500">
+                          Tip: YouTube/Vimeo/Drive links load instantly. Direct upload for files up to 50MB.
+                        </p>
+                      </div>
                     )}
                     
                     <Button type="submit" className="bg-[#00D9FF] hover:bg-[#00D9FF]/80 text-[#0A0E27]" disabled={loading || uploading || categories.length === 0} data-testid="button-add-portfolio">

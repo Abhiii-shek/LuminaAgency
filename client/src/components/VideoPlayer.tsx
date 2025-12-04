@@ -164,6 +164,34 @@ interface VideoModalProps {
   title?: string;
 }
 
+const detectVideoUrlForModal = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'direct' | 'invalid'; embedUrl: string | null } => {
+  if (!url) return { type: 'invalid', embedUrl: null };
+  
+  const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    const videoId = youtubeMatch[1];
+    return { type: 'youtube', embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0` };
+  }
+  
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    const videoId = vimeoMatch[1];
+    return { type: 'vimeo', embedUrl: `https://player.vimeo.com/video/${videoId}?autoplay=1` };
+  }
+  
+  const driveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+  if (driveMatch) {
+    const fileId = driveMatch[1];
+    return { type: 'drive', embedUrl: `https://drive.google.com/file/d/${fileId}/preview` };
+  }
+  
+  if (url.match(/\.(mp4|webm|mov|avi)(\?.*)?$/i) || url.includes('/objects/')) {
+    return { type: 'direct', embedUrl: url };
+  }
+  
+  return { type: 'invalid', embedUrl: null };
+};
+
 export function VideoModal({
   src,
   poster,
@@ -178,6 +206,9 @@ export function VideoModal({
   const [volume, setVolume] = useState(1);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  
+  const videoInfo = detectVideoUrlForModal(src);
+  const isExternalVideo = videoInfo.type === 'youtube' || videoInfo.type === 'vimeo' || videoInfo.type === 'drive';
 
   const togglePlay = useCallback(() => {
     if (!videoRef.current) return;
@@ -264,6 +295,15 @@ export function VideoModal({
         )}
 
         <div className="relative">
+          {isExternalVideo && videoInfo.embedUrl ? (
+            <iframe
+              src={videoInfo.embedUrl}
+              className="w-full aspect-video"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              title={title || "Video"}
+            />
+          ) : (
           <video
             ref={videoRef}
             src={src}
@@ -275,7 +315,9 @@ export function VideoModal({
             onPause={() => setIsPlaying(false)}
             onClick={togglePlay}
           />
+          )}
 
+          {!isExternalVideo && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 pt-12">
             <Slider
               value={[progress]}
@@ -323,6 +365,7 @@ export function VideoModal({
               </button>
             </div>
           </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

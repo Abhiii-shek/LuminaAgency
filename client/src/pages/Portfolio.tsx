@@ -24,6 +24,46 @@ interface PortfolioItem {
   createdAt?: string;
 }
 
+const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'direct' | 'invalid'; embedUrl: string | null; thumbnail: string | null } => {
+  if (!url) return { type: 'invalid', embedUrl: null, thumbnail: null };
+  
+  const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    const videoId = youtubeMatch[1];
+    return {
+      type: 'youtube',
+      embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1`,
+      thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
+    };
+  }
+  
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    const videoId = vimeoMatch[1];
+    return {
+      type: 'vimeo',
+      embedUrl: `https://player.vimeo.com/video/${videoId}?autoplay=1`,
+      thumbnail: null
+    };
+  }
+  
+  const driveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+  if (driveMatch) {
+    const fileId = driveMatch[1];
+    return {
+      type: 'drive',
+      embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      thumbnail: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`
+    };
+  }
+  
+  if (url.match(/\.(mp4|webm|mov|avi)(\?.*)?$/i) || url.includes('/objects/')) {
+    return { type: 'direct', embedUrl: url, thumbnail: null };
+  }
+  
+  return { type: 'invalid', embedUrl: null, thumbnail: null };
+};
+
 export default function Portfolio() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [activeSubCategory, setActiveSubCategory] = useState<string>("all");
@@ -239,40 +279,97 @@ export default function Portfolio() {
                 {/* Image/Video Container */}
                 <div className="relative h-72 overflow-hidden bg-gradient-to-br from-cyan-500/10 to-purple-500/10 cursor-pointer">
                   {item.isVideo === 1 ? (
-                    <>
-                      {hoveredVideoId === item.id ? (
-                        <video
-                          src={item.image}
-                          className="w-full h-full object-cover"
-                          autoPlay
-                          muted
-                          loop
-                          playsInline
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center">
-                          <video
-                            src={item.image}
-                            className="w-full h-full object-cover"
-                            muted
-                            playsInline
-                            preload="metadata"
-                          />
-                        </div>
-                      )}
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <motion.div
-                          initial={{ scale: 0.8, opacity: 0.8 }}
-                          animate={{ 
-                            scale: hoveredVideoId === item.id ? 0.9 : 1,
-                            opacity: hoveredVideoId === item.id ? 0.6 : 0.9 
-                          }}
-                          className="bg-cyan-500/80 backdrop-blur-sm rounded-full p-4 shadow-lg shadow-cyan-500/40"
-                        >
-                          <Play className="w-8 h-8 text-white fill-white" />
-                        </motion.div>
-                      </div>
-                    </>
+                    (() => {
+                      const videoInfo = detectVideoUrl(item.image);
+                      const isExternal = videoInfo.type === 'youtube' || videoInfo.type === 'vimeo' || videoInfo.type === 'drive';
+                      
+                      if (isExternal && videoInfo.thumbnail) {
+                        return (
+                          <>
+                            <img
+                              src={videoInfo.thumbnail}
+                              alt={item.title}
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/placeholder.svg';
+                              }}
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <motion.div
+                                initial={{ scale: 0.8, opacity: 0.8 }}
+                                animate={{ 
+                                  scale: hoveredVideoId === item.id ? 0.9 : 1,
+                                  opacity: hoveredVideoId === item.id ? 0.6 : 0.9 
+                                }}
+                                className={`${videoInfo.type === 'youtube' ? 'bg-red-600' : videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'} backdrop-blur-sm rounded-full p-4 shadow-lg`}
+                              >
+                                <Play className="w-8 h-8 text-white fill-white" />
+                              </motion.div>
+                            </div>
+                            {videoInfo.type && (
+                              <span className={`absolute top-2 right-2 text-xs px-2 py-1 rounded ${
+                                videoInfo.type === 'youtube' ? 'bg-red-600' : 
+                                videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'
+                              } text-white font-medium`}>
+                                {videoInfo.type === 'youtube' ? 'YouTube' : videoInfo.type === 'vimeo' ? 'Vimeo' : 'Drive'}
+                              </span>
+                            )}
+                          </>
+                        );
+                      }
+                      
+                      if (isExternal && !videoInfo.thumbnail) {
+                        return (
+                          <>
+                            <div className="w-full h-full bg-gradient-to-br from-blue-900/50 to-purple-900/50 flex items-center justify-center">
+                              <div className="text-center">
+                                <div className={`${videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'} rounded-full p-6 mb-2 inline-block`}>
+                                  <Play className="w-12 h-12 text-white fill-white" />
+                                </div>
+                                <p className="text-white/70 text-sm">{videoInfo.type === 'vimeo' ? 'Vimeo Video' : 'Google Drive Video'}</p>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      }
+                      
+                      return (
+                        <>
+                          {hoveredVideoId === item.id ? (
+                            <video
+                              src={item.image}
+                              className="w-full h-full object-cover"
+                              autoPlay
+                              muted
+                              loop
+                              playsInline
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center">
+                              <video
+                                src={item.image}
+                                className="w-full h-full object-cover"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
+                            </div>
+                          )}
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <motion.div
+                              initial={{ scale: 0.8, opacity: 0.8 }}
+                              animate={{ 
+                                scale: hoveredVideoId === item.id ? 0.9 : 1,
+                                opacity: hoveredVideoId === item.id ? 0.6 : 0.9 
+                              }}
+                              className="bg-cyan-500/80 backdrop-blur-sm rounded-full p-4 shadow-lg shadow-cyan-500/40"
+                            >
+                              <Play className="w-8 h-8 text-white fill-white" />
+                            </motion.div>
+                          </div>
+                        </>
+                      );
+                    })()
                   ) : (
                     <img
                       src={item.image}
