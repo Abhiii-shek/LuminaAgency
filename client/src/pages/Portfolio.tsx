@@ -9,12 +9,14 @@ interface PortfolioCategory {
   name: string;
   slug: string;
   description?: string;
+  parentId?: string | null;
 }
 
 interface PortfolioItem {
   id: string;
   title: string;
   category: string;
+  subCategoryId?: string | null;
   image: string;
   client?: string;
   isVideo: number;
@@ -23,9 +25,13 @@ interface PortfolioItem {
 
 export default function Portfolio() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [activeSubCategory, setActiveSubCategory] = useState<string>("all");
   const [categories, setCategories] = useState<PortfolioCategory[]>([]);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const mainCategories = categories.filter(c => !c.parentId);
+  const getSubCategories = (parentId: string) => categories.filter(c => c.parentId === parentId);
 
   useEffect(() => {
     loadData();
@@ -50,7 +56,21 @@ export default function Portfolio() {
 
   const getFilteredItems = () => {
     if (activeCategory === "all") return portfolioItems;
-    return portfolioItems.filter(i => i.category === activeCategory);
+    let filtered = portfolioItems.filter(i => i.category === activeCategory);
+    if (activeSubCategory !== "all") {
+      filtered = filtered.filter(i => i.subCategoryId === activeSubCategory);
+    }
+    return filtered;
+  };
+
+  const handleCategoryChange = (slug: string) => {
+    setActiveCategory(slug);
+    setActiveSubCategory("all");
+  };
+
+  const getSubCategoryName = (subCategoryId: string) => {
+    const subCat = categories.find(c => c.id === subCategoryId);
+    return subCat?.name || "";
   };
 
   const getCategoryBadgeColor = (categorySlug: string) => {
@@ -94,9 +114,10 @@ export default function Portfolio() {
       <div className="relative py-12 border-b border-white/[0.08]">
         <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp">
-            <div className="flex flex-wrap justify-center gap-4">
+            {/* Main Categories */}
+            <div className="flex flex-wrap justify-center gap-4 mb-6">
               <motion.button
-                onClick={() => setActiveCategory("all")}
+                onClick={() => handleCategoryChange("all")}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 data-testid="filter-all"
@@ -108,10 +129,10 @@ export default function Portfolio() {
               >
                 All Projects
               </motion.button>
-              {categories.map((cat) => (
+              {mainCategories.map((cat) => (
                 <motion.button
                   key={cat.id}
-                  onClick={() => setActiveCategory(cat.slug)}
+                  onClick={() => handleCategoryChange(cat.slug)}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   data-testid={`filter-${cat.slug}`}
@@ -125,6 +146,50 @@ export default function Portfolio() {
                 </motion.button>
               ))}
             </div>
+            
+            {/* Sub-Categories (show when a main category is selected) */}
+            {activeCategory !== "all" && (() => {
+              const mainCat = mainCategories.find(c => c.slug === activeCategory);
+              const subCats = mainCat ? getSubCategories(mainCat.id) : [];
+              if (subCats.length === 0) return null;
+              return (
+                <motion.div 
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex flex-wrap justify-center gap-3"
+                >
+                  <motion.button
+                    onClick={() => setActiveSubCategory("all")}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    data-testid="subfilter-all"
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 border ${
+                      activeSubCategory === "all"
+                        ? "bg-purple-500/20 text-purple-400 border-purple-500/50"
+                        : "bg-white/[0.02] text-white/50 border-white/[0.08] hover:text-white/70"
+                    }`}
+                  >
+                    All {mainCat?.name}
+                  </motion.button>
+                  {subCats.map((subCat) => (
+                    <motion.button
+                      key={subCat.id}
+                      onClick={() => setActiveSubCategory(subCat.id)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      data-testid={`subfilter-${subCat.slug}`}
+                      className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 border ${
+                        activeSubCategory === subCat.id
+                          ? "bg-purple-500/20 text-purple-400 border-purple-500/50"
+                          : "bg-white/[0.02] text-white/50 border-white/[0.08] hover:text-white/70"
+                      }`}
+                    >
+                      {subCat.name}
+                    </motion.button>
+                  ))}
+                </motion.div>
+              );
+            })()}
           </ScrollReveal>
         </div>
       </div>
@@ -204,13 +269,21 @@ export default function Portfolio() {
                     </p>
                   )}
                   
-                  <div>
+                  <div className="flex flex-wrap gap-2">
                     <span 
                       data-testid={`badge-${item.id}`}
                       className={`inline-block px-3 py-1 rounded-full text-xs font-medium border transition-all ${getCategoryBadgeColor(item.category)}`}
                     >
                       {getCategoryName(item.category)}
                     </span>
+                    {item.subCategoryId && (
+                      <span 
+                        data-testid={`subbadge-${item.id}`}
+                        className="inline-block px-3 py-1 rounded-full text-xs font-medium border bg-purple-500/20 text-purple-400 border-purple-500/50"
+                      >
+                        {getSubCategoryName(item.subCategoryId)}
+                      </span>
+                    )}
                   </div>
                 </div>
               </motion.div>
