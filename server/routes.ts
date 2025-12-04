@@ -5,6 +5,7 @@ import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSche
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), "attached_assets", "uploads");
@@ -63,6 +64,52 @@ export async function registerRoutes(
       res.json({ success: true, token: ADMIN_PASSWORD });
     } else {
       res.status(401).json({ error: "Invalid password" });
+    }
+  });
+
+  // Object Storage Routes (for cloud file uploads)
+  app.post("/api/objects/upload", adminAuth, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error: any) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: error.message || "Failed to get upload URL" });
+    }
+  });
+
+  // Serve uploaded objects from cloud storage
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      console.error("Error serving object:", error);
+      res.status(500).json({ error: "Failed to serve file" });
+    }
+  });
+
+  // Finalize upload and set public access
+  app.put("/api/objects/finalize", adminAuth, async (req, res) => {
+    const { uploadURL } = req.body;
+    if (!uploadURL) {
+      return res.status(400).json({ error: "uploadURL is required" });
+    }
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        uploadURL,
+        { owner: "admin", visibility: "public" }
+      );
+      res.json({ objectPath });
+    } catch (error: any) {
+      console.error("Error finalizing upload:", error);
+      res.status(500).json({ error: error.message || "Failed to finalize upload" });
     }
   });
 

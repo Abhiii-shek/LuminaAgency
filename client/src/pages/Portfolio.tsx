@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Play, Loader2 } from "lucide-react";
+import { VideoModal } from "@/components/VideoPlayer";
 
 interface PortfolioCategory {
   id: string;
@@ -29,6 +30,8 @@ export default function Portfolio() {
   const [categories, setCategories] = useState<PortfolioCategory[]>([]);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedVideo, setSelectedVideo] = useState<PortfolioItem | null>(null);
+  const [hoveredVideoId, setHoveredVideoId] = useState<string | null>(null);
 
   const mainCategories = categories.filter(c => !c.parentId);
   const getSubCategories = (parentId: string) => categories.filter(c => c.parentId === parentId);
@@ -229,30 +232,57 @@ export default function Portfolio() {
                 transition={{ duration: 0.3, delay: index * 0.05 }}
                 data-testid={`portfolio-item-${item.id}`}
                 className="group relative overflow-hidden rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-cyan-500/30 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/20 hover:-translate-y-2"
+                onClick={() => item.isVideo === 1 && setSelectedVideo(item)}
+                onMouseEnter={() => item.isVideo === 1 && setHoveredVideoId(item.id)}
+                onMouseLeave={() => setHoveredVideoId(null)}
               >
-                {/* Image Container */}
-                <div className="relative h-72 overflow-hidden bg-gradient-to-br from-cyan-500/10 to-purple-500/10">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
+                {/* Image/Video Container */}
+                <div className="relative h-72 overflow-hidden bg-gradient-to-br from-cyan-500/10 to-purple-500/10 cursor-pointer">
+                  {item.isVideo === 1 ? (
+                    <>
+                      {hoveredVideoId === item.id ? (
+                        <video
+                          src={item.image}
+                          className="w-full h-full object-cover"
+                          autoPlay
+                          muted
+                          loop
+                          playsInline
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center">
+                          <video
+                            src={item.image}
+                            className="w-full h-full object-cover"
+                            muted
+                            playsInline
+                            preload="metadata"
+                          />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <motion.div
+                          initial={{ scale: 0.8, opacity: 0.8 }}
+                          animate={{ 
+                            scale: hoveredVideoId === item.id ? 0.9 : 1,
+                            opacity: hoveredVideoId === item.id ? 0.6 : 0.9 
+                          }}
+                          className="bg-cyan-500/80 backdrop-blur-sm rounded-full p-4 shadow-lg shadow-cyan-500/40"
+                        >
+                          <Play className="w-8 h-8 text-white fill-white" />
+                        </motion.div>
+                      </div>
+                    </>
+                  ) : (
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                  )}
                   
                   {/* Overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e27] via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  
-                  {/* Play Button for Videos */}
-                  {item.isVideo === 1 && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      whileHover={{ scale: 1 }}
-                      className="absolute inset-0 flex items-center justify-center"
-                    >
-                      <div className="bg-cyan-500/80 backdrop-blur-sm rounded-full p-4 shadow-lg shadow-cyan-500/40">
-                        <Play className="w-8 h-8 text-white fill-white" />
-                      </div>
-                    </motion.div>
-                  )}
                 </div>
 
                 {/* Content */}
@@ -304,6 +334,16 @@ export default function Portfolio() {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* Video Modal */}
+      {selectedVideo && (
+        <VideoModal
+          src={selectedVideo.image}
+          isOpen={!!selectedVideo}
+          onClose={() => setSelectedVideo(null)}
+          title={selectedVideo.title}
+        />
+      )}
     </Layout>
   );
 }
