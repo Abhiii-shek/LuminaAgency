@@ -8,6 +8,42 @@ import fs from "fs";
 import { ObjectStorageService, ObjectNotFoundError, isCloudStorageConfigured } from "./objectStorage";
 import { wsManager } from "./websocket";
 
+// Helper to delete uploaded files (local or cloud)
+async function deleteUploadedFile(fileUrl: string | null | undefined): Promise<void> {
+  if (!fileUrl) return;
+  
+  // Check if it's a local upload (starts with /attached_assets/uploads/)
+  if (fileUrl.startsWith("/attached_assets/uploads/")) {
+    // Strip leading slash before joining with cwd
+    const relativePath = fileUrl.replace(/^\//, "");
+    const filePath = path.join(process.cwd(), relativePath);
+    if (fs.existsSync(filePath)) {
+      try {
+        fs.unlinkSync(filePath);
+        console.log(`Deleted local file: ${filePath}`);
+      } catch (err) {
+        console.error(`Failed to delete local file: ${filePath}`, err);
+      }
+    }
+  } else if (isCloudStorageConfigured()) {
+    // Try to delete from cloud storage if configured
+    // Extract object path from URL if it's a cloud storage URL
+    try {
+      const objectStorage = new ObjectStorageService();
+      // If URL contains our object storage prefix, extract the path
+      const urlObj = new URL(fileUrl, "http://localhost");
+      const objectPath = urlObj.pathname.replace(/^\//, "");
+      if (objectPath) {
+        await objectStorage.deleteObjectEntity(objectPath);
+        console.log(`Deleted cloud file: ${objectPath}`);
+      }
+    } catch (err) {
+      // Silently fail for non-cloud URLs or already deleted files
+      console.log(`Could not delete from cloud (may be external URL): ${fileUrl}`);
+    }
+  }
+}
+
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), "attached_assets", "uploads");
 if (!fs.existsSync(uploadsDir)) {
@@ -264,6 +300,13 @@ export async function registerRoutes(
 
   app.delete("/api/portfolio/:id", adminAuth, async (req, res) => {
     try {
+      // Get item first to find the file URL
+      const items = await storage.getPortfolioItems();
+      const item = items.find(i => i.id === req.params.id);
+      if (!item) {
+        return res.status(404).json({ error: "Portfolio item not found" });
+      }
+      await deleteUploadedFile(item.image);
       await storage.deletePortfolioItem(req.params.id);
       wsManager.broadcastDataUpdate("portfolio", "delete", { id: req.params.id });
       res.json({ success: true });
@@ -315,6 +358,13 @@ export async function registerRoutes(
 
   app.delete("/api/services/:id", adminAuth, async (req, res) => {
     try {
+      // Get service first to find the file URL
+      const items = await storage.getServices();
+      const item = items.find(s => s.id === req.params.id);
+      if (!item) {
+        return res.status(404).json({ error: "Service not found" });
+      }
+      await deleteUploadedFile(item.imageUrl);
       await storage.deleteService(req.params.id);
       wsManager.broadcastDataUpdate("services", "delete", { id: req.params.id });
       res.json({ success: true });
@@ -366,6 +416,13 @@ export async function registerRoutes(
 
   app.delete("/api/testimonials/:id", adminAuth, async (req, res) => {
     try {
+      // Get testimonial first to find the file URL
+      const items = await storage.getTestimonials();
+      const item = items.find(t => t.id === req.params.id);
+      if (!item) {
+        return res.status(404).json({ error: "Testimonial not found" });
+      }
+      await deleteUploadedFile(item.avatarUrl);
       await storage.deleteTestimonial(req.params.id);
       wsManager.broadcastDataUpdate("testimonials", "delete", { id: req.params.id });
       res.json({ success: true });
@@ -417,6 +474,13 @@ export async function registerRoutes(
 
   app.delete("/api/client-logos/:id", adminAuth, async (req, res) => {
     try {
+      // Get logo first to find the file URL
+      const items = await storage.getClientLogos();
+      const item = items.find(l => l.id === req.params.id);
+      if (!item) {
+        return res.status(404).json({ error: "Client logo not found" });
+      }
+      await deleteUploadedFile(item.logoUrl);
       await storage.deleteClientLogo(req.params.id);
       wsManager.broadcastDataUpdate("clientLogos", "delete", { id: req.params.id });
       res.json({ success: true });
