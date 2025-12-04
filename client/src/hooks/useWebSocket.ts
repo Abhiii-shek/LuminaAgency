@@ -44,12 +44,10 @@ export function useWebSocket(onDataUpdate?: DataUpdateHandler) {
     const wsUrl = `${protocol}//${window.location.host}/ws`;
 
     try {
-      console.log("[WebSocket] Connecting to", wsUrl);
       wsRef.current = new WebSocket(wsUrl);
 
       wsRef.current.onopen = () => {
         if (isUnmountedRef.current) return;
-        console.log("[WebSocket] Connected successfully");
         setIsConnected(true);
         reconnectAttempts.current = 0;
 
@@ -70,10 +68,8 @@ export function useWebSocket(onDataUpdate?: DataUpdateHandler) {
           }
 
           setLastMessage(message);
-          console.log("[WebSocket] Received:", message.type, message.payload);
 
           if (message.type === "data_update" && onDataUpdateRef.current && message.payload) {
-            console.log("[WebSocket] Processing data update for:", message.payload.entity);
             onDataUpdateRef.current(
               message.payload.entity,
               message.payload.action,
@@ -81,24 +77,21 @@ export function useWebSocket(onDataUpdate?: DataUpdateHandler) {
             );
           }
         } catch (error) {
-          console.error("[WebSocket] Error parsing message:", error);
+          // Parse error - ignore
         }
       };
 
       wsRef.current.onclose = (event) => {
         if (isUnmountedRef.current) return;
-        console.log("[WebSocket] Disconnected, code:", event.code);
         setIsConnected(false);
         cleanup();
         scheduleReconnect();
       };
 
       wsRef.current.onerror = (error) => {
-        console.error("[WebSocket] Error:", error);
         setIsConnected(false);
       };
     } catch (error) {
-      console.error("[WebSocket] Connection error:", error);
       scheduleReconnect();
     }
   }, [cleanup]);
@@ -108,8 +101,6 @@ export function useWebSocket(onDataUpdate?: DataUpdateHandler) {
     
     const delay = Math.min(1000 * Math.pow(1.5, Math.min(reconnectAttempts.current, 10)), 30000);
     reconnectAttempts.current++;
-
-    console.log(`[WebSocket] Reconnecting in ${Math.round(delay/1000)}s (attempt ${reconnectAttempts.current})`);
 
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
@@ -142,7 +133,6 @@ export function useWebSocket(onDataUpdate?: DataUpdateHandler) {
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
         if (wsRef.current?.readyState !== WebSocket.OPEN) {
-          console.log("[WebSocket] Page visible, reconnecting...");
           reconnectAttempts.current = 0;
           connect();
         }
@@ -150,7 +140,6 @@ export function useWebSocket(onDataUpdate?: DataUpdateHandler) {
     };
 
     const handleOnline = () => {
-      console.log("[WebSocket] Network online, reconnecting...");
       reconnectAttempts.current = 0;
       connect();
     };
@@ -183,8 +172,6 @@ export function useRealtimeSync(loadDataFunctions: Record<string, () => Promise<
 
   const handleDataUpdate = useCallback(
     (entity: string, action: string, _data?: any) => {
-      console.log(`[RealtimeSync] ${entity} ${action}`);
-      
       const loadFn = loadDataFunctionsRef.current[entity];
       if (loadFn) {
         loadFn();

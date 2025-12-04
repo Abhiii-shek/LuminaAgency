@@ -204,13 +204,12 @@ export default function Admin() {
   useEffect(() => {
     // Try localStorage first (more reliable on mobile), then sessionStorage as fallback
     const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token");
-    console.log("[Admin] Checking stored token on mount:", token ? `found (${token.length} chars)` : "not found");
     if (token) {
       // Ensure token is in localStorage for mobile reliability
       try {
         localStorage.setItem("lumina_admin_token", token);
       } catch (e) {
-        console.warn("[Admin] localStorage not available");
+        // Storage not available
       }
       setAuthToken(token);
       setIsAuthenticated(true);
@@ -219,7 +218,6 @@ export default function Admin() {
   }, []);
 
   const handleDataUpdate = useCallback((entity: string, action: string, data?: any) => {
-    console.log(`[Admin] Real-time update: ${entity} ${action}`, data);
     const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token") || undefined;
     
     switch (entity) {
@@ -286,17 +284,14 @@ export default function Admin() {
 
   const loadMessages = async (token?: string) => {
     try {
-      console.log("[Admin] Loading messages...");
       const headers: Record<string, string> = {
         ...getAuthHeaders(token),
         "Cache-Control": "no-cache, no-store, must-revalidate",
         "Pragma": "no-cache"
       };
       const hasAuth = headers.Authorization && headers.Authorization !== "Bearer " && headers.Authorization !== "Bearer undefined";
-      console.log("[Admin] Auth header present:", hasAuth, "Token value length:", (token || localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token") || "").length);
       
       if (!hasAuth) {
-        console.error("[Admin] No valid auth token available");
         return;
       }
       
@@ -308,10 +303,8 @@ export default function Admin() {
       
       if (response.ok) {
         const data = await response.json();
-        console.log("[Admin] Messages loaded:", data.length);
         setMessages(data);
       } else if (response.status === 401) {
-        console.error("[Admin] Authentication failed - token may be invalid");
         // Clear invalid session and prompt re-login
         localStorage.removeItem("lumina_admin_token");
         sessionStorage.removeItem("lumina_admin_token");
@@ -322,11 +315,9 @@ export default function Admin() {
           description: "Please log in again to view messages",
           variant: "destructive"
         });
-      } else {
-        console.error("[Admin] Failed to load messages, status:", response.status);
       }
     } catch (error) {
-      console.error("[Admin] Failed to load messages:", error);
+      // Network error - silent fail
     }
   };
 
@@ -396,7 +387,6 @@ export default function Admin() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      console.log("[Admin] Attempting login...");
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -405,17 +395,14 @@ export default function Admin() {
       
       if (response.ok) {
         const data = await response.json();
-        console.log("[Admin] Login successful, token received:", data.token?.length, "chars");
         
         // Try to save token to localStorage (more reliable on mobile) and sessionStorage as backup
         try {
           localStorage.setItem("lumina_admin_token", data.token);
           sessionStorage.setItem("lumina_admin_token", data.token);
           const savedToken = localStorage.getItem("lumina_admin_token");
-          console.log("[Admin] Token saved to localStorage:", savedToken === data.token ? "SUCCESS" : "FAILED");
           
           if (savedToken !== data.token) {
-            console.error("[Admin] localStorage not working - possibly private browsing mode");
             toast({ 
               title: "Warning", 
               description: "Private browsing detected - some features may not work properly",
@@ -423,21 +410,17 @@ export default function Admin() {
             });
           }
         } catch (storageError) {
-          console.error("[Admin] Storage error:", storageError);
+          // Storage not available
         }
         
         setAuthToken(data.token);
         setIsAuthenticated(true);
-        console.log("[Admin] Loading data with token...");
         await loadAll(data.token);
-        console.log("[Admin] Data load complete, messages count:", messages.length);
         toast({ title: "Welcome!", description: "Successfully logged in" });
       } else {
-        console.log("[Admin] Login failed, status:", response.status);
         toast({ title: "Error", description: "Invalid password", variant: "destructive" });
       }
     } catch (error) {
-      console.error("[Admin] Login error:", error);
       toast({ title: "Error", description: "Login failed", variant: "destructive" });
     }
   };
@@ -2118,13 +2101,6 @@ export default function Admin() {
                     <span>Contact Messages</span>
                     <span className="text-sm font-normal text-[#00D9FF]">({messages.length} total)</span>
                   </CardTitle>
-                  <div className="text-xs text-gray-500 mt-2 p-2 bg-[#0A0E27] rounded">
-                    <div>Auth Token (React): {authToken ? `Yes (${authToken.length} chars)` : "NO - NOT LOGGED IN"}</div>
-                    <div>localStorage Token: {typeof window !== 'undefined' && localStorage.getItem("lumina_admin_token") ? `Yes (${localStorage.getItem("lumina_admin_token")?.length} chars)` : "NO"}</div>
-                    <div>sessionStorage Token: {typeof window !== 'undefined' && sessionStorage.getItem("lumina_admin_token") ? `Yes (${sessionStorage.getItem("lumina_admin_token")?.length} chars)` : "NO"}</div>
-                    <div>Messages in state: {messages.length}</div>
-                    <div>Is Authenticated: {isAuthenticated ? "Yes" : "No"}</div>
-                  </div>
                 </CardHeader>
                 <CardContent>
                   {messages.length === 0 ? (
