@@ -2071,11 +2071,14 @@ export default function Admin() {
             <TabsContent value="messages">
               <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
                 <CardHeader>
-                  <CardTitle className="text-white">Contact Messages</CardTitle>
+                  <CardTitle className="text-white flex items-center justify-between">
+                    <span>Contact Messages</span>
+                    <span className="text-sm font-normal text-[#00D9FF]">({messages.length} total)</span>
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {messages.length === 0 ? (
-                    <p className="text-gray-400 text-center py-8">No messages yet.</p>
+                    <p className="text-gray-400 text-center py-8">No messages yet. If messages should appear here, try refreshing the page (Ctrl+Shift+R).</p>
                   ) : (
                     <div className="space-y-4">
                       {messages.map(msg => (
