@@ -5,7 +5,7 @@ import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSche
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectStorageService, ObjectNotFoundError, isCloudStorageConfigured } from "./objectStorage";
 import { wsManager } from "./websocket";
 
 // Ensure uploads directory exists
@@ -68,8 +68,26 @@ export async function registerRoutes(
     }
   });
 
+  // Storage configuration status
+  app.get("/api/storage/status", adminAuth, (req, res) => {
+    res.json({
+      cloudStorage: isCloudStorageConfigured(),
+      localFallback: true,
+      message: isCloudStorageConfigured() 
+        ? "Cloud storage is configured. Files will sync across devices."
+        : "Using local storage. To enable cross-device sync, configure Object Storage in Replit."
+    });
+  });
+
   // Object Storage Routes (for cloud file uploads)
   app.post("/api/objects/upload", adminAuth, async (req, res) => {
+    if (!isCloudStorageConfigured()) {
+      return res.status(400).json({ 
+        error: "Cloud storage not configured",
+        useLocal: true,
+        message: "Please use /api/upload for local file uploads, or configure Object Storage for cloud sync."
+      });
+    }
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();

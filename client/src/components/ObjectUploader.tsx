@@ -90,68 +90,121 @@ export function ObjectUploader({
         headers["Authorization"] = `Bearer ${authToken}`;
       }
 
-      const uploadResponse = await fetch("/api/objects/upload", {
-        method: "POST",
-        headers,
-      });
+      const statusResponse = await fetch("/api/storage/status", { headers });
+      const statusData = statusResponse.ok ? await statusResponse.json() : { cloudStorage: false };
 
-      if (!uploadResponse.ok) {
-        throw new Error("Failed to get upload URL");
-      }
-
-      const { uploadURL } = await uploadResponse.json();
-
-      setUploadProgress(20);
-
-      const xhr = new XMLHttpRequest();
-      
-      await new Promise<void>((resolve, reject) => {
-        xhr.upload.addEventListener("progress", (e) => {
-          if (e.lengthComputable) {
-            const progress = 20 + (e.loaded / e.total) * 60;
-            setUploadProgress(Math.round(progress));
-          }
+      if (statusData.cloudStorage) {
+        const uploadResponse = await fetch("/api/objects/upload", {
+          method: "POST",
+          headers,
         });
 
-        xhr.addEventListener("load", () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            resolve();
-          } else {
-            reject(new Error(`Upload failed: ${xhr.status}`));
-          }
+        if (!uploadResponse.ok) {
+          throw new Error("Failed to get upload URL");
+        }
+
+        const { uploadURL } = await uploadResponse.json();
+        setUploadProgress(20);
+
+        const xhr = new XMLHttpRequest();
+        
+        await new Promise<void>((resolve, reject) => {
+          xhr.upload.addEventListener("progress", (e) => {
+            if (e.lengthComputable) {
+              const progress = 20 + (e.loaded / e.total) * 60;
+              setUploadProgress(Math.round(progress));
+            }
+          });
+
+          xhr.addEventListener("load", () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              resolve();
+            } else {
+              reject(new Error(`Upload failed: ${xhr.status}`));
+            }
+          });
+
+          xhr.addEventListener("error", () => reject(new Error("Upload failed")));
+          xhr.open("PUT", uploadURL);
+          xhr.setRequestHeader("Content-Type", selectedFile.type);
+          xhr.send(selectedFile);
         });
 
-        xhr.addEventListener("error", () => reject(new Error("Upload failed")));
-        xhr.open("PUT", uploadURL);
-        xhr.setRequestHeader("Content-Type", selectedFile.type);
-        xhr.send(selectedFile);
-      });
+        setUploadProgress(85);
 
-      setUploadProgress(85);
+        const finalizeResponse = await fetch("/api/objects/finalize", {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({ uploadURL }),
+        });
 
-      const finalizeResponse = await fetch("/api/objects/finalize", {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({ uploadURL }),
-      });
+        if (!finalizeResponse.ok) {
+          throw new Error("Failed to finalize upload");
+        }
 
-      if (!finalizeResponse.ok) {
-        throw new Error("Failed to finalize upload");
+        const { objectPath } = await finalizeResponse.json();
+        setUploadProgress(100);
+        
+        setTimeout(() => {
+          setShowModal(false);
+          setSelectedFile(null);
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          setPreviewUrl(null);
+          setIsUploading(false);
+          setUploadProgress(0);
+          onUploadComplete?.(objectPath);
+        }, 500);
+      } else {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        const uploadHeaders: Record<string, string> = {};
+        if (authToken) {
+          uploadHeaders["Authorization"] = `Bearer ${authToken}`;
+        }
+
+        const xhr = new XMLHttpRequest();
+        
+        await new Promise<void>((resolve, reject) => {
+          xhr.upload.addEventListener("progress", (e) => {
+            if (e.lengthComputable) {
+              const progress = (e.loaded / e.total) * 90;
+              setUploadProgress(Math.round(progress));
+            }
+          });
+
+          xhr.addEventListener("load", () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                const response = JSON.parse(xhr.responseText);
+                setUploadProgress(100);
+                
+                setTimeout(() => {
+                  setShowModal(false);
+                  setSelectedFile(null);
+                  if (previewUrl) URL.revokeObjectURL(previewUrl);
+                  setPreviewUrl(null);
+                  setIsUploading(false);
+                  setUploadProgress(0);
+                  onUploadComplete?.(response.url);
+                }, 500);
+                resolve();
+              } catch {
+                reject(new Error("Invalid response"));
+              }
+            } else {
+              reject(new Error(`Upload failed: ${xhr.status}`));
+            }
+          });
+
+          xhr.addEventListener("error", () => reject(new Error("Upload failed")));
+          xhr.open("POST", "/api/upload");
+          if (authToken) {
+            xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+          }
+          xhr.send(formData);
+        });
       }
-
-      const { objectPath } = await finalizeResponse.json();
-
-      setUploadProgress(100);
-      
-      setTimeout(() => {
-        setShowModal(false);
-        setSelectedFile(null);
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(null);
-        setIsUploading(false);
-        setUploadProgress(0);
-        onUploadComplete?.(objectPath);
-      }, 500);
 
     } catch (err: any) {
       setError(err.message || "Upload failed");

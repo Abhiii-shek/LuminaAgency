@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,8 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, X, Check, ImageIcon, FileText, Save, Star, Briefcase, Tag, MessageSquare } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, X, Check, ImageIcon, FileText, Save, Star, Briefcase, Tag, MessageSquare, Wifi, WifiOff } from "lucide-react";
 import { format } from "date-fns";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 interface Message {
   id: string;
@@ -208,12 +209,41 @@ export default function Admin() {
     }
   }, []);
 
+  const handleDataUpdate = useCallback((entity: string, action: string, data?: any) => {
+    console.log(`[Admin] Real-time update: ${entity} ${action}`, data);
+    
+    switch (entity) {
+      case "portfolio":
+        loadPortfolio();
+        break;
+      case "categories":
+        loadCategories();
+        break;
+      case "services":
+        loadServices();
+        break;
+      case "testimonials":
+        loadTestimonials();
+        break;
+      case "clientLogos":
+        loadClientLogos();
+        break;
+      case "messages":
+        loadMessages();
+        break;
+      default:
+        loadAll();
+    }
+  }, []);
+
+  const { isConnected } = useWebSocket(isAuthenticated ? handleDataUpdate : undefined);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     
     const refreshInterval = setInterval(() => {
       loadAll();
-    }, 30000);
+    }, 60000);
     
     return () => clearInterval(refreshInterval);
   }, [isAuthenticated]);
@@ -1057,9 +1087,24 @@ export default function Admin() {
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold text-white">Admin Panel</h1>
-            <Button onClick={handleLogout} variant="outline" className="border-red-500 text-red-500 hover:bg-red-500/10" data-testid="button-admin-logout">
-              <LogOut className="w-4 h-4 mr-2" /> Logout
-            </Button>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 text-sm" title={isConnected ? "Real-time sync active" : "Reconnecting..."}>
+                {isConnected ? (
+                  <>
+                    <Wifi className="w-4 h-4 text-green-400" />
+                    <span className="text-green-400">Live</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="w-4 h-4 text-yellow-400 animate-pulse" />
+                    <span className="text-yellow-400">Syncing...</span>
+                  </>
+                )}
+              </div>
+              <Button onClick={handleLogout} variant="outline" className="border-red-500 text-red-500 hover:bg-red-500/10" data-testid="button-admin-logout">
+                <LogOut className="w-4 h-4 mr-2" /> Logout
+              </Button>
+            </div>
           </div>
 
           <Tabs defaultValue="content" className="space-y-6">
