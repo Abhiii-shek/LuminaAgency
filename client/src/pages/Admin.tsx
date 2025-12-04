@@ -1300,125 +1300,100 @@ export default function Admin() {
                     </Button>
                   </form>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Main Categories Panel */}
-                    <div className="space-y-4">
-                      <h4 className="text-[#00D9FF] font-semibold border-b border-[#2a2f4a] pb-2">Main Categories</h4>
-                      {mainCategories.length === 0 ? (
-                        <p className="text-gray-400 text-center py-4">No main categories yet.</p>
-                      ) : (
-                        mainCategories.map(cat => (
-                          <div 
-                            key={cat.id} 
-                            className={`bg-[#0A0E27] p-4 rounded-lg cursor-pointer transition-all ${selectedMainCategory === cat.id ? 'ring-2 ring-[#00D9FF]' : 'hover:bg-[#0A0E27]/80'}`}
-                            onClick={() => setSelectedMainCategory(selectedMainCategory === cat.id ? null : cat.id)}
-                          >
-                            {editingCategory === cat.id ? (
-                              <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
-                                <div className="grid grid-cols-1 gap-2">
+                  {/* Hierarchical Tree View */}
+                  <div className="space-y-2">
+                    <h4 className="text-[#00D9FF] font-semibold border-b border-[#2a2f4a] pb-2 mb-4">
+                      Portfolio Structure
+                    </h4>
+                    {mainCategories.length === 0 ? (
+                      <p className="text-gray-400 text-center py-8">No categories yet. Use the form above to create your first main category.</p>
+                    ) : (
+                      <div className="space-y-1">
+                        {mainCategories.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).map((cat, catIndex) => (
+                          <div key={cat.id} className="font-mono text-sm">
+                            {/* Main Category Row */}
+                            <div className="flex items-center group">
+                              <span className="text-gray-500 select-none w-8">
+                                {catIndex === mainCategories.length - 1 ? "└──" : "├──"}
+                              </span>
+                              {editingCategory === cat.id ? (
+                                <div className="flex-1 flex items-center gap-2 bg-[#0A0E27] p-2 rounded">
                                   <Input
                                     value={editCategoryForm.name || ""}
                                     onChange={(e) => setEditCategoryForm({ ...editCategoryForm, name: e.target.value })}
-                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white h-8 text-sm"
                                     placeholder="Name"
                                   />
                                   <Input
                                     value={editCategoryForm.slug || ""}
                                     onChange={(e) => setEditCategoryForm({ ...editCategoryForm, slug: e.target.value })}
-                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white h-8 text-sm w-32"
                                     placeholder="Slug"
                                   />
-                                  <Input
-                                    value={editCategoryForm.description || ""}
-                                    onChange={(e) => setEditCategoryForm({ ...editCategoryForm, description: e.target.value })}
-                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
-                                    placeholder="Description"
-                                  />
+                                  <Button onClick={() => handleUpdateCategory(cat.id)} size="sm" className="bg-green-600 hover:bg-green-700 h-8"><Check className="w-3 h-3" /></Button>
+                                  <Button onClick={() => setEditingCategory(null)} size="sm" variant="outline" className="h-8"><X className="w-3 h-3" /></Button>
                                 </div>
-                                <div className="flex gap-2">
-                                  <Button onClick={() => handleUpdateCategory(cat.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
-                                  <Button onClick={() => setEditingCategory(null)} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex justify-between items-center">
-                                <div>
-                                  <h4 className="font-medium text-white flex items-center gap-2">
-                                    {cat.name}
-                                    <span className="text-xs bg-[#7C3AED]/20 text-[#7C3AED] px-2 py-0.5 rounded">
+                              ) : (
+                                <div className="flex-1 flex items-center justify-between py-1 px-2 rounded hover:bg-[#0A0E27]/50 transition-colors">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[#00D9FF] font-bold">{cat.name}</span>
+                                    <span className="text-gray-500 text-xs">({cat.slug})</span>
+                                    <span className="text-xs bg-[#7C3AED]/20 text-[#7C3AED] px-1.5 py-0.5 rounded">
                                       {getSubCategories(cat.id).length} sub
                                     </span>
-                                  </h4>
-                                  <p className="text-sm text-gray-400">{cat.slug} {cat.description && `• ${cat.description}`}</p>
+                                  </div>
+                                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button onClick={() => { setEditingCategory(cat.id); setEditCategoryForm(cat); }} size="sm" variant="ghost" className="h-6 w-6 p-0"><Pencil className="w-3 h-3" /></Button>
+                                    <Button onClick={() => handleDeleteCategory(cat.id)} size="sm" variant="ghost" className="h-6 w-6 p-0 text-red-500 hover:text-red-400"><Trash2 className="w-3 h-3" /></Button>
+                                  </div>
                                 </div>
-                                <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                                  <Button onClick={() => { setEditingCategory(cat.id); setEditCategoryForm(cat); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
-                                  <Button onClick={() => handleDeleteCategory(cat.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
-                                </div>
+                              )}
+                            </div>
+                            
+                            {/* Sub-Categories */}
+                            {getSubCategories(cat.id).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).map((subCat, subIndex, subArr) => (
+                              <div key={subCat.id} className="flex items-center group">
+                                <span className="text-gray-500 select-none w-8">
+                                  {catIndex === mainCategories.length - 1 ? "    " : "│   "}
+                                </span>
+                                <span className="text-gray-500 select-none w-8">
+                                  {subIndex === subArr.length - 1 ? "└──" : "├──"}
+                                </span>
+                                {editingCategory === subCat.id ? (
+                                  <div className="flex-1 flex items-center gap-2 bg-[#0A0E27] p-2 rounded">
+                                    <Input
+                                      value={editCategoryForm.name || ""}
+                                      onChange={(e) => setEditCategoryForm({ ...editCategoryForm, name: e.target.value })}
+                                      className="bg-[#1a1f3a] border-[#2a2f4a] text-white h-8 text-sm"
+                                      placeholder="Name"
+                                    />
+                                    <Input
+                                      value={editCategoryForm.slug || ""}
+                                      onChange={(e) => setEditCategoryForm({ ...editCategoryForm, slug: e.target.value })}
+                                      className="bg-[#1a1f3a] border-[#2a2f4a] text-white h-8 text-sm w-32"
+                                      placeholder="Slug"
+                                    />
+                                    <Button onClick={() => handleUpdateCategory(subCat.id)} size="sm" className="bg-green-600 hover:bg-green-700 h-8"><Check className="w-3 h-3" /></Button>
+                                    <Button onClick={() => setEditingCategory(null)} size="sm" variant="outline" className="h-8"><X className="w-3 h-3" /></Button>
+                                  </div>
+                                ) : (
+                                  <div className="flex-1 flex items-center justify-between py-1 px-2 rounded hover:bg-[#0A0E27]/50 transition-colors">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-[#7C3AED]">{subCat.name}</span>
+                                      <span className="text-gray-500 text-xs">({subCat.slug})</span>
+                                    </div>
+                                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <Button onClick={() => { setEditingCategory(subCat.id); setEditCategoryForm(subCat); }} size="sm" variant="ghost" className="h-6 w-6 p-0"><Pencil className="w-3 h-3" /></Button>
+                                      <Button onClick={() => handleDeleteCategory(subCat.id)} size="sm" variant="ghost" className="h-6 w-6 p-0 text-red-500 hover:text-red-400"><Trash2 className="w-3 h-3" /></Button>
+                                    </div>
+                                  </div>
+                                )}
                               </div>
-                            )}
+                            ))}
                           </div>
-                        ))
-                      )}
-                    </div>
-
-                    {/* Sub-Categories Panel */}
-                    <div className="space-y-4">
-                      <h4 className="text-[#7C3AED] font-semibold border-b border-[#2a2f4a] pb-2">
-                        {selectedMainCategory 
-                          ? `Sub-Categories of "${mainCategories.find(c => c.id === selectedMainCategory)?.name}"`
-                          : "Select a main category to view sub-categories"}
-                      </h4>
-                      {!selectedMainCategory ? (
-                        <p className="text-gray-400 text-center py-4">Click a main category to see its sub-categories.</p>
-                      ) : getSubCategories(selectedMainCategory).length === 0 ? (
-                        <p className="text-gray-400 text-center py-4">No sub-categories. Create one using the form above.</p>
-                      ) : (
-                        getSubCategories(selectedMainCategory).map(subCat => (
-                          <div key={subCat.id} className="bg-[#0A0E27] p-4 rounded-lg">
-                            {editingCategory === subCat.id ? (
-                              <div className="space-y-4">
-                                <div className="grid grid-cols-1 gap-2">
-                                  <Input
-                                    value={editCategoryForm.name || ""}
-                                    onChange={(e) => setEditCategoryForm({ ...editCategoryForm, name: e.target.value })}
-                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
-                                    placeholder="Name"
-                                  />
-                                  <Input
-                                    value={editCategoryForm.slug || ""}
-                                    onChange={(e) => setEditCategoryForm({ ...editCategoryForm, slug: e.target.value })}
-                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
-                                    placeholder="Slug"
-                                  />
-                                  <Input
-                                    value={editCategoryForm.description || ""}
-                                    onChange={(e) => setEditCategoryForm({ ...editCategoryForm, description: e.target.value })}
-                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
-                                    placeholder="Description"
-                                  />
-                                </div>
-                                <div className="flex gap-2">
-                                  <Button onClick={() => handleUpdateCategory(subCat.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
-                                  <Button onClick={() => setEditingCategory(null)} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex justify-between items-center">
-                                <div>
-                                  <h4 className="font-medium text-white">{subCat.name}</h4>
-                                  <p className="text-sm text-gray-400">{subCat.slug} {subCat.description && `• ${subCat.description}`}</p>
-                                </div>
-                                <div className="flex gap-2">
-                                  <Button onClick={() => { setEditingCategory(subCat.id); setEditCategoryForm(subCat); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
-                                  <Button onClick={() => handleDeleteCategory(subCat.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        ))
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
