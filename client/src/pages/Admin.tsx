@@ -279,7 +279,11 @@ export default function Admin() {
   const loadMessages = async (token?: string) => {
     try {
       console.log("[Admin] Loading messages...");
-      const headers = getAuthHeaders(token);
+      const headers: Record<string, string> = {
+        ...getAuthHeaders(token),
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache"
+      };
       const hasAuth = headers.Authorization && headers.Authorization !== "Bearer " && headers.Authorization !== "Bearer undefined";
       console.log("[Admin] Auth header present:", hasAuth, "Token value length:", (token || sessionStorage.getItem("lumina_admin_token") || "").length);
       
@@ -288,7 +292,11 @@ export default function Admin() {
         return;
       }
       
-      const response = await fetch("/api/contact-messages", { headers });
+      const cacheBuster = `?_=${Date.now()}`;
+      const response = await fetch(`/api/contact-messages${cacheBuster}`, { 
+        headers,
+        cache: "no-store"
+      });
       
       if (response.ok) {
         const data = await response.json();
