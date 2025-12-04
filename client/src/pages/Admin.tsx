@@ -192,9 +192,9 @@ export default function Admin() {
   // Site content editing
   const [editingContent, setEditingContent] = useState<Record<string, string>>({});
 
-  // Auth header helper - uses token from param or sessionStorage as fallback
+  // Auth header helper - uses token from param or localStorage/sessionStorage as fallback
   const getAuthHeaders = (token?: string) => {
-    const authToken = token || sessionStorage.getItem("lumina_admin_token") || "";
+    const authToken = token || localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token") || "";
     return {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${authToken}`
@@ -202,8 +202,16 @@ export default function Admin() {
   };
 
   useEffect(() => {
-    const token = sessionStorage.getItem("lumina_admin_token");
+    // Try localStorage first (more reliable on mobile), then sessionStorage as fallback
+    const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token");
+    console.log("[Admin] Checking stored token on mount:", token ? `found (${token.length} chars)` : "not found");
     if (token) {
+      // Ensure token is in localStorage for mobile reliability
+      try {
+        localStorage.setItem("lumina_admin_token", token);
+      } catch (e) {
+        console.warn("[Admin] localStorage not available");
+      }
       setAuthToken(token);
       setIsAuthenticated(true);
       loadAll(token);
@@ -212,7 +220,7 @@ export default function Admin() {
 
   const handleDataUpdate = useCallback((entity: string, action: string, data?: any) => {
     console.log(`[Admin] Real-time update: ${entity} ${action}`, data);
-    const token = sessionStorage.getItem("lumina_admin_token") || undefined;
+    const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token") || undefined;
     
     switch (entity) {
       case "portfolio":
@@ -245,7 +253,7 @@ export default function Admin() {
     
     // Fast polling for messages (every 10 seconds) for reliable cross-device sync
     const messageInterval = setInterval(() => {
-      const token = sessionStorage.getItem("lumina_admin_token");
+      const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token");
       if (token) {
         loadMessages(token);
       }
@@ -253,7 +261,7 @@ export default function Admin() {
     
     // Slower polling for other data (every 60 seconds)
     const refreshInterval = setInterval(() => {
-      const token = sessionStorage.getItem("lumina_admin_token");
+      const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token");
       loadAll(token || undefined);
     }, 60000);
     
@@ -285,7 +293,7 @@ export default function Admin() {
         "Pragma": "no-cache"
       };
       const hasAuth = headers.Authorization && headers.Authorization !== "Bearer " && headers.Authorization !== "Bearer undefined";
-      console.log("[Admin] Auth header present:", hasAuth, "Token value length:", (token || sessionStorage.getItem("lumina_admin_token") || "").length);
+      console.log("[Admin] Auth header present:", hasAuth, "Token value length:", (token || localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token") || "").length);
       
       if (!hasAuth) {
         console.error("[Admin] No valid auth token available");
@@ -305,6 +313,7 @@ export default function Admin() {
       } else if (response.status === 401) {
         console.error("[Admin] Authentication failed - token may be invalid");
         // Clear invalid session and prompt re-login
+        localStorage.removeItem("lumina_admin_token");
         sessionStorage.removeItem("lumina_admin_token");
         setIsAuthenticated(false);
         setAuthToken("");
@@ -398,14 +407,15 @@ export default function Admin() {
         const data = await response.json();
         console.log("[Admin] Login successful, token received:", data.token?.length, "chars");
         
-        // Try to save token and verify it was saved
+        // Try to save token to localStorage (more reliable on mobile) and sessionStorage as backup
         try {
+          localStorage.setItem("lumina_admin_token", data.token);
           sessionStorage.setItem("lumina_admin_token", data.token);
-          const savedToken = sessionStorage.getItem("lumina_admin_token");
-          console.log("[Admin] Token saved to sessionStorage:", savedToken === data.token ? "SUCCESS" : "FAILED");
+          const savedToken = localStorage.getItem("lumina_admin_token");
+          console.log("[Admin] Token saved to localStorage:", savedToken === data.token ? "SUCCESS" : "FAILED");
           
           if (savedToken !== data.token) {
-            console.error("[Admin] sessionStorage not working - possibly private browsing mode");
+            console.error("[Admin] localStorage not working - possibly private browsing mode");
             toast({ 
               title: "Warning", 
               description: "Private browsing detected - some features may not work properly",
@@ -413,7 +423,7 @@ export default function Admin() {
             });
           }
         } catch (storageError) {
-          console.error("[Admin] sessionStorage error:", storageError);
+          console.error("[Admin] Storage error:", storageError);
         }
         
         setAuthToken(data.token);
@@ -433,6 +443,7 @@ export default function Admin() {
   };
 
   const handleLogout = () => {
+    localStorage.removeItem("lumina_admin_token");
     sessionStorage.removeItem("lumina_admin_token");
     setAuthToken("");
     setIsAuthenticated(false);
@@ -2108,8 +2119,9 @@ export default function Admin() {
                     <span className="text-sm font-normal text-[#00D9FF]">({messages.length} total)</span>
                   </CardTitle>
                   <div className="text-xs text-gray-500 mt-2 p-2 bg-[#0A0E27] rounded">
-                    <div>Auth Token: {authToken ? `Yes (${authToken.length} chars)` : "NO - NOT LOGGED IN"}</div>
-                    <div>Session Token: {typeof window !== 'undefined' && sessionStorage.getItem("lumina_admin_token") ? `Yes (${sessionStorage.getItem("lumina_admin_token")?.length} chars)` : "NO"}</div>
+                    <div>Auth Token (React): {authToken ? `Yes (${authToken.length} chars)` : "NO - NOT LOGGED IN"}</div>
+                    <div>localStorage Token: {typeof window !== 'undefined' && localStorage.getItem("lumina_admin_token") ? `Yes (${localStorage.getItem("lumina_admin_token")?.length} chars)` : "NO"}</div>
+                    <div>sessionStorage Token: {typeof window !== 'undefined' && sessionStorage.getItem("lumina_admin_token") ? `Yes (${sessionStorage.getItem("lumina_admin_token")?.length} chars)` : "NO"}</div>
                     <div>Messages in state: {messages.length}</div>
                     <div>Is Authenticated: {isAuthenticated ? "Yes" : "No"}</div>
                   </div>
@@ -2120,7 +2132,7 @@ export default function Admin() {
                       <p className="text-gray-400 mb-4">No messages loaded.</p>
                       <Button 
                         onClick={() => {
-                          const token = sessionStorage.getItem("lumina_admin_token");
+                          const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token");
                           if (token) {
                             loadMessages(token);
                             toast({ title: "Refreshing messages..." });
