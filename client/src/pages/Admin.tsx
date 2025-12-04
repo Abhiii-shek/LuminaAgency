@@ -387,6 +387,7 @@ export default function Admin() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      console.log("[Admin] Attempting login...");
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -395,15 +396,38 @@ export default function Admin() {
       
       if (response.ok) {
         const data = await response.json();
-        sessionStorage.setItem("lumina_admin_token", data.token);
+        console.log("[Admin] Login successful, token received:", data.token?.length, "chars");
+        
+        // Try to save token and verify it was saved
+        try {
+          sessionStorage.setItem("lumina_admin_token", data.token);
+          const savedToken = sessionStorage.getItem("lumina_admin_token");
+          console.log("[Admin] Token saved to sessionStorage:", savedToken === data.token ? "SUCCESS" : "FAILED");
+          
+          if (savedToken !== data.token) {
+            console.error("[Admin] sessionStorage not working - possibly private browsing mode");
+            toast({ 
+              title: "Warning", 
+              description: "Private browsing detected - some features may not work properly",
+              variant: "destructive"
+            });
+          }
+        } catch (storageError) {
+          console.error("[Admin] sessionStorage error:", storageError);
+        }
+        
         setAuthToken(data.token);
         setIsAuthenticated(true);
-        loadAll(data.token);
+        console.log("[Admin] Loading data with token...");
+        await loadAll(data.token);
+        console.log("[Admin] Data load complete, messages count:", messages.length);
         toast({ title: "Welcome!", description: "Successfully logged in" });
       } else {
+        console.log("[Admin] Login failed, status:", response.status);
         toast({ title: "Error", description: "Invalid password", variant: "destructive" });
       }
     } catch (error) {
+      console.error("[Admin] Login error:", error);
       toast({ title: "Error", description: "Login failed", variant: "destructive" });
     }
   };
@@ -2083,8 +2107,11 @@ export default function Admin() {
                     <span>Contact Messages</span>
                     <span className="text-sm font-normal text-[#00D9FF]">({messages.length} total)</span>
                   </CardTitle>
-                  <div className="text-xs text-gray-500 mt-2">
-                    Auth: {authToken ? "Yes" : "No"} | Token: {(authToken || "").length} chars | Messages in state: {messages.length}
+                  <div className="text-xs text-gray-500 mt-2 p-2 bg-[#0A0E27] rounded">
+                    <div>Auth Token: {authToken ? `Yes (${authToken.length} chars)` : "NO - NOT LOGGED IN"}</div>
+                    <div>Session Token: {typeof window !== 'undefined' && sessionStorage.getItem("lumina_admin_token") ? `Yes (${sessionStorage.getItem("lumina_admin_token")?.length} chars)` : "NO"}</div>
+                    <div>Messages in state: {messages.length}</div>
+                    <div>Is Authenticated: {isAuthenticated ? "Yes" : "No"}</div>
                   </div>
                 </CardHeader>
                 <CardContent>
