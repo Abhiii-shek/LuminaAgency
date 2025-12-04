@@ -264,12 +264,23 @@ export default function Admin() {
 
   const loadMessages = async (token?: string) => {
     try {
-      const response = await fetch("/api/contact-messages", {
-        headers: getAuthHeaders(token)
-      });
-      if (response.ok) setMessages(await response.json());
+      console.log("[Admin] Loading messages...");
+      const headers = getAuthHeaders(token);
+      console.log("[Admin] Auth header present:", !!headers.Authorization);
+      
+      const response = await fetch("/api/contact-messages", { headers });
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log("[Admin] Messages loaded:", data.length);
+        setMessages(data);
+      } else {
+        console.error("[Admin] Failed to load messages, status:", response.status);
+        const errorText = await response.text().catch(() => "Unknown error");
+        console.error("[Admin] Error details:", errorText);
+      }
     } catch (error) {
-      console.error("Failed to load messages:", error);
+      console.error("[Admin] Failed to load messages:", error);
     }
   };
 
