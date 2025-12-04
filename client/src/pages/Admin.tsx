@@ -148,6 +148,9 @@ export default function Admin() {
   // File upload states
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadSpeed, setUploadSpeed] = useState<string>("");
+  const [uploadEta, setUploadEta] = useState<string>("");
+  const uploadAbortRef = useRef<XMLHttpRequest | null>(null);
   
   // Portfolio file upload
   const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
@@ -439,16 +442,84 @@ export default function Admin() {
     return null;
   };
 
-  const uploadFile = async (file: File): Promise<string | null> => {
+  const formatBytes = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  };
+
+  const formatTime = (seconds: number): string => {
+    if (seconds < 60) return `${Math.round(seconds)}s`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
+    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  };
+
+  const uploadFileWithProgress = (file: File, uploadURL: string): Promise<boolean> => {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      uploadAbortRef.current = xhr;
+      
+      let startTime = Date.now();
+      let lastLoaded = 0;
+      let lastTime = startTime;
+      
+      xhr.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable) {
+          const percent = Math.round((event.loaded / event.total) * 100);
+          setUploadProgress(percent);
+          
+          const now = Date.now();
+          const timeDiff = (now - lastTime) / 1000;
+          if (timeDiff > 0.5) {
+            const bytesDiff = event.loaded - lastLoaded;
+            const speed = bytesDiff / timeDiff;
+            setUploadSpeed(`${formatBytes(speed)}/s`);
+            
+            const remaining = event.total - event.loaded;
+            const eta = remaining / speed;
+            setUploadEta(formatTime(eta));
+            
+            lastLoaded = event.loaded;
+            lastTime = now;
+          }
+        }
+      });
+      
+      xhr.addEventListener('load', () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(true);
+        } else {
+          reject(new Error(`Upload failed with status ${xhr.status}`));
+        }
+      });
+      
+      xhr.addEventListener('error', () => reject(new Error('Network error during upload')));
+      xhr.addEventListener('abort', () => reject(new Error('Upload cancelled')));
+      
+      xhr.open('PUT', uploadURL, true);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.send(file);
+    });
+  };
+
+  const uploadFile = async (file: File, retries = 3): Promise<string | null> => {
     setUploading(true);
     setUploadProgress(0);
+    setUploadSpeed("");
+    setUploadEta("");
     
     try {
       const fileExtension = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
+      const isLargeFile = file.size > 10 * 1024 * 1024;
       
-      const progressInterval = setInterval(() => {
-        setUploadProgress(prev => Math.min(prev + 5, 40));
-      }, 100);
+      if (isLargeFile) {
+        toast({ 
+          title: "Uploading large file", 
+          description: `${formatBytes(file.size)} - this may take a moment...` 
+        });
+      }
       
       const uploadUrlResponse = await fetch("/api/objects/upload", {
         method: "POST",
@@ -462,7 +533,6 @@ export default function Admin() {
       if (!uploadUrlResponse.ok) {
         const errorData = await uploadUrlResponse.json();
         if (errorData.useLocal) {
-          clearInterval(progressInterval);
           const formData = new FormData();
           formData.append("file", file);
           const localResponse = await fetch("/api/upload", {
@@ -481,45 +551,62 @@ export default function Admin() {
       }
       
       const { uploadURL, objectPath } = await uploadUrlResponse.json();
-      setUploadProgress(50);
       
-      const uploadResponse = await fetch(uploadURL, {
-        method: "PUT",
-        body: file,
-        headers: {
-          "Content-Type": file.type || "application/octet-stream"
+      let lastError: Error | null = null;
+      for (let attempt = 0; attempt < retries; attempt++) {
+        try {
+          if (attempt > 0) {
+            const delay = Math.pow(2, attempt) * 1000;
+            toast({ title: "Retrying upload...", description: `Attempt ${attempt + 1} of ${retries}` });
+            await new Promise(r => setTimeout(r, delay));
+            setUploadProgress(0);
+          }
+          
+          await uploadFileWithProgress(file, uploadURL);
+          
+          setUploadProgress(100);
+          setUploadSpeed("");
+          setUploadEta("Finalizing...");
+          
+          const finalizeResponse = await fetch("/api/objects/finalize", {
+            method: "PUT",
+            headers: {
+              "Authorization": `Bearer ${authToken}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ uploadURL })
+          });
+          
+          if (!finalizeResponse.ok) {
+            console.warn("Failed to finalize upload, using object path anyway");
+          }
+          
+          return objectPath;
+        } catch (err: any) {
+          lastError = err;
+          if (err.message === 'Upload cancelled') throw err;
         }
-      });
-      
-      clearInterval(progressInterval);
-      
-      if (!uploadResponse.ok) {
-        throw new Error("Failed to upload file to cloud storage");
       }
       
-      setUploadProgress(80);
-      
-      const finalizeResponse = await fetch("/api/objects/finalize", {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${authToken}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ uploadURL })
-      });
-      
-      if (!finalizeResponse.ok) {
-        console.warn("Failed to finalize upload, using object path anyway");
-      }
-      
-      setUploadProgress(100);
-      return objectPath;
+      throw lastError || new Error("Upload failed after retries");
     } catch (error: any) {
-      toast({ title: "Upload Error", description: error.message, variant: "destructive" });
+      if (error.message !== 'Upload cancelled') {
+        toast({ title: "Upload Error", description: error.message, variant: "destructive" });
+      }
       return null;
     } finally {
       setUploading(false);
       setUploadProgress(0);
+      setUploadSpeed("");
+      setUploadEta("");
+      uploadAbortRef.current = null;
+    }
+  };
+
+  const cancelUpload = () => {
+    if (uploadAbortRef.current) {
+      uploadAbortRef.current.abort();
+      toast({ title: "Upload cancelled" });
     }
   };
 
@@ -1198,6 +1285,48 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-[#0A0E27] py-8">
+        {uploading && (
+          <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center">
+            <div className="bg-[#1a1f3a] rounded-lg p-6 max-w-md w-full mx-4 shadow-2xl border border-[#2a2f4a]">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-white font-semibold">Uploading File</h3>
+                <Button 
+                  onClick={cancelUpload} 
+                  size="sm" 
+                  variant="ghost" 
+                  className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                >
+                  <X className="w-4 h-4 mr-1" /> Cancel
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
+                <div className="w-full bg-[#0A0E27] rounded-full h-3 overflow-hidden">
+                  <div 
+                    className="bg-gradient-to-r from-[#00D9FF] to-[#FF6B6B] h-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+                
+                <div className="flex justify-between text-sm">
+                  <span className="text-[#00D9FF] font-medium">{uploadProgress}%</span>
+                  <div className="flex gap-4 text-gray-400">
+                    {uploadSpeed && <span>{uploadSpeed}</span>}
+                    {uploadEta && <span>ETA: {uploadEta}</span>}
+                  </div>
+                </div>
+                
+                {uploadProgress === 100 && uploadEta === "Finalizing..." && (
+                  <div className="flex items-center justify-center gap-2 text-gray-400">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Finalizing upload...</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold text-white">Admin Panel</h1>
