@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, X, Check, ImageIcon, FileText, Save, Star, Briefcase, Tag, MessageSquare, Wifi, WifiOff } from "lucide-react";
 import { format } from "date-fns";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { FileUploadBox } from "@/components/FileUploadBox";
 
 interface Message {
   id: string;
@@ -1484,20 +1485,29 @@ export default function Admin() {
                     </div>
                     
                     <div className="flex gap-2 mb-2">
-                      <Button type="button" size="sm" variant={portfolioUseFile ? "default" : "outline"} onClick={() => setPortfolioUseFile(true)}>Upload File</Button>
-                      <Button type="button" size="sm" variant={!portfolioUseFile ? "default" : "outline"} onClick={() => setPortfolioUseFile(false)}>Use URL</Button>
+                      <Button type="button" size="sm" variant={portfolioUseFile ? "default" : "outline"} onClick={() => setPortfolioUseFile(true)} className={portfolioUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}>
+                        <Upload className="w-4 h-4 mr-1" /> Upload File
+                      </Button>
+                      <Button type="button" size="sm" variant={!portfolioUseFile ? "default" : "outline"} onClick={() => setPortfolioUseFile(false)} className={!portfolioUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}>
+                        <Globe className="w-4 h-4 mr-1" /> Use URL
+                      </Button>
                     </div>
                     
                     {portfolioUseFile ? (
-                      <div className="space-y-2">
-                        <Input type="file" ref={portfolioInputRef} accept="image/*,video/mp4,video/webm" onChange={handlePortfolioFileSelect} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
-                        {portfolioPreview && (
-                          <div className="relative w-32 h-32">
-                            <img src={portfolioPreview} alt="Preview" className="w-full h-full object-cover rounded" />
-                            <Button onClick={clearPortfolioFile} size="sm" variant="destructive" className="absolute -top-2 -right-2 w-6 h-6 p-0"><X className="w-4 h-4" /></Button>
-                          </div>
-                        )}
-                      </div>
+                      <FileUploadBox
+                        previewUrl={portfolioPreview}
+                        onFileSelect={(file) => {
+                          setPortfolioFile(file);
+                          setPortfolioPreview(URL.createObjectURL(file));
+                          const isVid = file.type.startsWith("video/");
+                          setPortfolioForm({ ...portfolioForm, isVideo: isVid ? 1 : 0 });
+                        }}
+                        onClear={clearPortfolioFile}
+                        allowVideo={true}
+                        label="Upload"
+                        disabled={loading || uploading}
+                        testId="portfolio-upload"
+                      />
                     ) : (
                       <Input
                         placeholder="Image/Video URL"
@@ -1537,7 +1547,15 @@ export default function Admin() {
                                   ))}
                                 </SelectContent>
                               </Select>
-                              <Input type="file" accept="image/*,video/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setEditPortfolioFile(f); setEditPortfolioPreview(URL.createObjectURL(f)); }}} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                              <FileUploadBox
+                                currentUrl={item.image}
+                                previewUrl={editPortfolioPreview}
+                                onFileSelect={(f) => { setEditPortfolioFile(f); setEditPortfolioPreview(URL.createObjectURL(f)); }}
+                                onClear={() => { setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }}
+                                allowVideo={true}
+                                compact={true}
+                                testId={`edit-portfolio-${item.id}`}
+                              />
                               <div className="flex gap-2">
                                 <Button onClick={() => handleUpdatePortfolio(item.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
                                 <Button onClick={() => { setEditingPortfolio(null); setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
@@ -1614,20 +1632,27 @@ export default function Admin() {
                     />
                     
                     <div className="flex gap-2 mb-2">
-                      <Button type="button" size="sm" variant={serviceUseFile ? "default" : "outline"} onClick={() => setServiceUseFile(true)}>Upload Image</Button>
-                      <Button type="button" size="sm" variant={!serviceUseFile ? "default" : "outline"} onClick={() => setServiceUseFile(false)}>Use URL</Button>
+                      <Button type="button" size="sm" variant={serviceUseFile ? "default" : "outline"} onClick={() => setServiceUseFile(true)} className={serviceUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}>
+                        <Upload className="w-4 h-4 mr-1" /> Upload Image
+                      </Button>
+                      <Button type="button" size="sm" variant={!serviceUseFile ? "default" : "outline"} onClick={() => setServiceUseFile(false)} className={!serviceUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}>
+                        <Globe className="w-4 h-4 mr-1" /> Use URL
+                      </Button>
                     </div>
                     
                     {serviceUseFile ? (
-                      <div className="space-y-2">
-                        <Input type="file" ref={serviceInputRef} accept="image/*" onChange={handleServiceFileSelect} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
-                        {servicePreview && (
-                          <div className="relative w-32 h-32">
-                            <img src={servicePreview} alt="Preview" className="w-full h-full object-cover rounded" />
-                            <Button onClick={clearServiceFile} size="sm" variant="destructive" className="absolute -top-2 -right-2 w-6 h-6 p-0"><X className="w-4 h-4" /></Button>
-                          </div>
-                        )}
-                      </div>
+                      <FileUploadBox
+                        previewUrl={servicePreview}
+                        onFileSelect={(file) => {
+                          setServiceFile(file);
+                          setServicePreview(URL.createObjectURL(file));
+                        }}
+                        onClear={clearServiceFile}
+                        allowVideo={false}
+                        label="Upload"
+                        disabled={loading || uploading}
+                        testId="service-upload"
+                      />
                     ) : (
                       <Input
                         placeholder="Image URL (optional)"
@@ -1657,7 +1682,14 @@ export default function Admin() {
                                 <Input value={editServiceForm.featuresText ?? (service.features?.join(", ") || "")} onChange={(e) => setEditServiceForm({ ...editServiceForm, featuresText: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Features (comma-separated)" />
                               </div>
                               <Textarea value={editServiceForm.description || ""} onChange={(e) => setEditServiceForm({ ...editServiceForm, description: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" rows={3} />
-                              <Input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setEditServiceFile(f); setEditServicePreview(URL.createObjectURL(f)); }}} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                              <FileUploadBox
+                                currentUrl={service.imageUrl}
+                                previewUrl={editServicePreview}
+                                onFileSelect={(f) => { setEditServiceFile(f); setEditServicePreview(URL.createObjectURL(f)); }}
+                                onClear={() => { setEditServiceFile(null); if (editServicePreview) URL.revokeObjectURL(editServicePreview); setEditServicePreview(null); }}
+                                compact={true}
+                                testId={`edit-service-${service.id}`}
+                              />
                               <div className="flex gap-2">
                                 <Button onClick={() => handleUpdateService(service.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
                                 <Button onClick={() => { setEditingService(null); setEditServiceFile(null); if (editServicePreview) URL.revokeObjectURL(editServicePreview); setEditServicePreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
@@ -1743,20 +1775,27 @@ export default function Admin() {
                     />
                     
                     <div className="flex gap-2 mb-2">
-                      <Button type="button" size="sm" variant={testimonialUseFile ? "default" : "outline"} onClick={() => setTestimonialUseFile(true)}>Upload Avatar</Button>
-                      <Button type="button" size="sm" variant={!testimonialUseFile ? "default" : "outline"} onClick={() => setTestimonialUseFile(false)}>Use URL</Button>
+                      <Button type="button" size="sm" variant={testimonialUseFile ? "default" : "outline"} onClick={() => setTestimonialUseFile(true)} className={testimonialUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}>
+                        <Upload className="w-4 h-4 mr-1" /> Upload Avatar
+                      </Button>
+                      <Button type="button" size="sm" variant={!testimonialUseFile ? "default" : "outline"} onClick={() => setTestimonialUseFile(false)} className={!testimonialUseFile ? "bg-[#00D9FF] text-[#0A0E27]" : ""}>
+                        <Globe className="w-4 h-4 mr-1" /> Use URL
+                      </Button>
                     </div>
                     
                     {testimonialUseFile ? (
-                      <div className="space-y-2">
-                        <Input type="file" ref={testimonialInputRef} accept="image/*" onChange={handleTestimonialFileSelect} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
-                        {testimonialPreview && (
-                          <div className="relative w-16 h-16">
-                            <img src={testimonialPreview} alt="Preview" className="w-full h-full object-cover rounded-full" />
-                            <Button onClick={clearTestimonialFile} size="sm" variant="destructive" className="absolute -top-2 -right-2 w-6 h-6 p-0"><X className="w-4 h-4" /></Button>
-                          </div>
-                        )}
-                      </div>
+                      <FileUploadBox
+                        previewUrl={testimonialPreview}
+                        onFileSelect={(file) => {
+                          setTestimonialFile(file);
+                          setTestimonialPreview(URL.createObjectURL(file));
+                        }}
+                        onClear={clearTestimonialFile}
+                        allowVideo={false}
+                        label="Upload"
+                        disabled={loading || uploading}
+                        testId="testimonial-upload"
+                      />
                     ) : (
                       <Input
                         placeholder="Avatar URL (optional)"
@@ -1795,7 +1834,14 @@ export default function Admin() {
                                 </Select>
                               </div>
                               <Textarea value={editTestimonialForm.quote || ""} onChange={(e) => setEditTestimonialForm({ ...editTestimonialForm, quote: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" rows={3} />
-                              <Input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setEditTestimonialFile(f); setEditTestimonialPreview(URL.createObjectURL(f)); }}} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" />
+                              <FileUploadBox
+                                currentUrl={testimonial.avatarUrl}
+                                previewUrl={editTestimonialPreview}
+                                onFileSelect={(f) => { setEditTestimonialFile(f); setEditTestimonialPreview(URL.createObjectURL(f)); }}
+                                onClear={() => { setEditTestimonialFile(null); if (editTestimonialPreview) URL.revokeObjectURL(editTestimonialPreview); setEditTestimonialPreview(null); }}
+                                compact={true}
+                                testId={`edit-testimonial-${testimonial.id}`}
+                              />
                               <div className="flex gap-2">
                                 <Button onClick={() => handleUpdateTestimonial(testimonial.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
                                 <Button onClick={() => { setEditingTestimonial(null); setEditTestimonialFile(null); if (editTestimonialPreview) URL.revokeObjectURL(editTestimonialPreview); setEditTestimonialPreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
@@ -1885,34 +1931,18 @@ export default function Admin() {
                     </div>
                     
                     {clientLogoUseFile ? (
-                      <div className="space-y-2">
-                        <input
-                          ref={clientLogoInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleClientLogoFileSelect}
-                          className="hidden"
-                        />
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => clientLogoInputRef.current?.click()}
-                            className="border-dashed"
-                          >
-                            <Upload className="w-4 h-4 mr-2" />
-                            {clientLogoFile ? clientLogoFile.name : "Choose Logo"}
-                          </Button>
-                          {clientLogoFile && (
-                            <Button type="button" variant="ghost" size="sm" onClick={clearClientLogoFile}>
-                              <X className="w-4 h-4" />
-                            </Button>
-                          )}
-                        </div>
-                        {clientLogoPreview && (
-                          <img src={clientLogoPreview} alt="Preview" className="w-24 h-24 object-contain rounded bg-white/10" />
-                        )}
-                      </div>
+                      <FileUploadBox
+                        previewUrl={clientLogoPreview}
+                        onFileSelect={(file) => {
+                          setClientLogoFile(file);
+                          setClientLogoPreview(URL.createObjectURL(file));
+                        }}
+                        onClear={clearClientLogoFile}
+                        allowVideo={false}
+                        label="Choose Logo"
+                        disabled={loading}
+                        testId="client-logo-upload"
+                      />
                     ) : (
                       <div className="space-y-2">
                         <Input
