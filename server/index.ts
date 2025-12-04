@@ -74,6 +74,10 @@ app.use((req, res, next) => {
     throw err;
   });
 
+  // Initialize WebSocket BEFORE Vite to ensure upgrade handler is registered first
+  // Uses noServer mode to only handle /ws path, letting Vite handle /vite-hmr
+  wsManager.initialize(httpServer);
+
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
@@ -89,8 +93,6 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
-  
-  wsManager.initialize(httpServer);
   
   httpServer.listen(
     {

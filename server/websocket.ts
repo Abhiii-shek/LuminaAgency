@@ -1,5 +1,6 @@
 import { WebSocketServer, WebSocket } from "ws";
-import type { Server } from "http";
+import type { Server, IncomingMessage } from "http";
+import type { Duplex } from "stream";
 
 interface WSMessage {
   type: string;
@@ -11,7 +12,17 @@ class WebSocketManager {
   private clients: Set<WebSocket> = new Set();
 
   initialize(server: Server) {
-    this.wss = new WebSocketServer({ server, path: "/ws" });
+    this.wss = new WebSocketServer({ noServer: true });
+
+    server.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+      const pathname = new URL(request.url || "", `http://${request.headers.host}`).pathname;
+      
+      if (pathname === "/ws") {
+        this.wss!.handleUpgrade(request, socket, head, (ws) => {
+          this.wss!.emit("connection", ws, request);
+        });
+      }
+    });
 
     this.wss.on("connection", (ws: WebSocket) => {
       console.log("[WebSocket] Client connected");
@@ -39,7 +50,7 @@ class WebSocketManager {
       ws.send(JSON.stringify({ type: "connected", payload: { timestamp: Date.now() } }));
     });
 
-    console.log("[WebSocket] Server initialized");
+    console.log("[WebSocket] Server initialized on /ws path (noServer mode)");
   }
 
   private handleMessage(ws: WebSocket, message: WSMessage) {
