@@ -1,9 +1,157 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { Play, Loader2 } from "lucide-react";
+import { Play, Loader2, Film } from "lucide-react";
 import { VideoModal } from "@/components/VideoPlayer";
+
+const YOUTUBE_THUMBNAIL_RESOLUTIONS = [
+  'maxresdefault',
+  'sddefault', 
+  'hqdefault',
+  'mqdefault',
+  'default'
+];
+
+interface VideoThumbnailProps {
+  src: string;
+  alt: string;
+  type: 'youtube' | 'vimeo' | 'drive' | 'direct' | 'invalid';
+  videoId?: string;
+  isHovered?: boolean;
+  onLoad?: () => void;
+}
+
+function VideoThumbnail({ src, alt, type, videoId, isHovered, onLoad }: VideoThumbnailProps) {
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fallbackIndex, setFallbackIndex] = useState(0);
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    setIsLoading(true);
+    setFallbackIndex(0);
+    setVideoLoaded(false);
+    
+    if (type === 'youtube' && videoId) {
+      setThumbnailUrl(`https://img.youtube.com/vi/${videoId}/${YOUTUBE_THUMBNAIL_RESOLUTIONS[0]}.jpg`);
+    } else if (type === 'vimeo' && videoId) {
+      setThumbnailUrl(null);
+      fetch(`https://vimeo.com/api/oembed.json?url=https://vimeo.com/${videoId}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.thumbnail_url) {
+            const highResThumbnail = data.thumbnail_url.replace(/_\d+x\d+/, '_1280x720');
+            setThumbnailUrl(highResThumbnail);
+          }
+          setIsLoading(false);
+        })
+        .catch(() => {
+          setIsLoading(false);
+        });
+    } else if (type === 'drive' && videoId) {
+      setThumbnailUrl(`https://drive.google.com/thumbnail?id=${videoId}&sz=w1000`);
+    } else if (type === 'direct') {
+      setThumbnailUrl(null);
+    }
+  }, [src, type, videoId]);
+
+  const handleImageError = useCallback(() => {
+    if (type === 'youtube' && videoId && fallbackIndex < YOUTUBE_THUMBNAIL_RESOLUTIONS.length - 1) {
+      const nextIndex = fallbackIndex + 1;
+      setFallbackIndex(nextIndex);
+      setThumbnailUrl(`https://img.youtube.com/vi/${videoId}/${YOUTUBE_THUMBNAIL_RESOLUTIONS[nextIndex]}.jpg`);
+    } else {
+      setThumbnailUrl(null);
+      setIsLoading(false);
+    }
+  }, [type, videoId, fallbackIndex]);
+
+  const handleImageLoad = useCallback(() => {
+    setIsLoading(false);
+    onLoad?.();
+  }, [onLoad]);
+
+  const handleVideoLoadedData = useCallback(() => {
+    setVideoLoaded(true);
+    setIsLoading(false);
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0.5;
+    }
+  }, []);
+
+  if (type === 'direct') {
+    return (
+      <div className="w-full h-full relative bg-gradient-to-br from-purple-900/30 to-cyan-900/30">
+        {(isLoading || !videoLoaded) && (
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center z-10">
+            <div className="text-center">
+              <Film className="w-12 h-12 text-white/50 mx-auto mb-2" />
+              <Loader2 className="w-6 h-6 text-cyan-400 animate-spin mx-auto" />
+              <p className="text-white/40 text-xs mt-2">Loading preview...</p>
+            </div>
+          </div>
+        )}
+        <video
+          ref={videoRef}
+          src={src + '#t=0.5'}
+          className={`w-full h-full object-cover transition-opacity duration-300 ${videoLoaded ? 'opacity-100' : 'opacity-0'}`}
+          muted
+          playsInline
+          preload="metadata"
+          onLoadedData={handleVideoLoadedData}
+          onError={() => {
+            setIsLoading(false);
+            setVideoLoaded(true);
+          }}
+        />
+        {isHovered && videoLoaded && (
+          <video
+            src={src}
+            className="absolute inset-0 w-full h-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-full relative">
+      {isLoading && (
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center z-10">
+          <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+        </div>
+      )}
+      {thumbnailUrl ? (
+        <img
+          src={thumbnailUrl}
+          alt={alt}
+          className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-110 ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+          loading="lazy"
+          decoding="async"
+          onLoad={handleImageLoad}
+          onError={handleImageError}
+        />
+      ) : !isLoading && (
+        <div className="w-full h-full bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center">
+          <div className="text-center">
+            <div className={`${type === 'vimeo' ? 'bg-blue-500' : type === 'drive' ? 'bg-yellow-500' : 'bg-cyan-500'} rounded-full p-6 mb-2 inline-block`}>
+              <Play className="w-12 h-12 text-white fill-white" />
+            </div>
+            <p className="text-white/70 text-sm">
+              {type === 'vimeo' ? 'Vimeo Video' : type === 'drive' ? 'Google Drive Video' : 'Video'}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface PortfolioCategory {
   id: string;
@@ -24,8 +172,8 @@ interface PortfolioItem {
   createdAt?: string;
 }
 
-const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'direct' | 'invalid'; embedUrl: string | null; thumbnail: string | null } => {
-  if (!url) return { type: 'invalid', embedUrl: null, thumbnail: null };
+const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'direct' | 'invalid'; embedUrl: string | null; thumbnail: string | null; videoId: string | null } => {
+  if (!url) return { type: 'invalid', embedUrl: null, thumbnail: null, videoId: null };
   
   const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   if (youtubeMatch) {
@@ -33,7 +181,8 @@ const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'd
     return {
       type: 'youtube',
       embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1`,
-      thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
+      thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      videoId
     };
   }
   
@@ -43,7 +192,8 @@ const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'd
     return {
       type: 'vimeo',
       embedUrl: `https://player.vimeo.com/video/${videoId}?autoplay=1`,
-      thumbnail: null
+      thumbnail: null,
+      videoId
     };
   }
   
@@ -53,15 +203,16 @@ const detectVideoUrl = (url: string): { type: 'youtube' | 'vimeo' | 'drive' | 'd
     return {
       type: 'drive',
       embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
-      thumbnail: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`
+      thumbnail: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`,
+      videoId: fileId
     };
   }
   
   if (url.match(/\.(mp4|webm|mov|avi)(\?.*)?$/i) || url.includes('/objects/')) {
-    return { type: 'direct', embedUrl: url, thumbnail: null };
+    return { type: 'direct', embedUrl: url, thumbnail: null, videoId: null };
   }
   
-  return { type: 'invalid', embedUrl: null, thumbnail: null };
+  return { type: 'invalid', embedUrl: null, thumbnail: null, videoId: null };
 };
 
 export default function Portfolio() {
@@ -283,78 +434,15 @@ export default function Portfolio() {
                       const videoInfo = detectVideoUrl(item.image);
                       const isExternal = videoInfo.type === 'youtube' || videoInfo.type === 'vimeo' || videoInfo.type === 'drive';
                       
-                      if (isExternal && videoInfo.thumbnail) {
-                        return (
-                          <>
-                            <img
-                              src={videoInfo.thumbnail}
-                              alt={item.title}
-                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = '/placeholder.svg';
-                              }}
-                            />
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                              <motion.div
-                                initial={{ scale: 0.8, opacity: 0.8 }}
-                                animate={{ 
-                                  scale: hoveredVideoId === item.id ? 0.9 : 1,
-                                  opacity: hoveredVideoId === item.id ? 0.6 : 0.9 
-                                }}
-                                className={`${videoInfo.type === 'youtube' ? 'bg-red-600' : videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'} backdrop-blur-sm rounded-full p-4 shadow-lg`}
-                              >
-                                <Play className="w-8 h-8 text-white fill-white" />
-                              </motion.div>
-                            </div>
-                            {videoInfo.type && (
-                              <span className={`absolute top-2 right-2 text-xs px-2 py-1 rounded ${
-                                videoInfo.type === 'youtube' ? 'bg-red-600' : 
-                                videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'
-                              } text-white font-medium`}>
-                                {videoInfo.type === 'youtube' ? 'YouTube' : videoInfo.type === 'vimeo' ? 'Vimeo' : 'Drive'}
-                              </span>
-                            )}
-                          </>
-                        );
-                      }
-                      
-                      if (isExternal && !videoInfo.thumbnail) {
-                        return (
-                          <>
-                            <div className="w-full h-full bg-gradient-to-br from-blue-900/50 to-purple-900/50 flex items-center justify-center">
-                              <div className="text-center">
-                                <div className={`${videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'} rounded-full p-6 mb-2 inline-block`}>
-                                  <Play className="w-12 h-12 text-white fill-white" />
-                                </div>
-                                <p className="text-white/70 text-sm">{videoInfo.type === 'vimeo' ? 'Vimeo Video' : 'Google Drive Video'}</p>
-                              </div>
-                            </div>
-                          </>
-                        );
-                      }
-                      
                       return (
                         <>
-                          {hoveredVideoId === item.id ? (
-                            <video
-                              src={item.image}
-                              className="w-full h-full object-cover"
-                              autoPlay
-                              muted
-                              loop
-                              playsInline
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center">
-                              <video
-                                src={item.image}
-                                className="w-full h-full object-cover"
-                                muted
-                                playsInline
-                                preload="metadata"
-                              />
-                            </div>
-                          )}
+                          <VideoThumbnail
+                            src={item.image}
+                            alt={item.title}
+                            type={videoInfo.type}
+                            videoId={videoInfo.videoId || undefined}
+                            isHovered={hoveredVideoId === item.id}
+                          />
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <motion.div
                               initial={{ scale: 0.8, opacity: 0.8 }}
@@ -362,11 +450,24 @@ export default function Portfolio() {
                                 scale: hoveredVideoId === item.id ? 0.9 : 1,
                                 opacity: hoveredVideoId === item.id ? 0.6 : 0.9 
                               }}
-                              className="bg-cyan-500/80 backdrop-blur-sm rounded-full p-4 shadow-lg shadow-cyan-500/40"
+                              className={`${
+                                videoInfo.type === 'youtube' ? 'bg-red-600' : 
+                                videoInfo.type === 'vimeo' ? 'bg-blue-500' : 
+                                videoInfo.type === 'drive' ? 'bg-yellow-500' : 
+                                'bg-cyan-500/80 shadow-cyan-500/40'
+                              } backdrop-blur-sm rounded-full p-4 shadow-lg`}
                             >
                               <Play className="w-8 h-8 text-white fill-white" />
                             </motion.div>
                           </div>
+                          {isExternal && (
+                            <span className={`absolute top-2 right-2 text-xs px-2 py-1 rounded ${
+                              videoInfo.type === 'youtube' ? 'bg-red-600' : 
+                              videoInfo.type === 'vimeo' ? 'bg-blue-500' : 'bg-yellow-500'
+                            } text-white font-medium z-20`}>
+                              {videoInfo.type === 'youtube' ? 'YouTube' : videoInfo.type === 'vimeo' ? 'Vimeo' : 'Drive'}
+                            </span>
+                          )}
                         </>
                       );
                     })()
@@ -375,6 +476,8 @@ export default function Portfolio() {
                       src={item.image}
                       alt={item.title}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      loading="lazy"
+                      decoding="async"
                     />
                   )}
                   
