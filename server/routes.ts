@@ -6,6 +6,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { wsManager } from "./websocket";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), "attached_assets", "uploads");
@@ -150,6 +151,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid category data" });
       }
       const category = await storage.createPortfolioCategory(validation.data);
+      wsManager.broadcastDataUpdate("categories", "create", category);
       res.status(201).json(category);
     } catch (error) {
       res.status(500).json({ error: "Failed to create portfolio category" });
@@ -166,6 +168,7 @@ export async function registerRoutes(
       if (!category) {
         return res.status(404).json({ error: "Category not found" });
       }
+      wsManager.broadcastDataUpdate("categories", "update", category);
       res.json(category);
     } catch (error) {
       res.status(500).json({ error: "Failed to update portfolio category" });
@@ -175,6 +178,7 @@ export async function registerRoutes(
   app.delete("/api/portfolio-categories/:id", adminAuth, async (req, res) => {
     try {
       await storage.deletePortfolioCategory(req.params.id);
+      wsManager.broadcastDataUpdate("categories", "delete", { id: req.params.id });
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete portfolio category" });
@@ -216,6 +220,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid portfolio item data" });
       }
       const item = await storage.createPortfolioItem(validation.data);
+      wsManager.broadcastDataUpdate("portfolio", "create", item);
       res.status(201).json(item);
     } catch (error) {
       res.status(500).json({ error: "Failed to create portfolio item" });
@@ -232,6 +237,7 @@ export async function registerRoutes(
       if (!item) {
         return res.status(404).json({ error: "Portfolio item not found" });
       }
+      wsManager.broadcastDataUpdate("portfolio", "update", item);
       res.json(item);
     } catch (error) {
       res.status(500).json({ error: "Failed to update portfolio item" });
@@ -241,6 +247,7 @@ export async function registerRoutes(
   app.delete("/api/portfolio/:id", adminAuth, async (req, res) => {
     try {
       await storage.deletePortfolioItem(req.params.id);
+      wsManager.broadcastDataUpdate("portfolio", "delete", { id: req.params.id });
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete portfolio item" });
@@ -264,6 +271,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid service data" });
       }
       const service = await storage.createService(validation.data);
+      wsManager.broadcastDataUpdate("services", "create", service);
       res.status(201).json(service);
     } catch (error) {
       res.status(500).json({ error: "Failed to create service" });
@@ -280,6 +288,7 @@ export async function registerRoutes(
       if (!service) {
         return res.status(404).json({ error: "Service not found" });
       }
+      wsManager.broadcastDataUpdate("services", "update", service);
       res.json(service);
     } catch (error) {
       res.status(500).json({ error: "Failed to update service" });
@@ -289,6 +298,7 @@ export async function registerRoutes(
   app.delete("/api/services/:id", adminAuth, async (req, res) => {
     try {
       await storage.deleteService(req.params.id);
+      wsManager.broadcastDataUpdate("services", "delete", { id: req.params.id });
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete service" });
@@ -312,6 +322,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid testimonial data" });
       }
       const testimonial = await storage.createTestimonial(validation.data);
+      wsManager.broadcastDataUpdate("testimonials", "create", testimonial);
       res.status(201).json(testimonial);
     } catch (error) {
       res.status(500).json({ error: "Failed to create testimonial" });
@@ -328,6 +339,7 @@ export async function registerRoutes(
       if (!testimonial) {
         return res.status(404).json({ error: "Testimonial not found" });
       }
+      wsManager.broadcastDataUpdate("testimonials", "update", testimonial);
       res.json(testimonial);
     } catch (error) {
       res.status(500).json({ error: "Failed to update testimonial" });
@@ -337,6 +349,7 @@ export async function registerRoutes(
   app.delete("/api/testimonials/:id", adminAuth, async (req, res) => {
     try {
       await storage.deleteTestimonial(req.params.id);
+      wsManager.broadcastDataUpdate("testimonials", "delete", { id: req.params.id });
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete testimonial" });
@@ -360,6 +373,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid client logo data" });
       }
       const logo = await storage.createClientLogo(validation.data);
+      wsManager.broadcastDataUpdate("clientLogos", "create", logo);
       res.status(201).json(logo);
     } catch (error) {
       res.status(500).json({ error: "Failed to create client logo" });
@@ -376,6 +390,7 @@ export async function registerRoutes(
       if (!logo) {
         return res.status(404).json({ error: "Client logo not found" });
       }
+      wsManager.broadcastDataUpdate("clientLogos", "update", logo);
       res.json(logo);
     } catch (error) {
       res.status(500).json({ error: "Failed to update client logo" });
@@ -385,6 +400,7 @@ export async function registerRoutes(
   app.delete("/api/client-logos/:id", adminAuth, async (req, res) => {
     try {
       await storage.deleteClientLogo(req.params.id);
+      wsManager.broadcastDataUpdate("clientLogos", "delete", { id: req.params.id });
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete client logo" });
@@ -480,6 +496,7 @@ export async function registerRoutes(
     try {
       const data = insertContactMessageSchema.parse(req.body);
       const message = await storage.createContactMessage(data);
+      wsManager.broadcastDataUpdate("messages", "create", message);
       res.status(201).json(message);
     } catch (error: any) {
       if (error.name === "ZodError") {
@@ -493,6 +510,7 @@ export async function registerRoutes(
   app.delete("/api/contact-messages/:id", adminAuth, async (req, res) => {
     try {
       await storage.deleteContactMessage(req.params.id);
+      wsManager.broadcastDataUpdate("messages", "delete", { id: req.params.id });
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete contact message" });

@@ -1,0 +1,191 @@
+1. Sub-Category List Fix
+
+Sub-category dropdown is visible but not showing any values.
+
+Fix API & database connection so:
+
+When admin adds a new category → sub-category should appear instantly.
+
+Sub-category list must sync across:
+
+All devices
+
+All browsers
+
+Admin panel & website frontend
+
+✅ 2. Image & Video Not Showing on Other Devices (CRITICAL FIX)
+
+Currently:
+
+Images/videos uploaded from one device do NOT appear on other devices/browsers.
+
+This means uploads are using local storage, which is wrong.
+
+✅ REQUIRED FIX:
+
+Move all uploads to cloud storage (ANY ONE is fine):
+
+Firebase Storage
+
+AWS S3
+
+Cloudinary (RECOMMENDED)
+
+✅ After Fix:
+
+Any image/video uploaded from:
+
+Mobile
+
+Laptop
+
+Any browser
+→ MUST be visible instantly on:
+
+Website frontend
+
+Admin panel
+
+All devices & browsers
+
+✅ 3. Device Upload Button MUST Always Be Visible
+
+Wherever there is:
+
+Image upload
+
+Video upload
+
+Banner upload
+
+Portfolio upload
+
+✅ MUST ALWAYS SHOW:
+
+"Upload from Device" button
+
+Native file picker always visible
+
+Preview before save
+
+Replace option
+
+Delete option
+
+Multi-file upload support
+
+✅ 4. Video Rendering + Preview Fix
+
+Currently:
+
+Videos are not rendering properly.
+
+No preview.
+
+✅ REQUIRED:
+
+Video should:
+
+Show preview thumbnail
+
+Play on hover
+
+Open with controls on click
+
+Work on:
+
+Mobile
+
+Desktop
+
+Admin panel
+
+Website frontend
+
+✅ 5. Messages Not Syncing Across Devices
+
+Currently:
+
+Messages are only visible on the device where they were sent.
+
+Other devices cannot see them.
+
+✅ REQUIRED:
+
+Messages should be stored in database (not local state).
+
+Messages must:
+
+Sync across all devices
+
+Sync across all browsers
+
+Appear in real-time for:
+
+Website user
+
+Admin panel
+
+✅ Use:
+
+Firebase Realtime DB / Firestore
+
+OR MongoDB + Socket.io (recommended)
+
+✅ 6. Real-Time Live Sync System
+
+Apply real-time sync for:
+
+Category & sub-category
+
+Images & videos
+
+Portfolio
+
+Messages
+
+Admin content updates
+
+✅ Use:
+
+WebSockets / Socket.io
+
+OR Firebase real-time listeners
+
+✅ 7. Proper Rendering in Admin + Website
+
+If admin uploads content on:
+
+Any device
+→ It must instantly appear on:
+
+Website frontend
+
+Admin panel
+
+Without refresh (live update)
+
+✅ 8. Delete Button Must Work Across Devices
+
+When admin deletes:
+
+Image
+
+Video
+
+Message
+
+✅ It must:
+
+Delete from cloud storage
+
+Delete from database
+
+Instantly disappear from:
+
+All devices
+
+All browsers
+
+Admin panel & website

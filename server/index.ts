@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import path from "path";
+import { wsManager } from "./websocket";
 
 const app = express();
 const httpServer = createServer(app);
@@ -88,6 +89,9 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
+  
+  wsManager.initialize(httpServer);
+  
   httpServer.listen(
     {
       port,
