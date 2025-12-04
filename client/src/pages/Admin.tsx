@@ -212,6 +212,7 @@ export default function Admin() {
 
   const handleDataUpdate = useCallback((entity: string, action: string, data?: any) => {
     console.log(`[Admin] Real-time update: ${entity} ${action}`, data);
+    const token = sessionStorage.getItem("lumina_admin_token") || undefined;
     
     switch (entity) {
       case "portfolio":
@@ -230,10 +231,10 @@ export default function Admin() {
         loadClientLogos();
         break;
       case "messages":
-        loadMessages();
+        loadMessages(token);
         break;
       default:
-        loadAll();
+        loadAll(token);
     }
   }, []);
 
@@ -242,11 +243,24 @@ export default function Admin() {
   useEffect(() => {
     if (!isAuthenticated) return;
     
+    // Fast polling for messages (every 10 seconds) for reliable cross-device sync
+    const messageInterval = setInterval(() => {
+      const token = sessionStorage.getItem("lumina_admin_token");
+      if (token) {
+        loadMessages(token);
+      }
+    }, 10000);
+    
+    // Slower polling for other data (every 60 seconds)
     const refreshInterval = setInterval(() => {
-      loadAll();
+      const token = sessionStorage.getItem("lumina_admin_token");
+      loadAll(token || undefined);
     }, 60000);
     
-    return () => clearInterval(refreshInterval);
+    return () => {
+      clearInterval(messageInterval);
+      clearInterval(refreshInterval);
+    };
   }, [isAuthenticated]);
 
   const loadAll = async (token?: string) => {
@@ -266,7 +280,13 @@ export default function Admin() {
     try {
       console.log("[Admin] Loading messages...");
       const headers = getAuthHeaders(token);
-      console.log("[Admin] Auth header present:", !!headers.Authorization);
+      const hasAuth = headers.Authorization && headers.Authorization !== "Bearer " && headers.Authorization !== "Bearer undefined";
+      console.log("[Admin] Auth header present:", hasAuth, "Token value length:", (token || sessionStorage.getItem("lumina_admin_token") || "").length);
+      
+      if (!hasAuth) {
+        console.error("[Admin] No valid auth token available");
+        return;
+      }
       
       const response = await fetch("/api/contact-messages", { headers });
       
@@ -274,10 +294,19 @@ export default function Admin() {
         const data = await response.json();
         console.log("[Admin] Messages loaded:", data.length);
         setMessages(data);
+      } else if (response.status === 401) {
+        console.error("[Admin] Authentication failed - token may be invalid");
+        // Clear invalid session and prompt re-login
+        sessionStorage.removeItem("lumina_admin_token");
+        setIsAuthenticated(false);
+        setAuthToken("");
+        toast({ 
+          title: "Session Expired", 
+          description: "Please log in again to view messages",
+          variant: "destructive"
+        });
       } else {
         console.error("[Admin] Failed to load messages, status:", response.status);
-        const errorText = await response.text().catch(() => "Unknown error");
-        console.error("[Admin] Error details:", errorText);
       }
     } catch (error) {
       console.error("[Admin] Failed to load messages:", error);
