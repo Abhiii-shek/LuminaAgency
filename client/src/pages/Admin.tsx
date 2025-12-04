@@ -2075,10 +2075,31 @@ export default function Admin() {
                     <span>Contact Messages</span>
                     <span className="text-sm font-normal text-[#00D9FF]">({messages.length} total)</span>
                   </CardTitle>
+                  <div className="text-xs text-gray-500 mt-2">
+                    Auth: {authToken ? "Yes" : "No"} | Token: {(authToken || "").length} chars | Messages in state: {messages.length}
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {messages.length === 0 ? (
-                    <p className="text-gray-400 text-center py-8">No messages yet. If messages should appear here, try refreshing the page (Ctrl+Shift+R).</p>
+                    <div className="text-center py-8">
+                      <p className="text-gray-400 mb-4">No messages loaded.</p>
+                      <Button 
+                        onClick={() => {
+                          const token = sessionStorage.getItem("lumina_admin_token");
+                          if (token) {
+                            loadMessages(token);
+                            toast({ title: "Refreshing messages..." });
+                          } else {
+                            toast({ title: "Not logged in", description: "Please log in to view messages", variant: "destructive" });
+                          }
+                        }}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <RotateCcw className="w-4 h-4 mr-2" />
+                        Reload Messages
+                      </Button>
+                    </div>
                   ) : (
                     <div className="space-y-4">
                       {messages.map(msg => (
