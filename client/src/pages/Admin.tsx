@@ -208,6 +208,16 @@ export default function Admin() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    
+    const refreshInterval = setInterval(() => {
+      loadAll();
+    }, 30000);
+    
+    return () => clearInterval(refreshInterval);
+  }, [isAuthenticated]);
+
   const loadAll = async (token?: string) => {
     await Promise.all([
       loadMessages(token),
