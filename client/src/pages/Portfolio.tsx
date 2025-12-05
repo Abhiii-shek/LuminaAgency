@@ -5,7 +5,6 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import { SEO } from "@/components/SEO";
 import { Play, Loader2, Film } from "lucide-react";
 import { VideoModal } from "@/components/VideoPlayer";
-import { HeroGeometric } from "@/components/ui/shape-landing-hero";
 
 const YOUTUBE_THUMBNAIL_RESOLUTIONS = [
   'maxresdefault',
@@ -295,12 +294,19 @@ export default function Portfolio() {
         description="Explore our creative portfolio showcasing website development, graphic design, video editing, and more." 
       />
       {/* Hero Section */}
-      <div className="relative -mx-4 md:-mx-6">
-        <HeroGeometric
-          badge="Creative Showcase"
-          title1="Our Portfolio"
-          title2="of Excellence"
-        />
+      <div className="relative py-24 border-b border-white/[0.08]">
+        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.03] via-transparent to-purple-500/[0.03]" />
+        
+        <div className="container px-4 md:px-6 text-center relative z-10">
+          <ScrollReveal variant="fadeUp">
+            <h1 className="font-serif text-5xl md:text-6xl font-medium mb-4 text-white">
+              Our Portfolio
+            </h1>
+            <p className="text-lg text-white/60 max-w-2xl mx-auto">
+              Explore our work across all our creative services.
+            </p>
+          </ScrollReveal>
+        </div>
       </div>
 
       {/* Filter Tabs */}
