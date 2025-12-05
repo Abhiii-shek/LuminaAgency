@@ -1,7 +1,9 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
+import crypto from "crypto";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { storage } from "./storage";
 import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema, insertContactMessageSchema } from "@shared/schema";
 import multer from "multer";
@@ -68,8 +70,43 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
-const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 10);
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  console.warn("WARNING: ADMIN_PASSWORD not set. Using insecure default. Set ADMIN_PASSWORD in production!");
+}
+const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD || "admin", 10);
+
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  console.warn("WARNING: JWT_SECRET not set. Tokens will be invalidated on restart. Set JWT_SECRET in production!");
+}
+const JWT_SECRET_ACTUAL = JWT_SECRET || crypto.randomBytes(64).toString("hex");
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "24h";
+
+interface JWTPayload {
+  role: string;
+  iat?: number;
+  exp?: number;
+}
+
+const generateToken = (): string => {
+  return jwt.sign(
+    { role: "admin", iss: "lumina-agency", aud: "lumina-admin" }, 
+    JWT_SECRET_ACTUAL, 
+    { expiresIn: JWT_EXPIRES_IN }
+  );
+};
+
+const verifyToken = (token: string): JWTPayload | null => {
+  try {
+    return jwt.verify(token, JWT_SECRET_ACTUAL, {
+      issuer: "lumina-agency",
+      audience: "lumina-admin",
+    }) as JWTPayload;
+  } catch {
+    return null;
+  }
+};
 
 const adminAuth = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
@@ -78,9 +115,12 @@ const adminAuth = (req: Request, res: Response, next: NextFunction) => {
   }
   
   const token = authHeader.substring(7);
-  if (!bcrypt.compareSync(token, ADMIN_PASSWORD_HASH) && token !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: "Invalid credentials" });
+  const decoded = verifyToken(token);
+  
+  if (!decoded || decoded.role !== "admin") {
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
+  
   next();
 };
 
@@ -124,10 +164,27 @@ export async function registerRoutes(
       return res.status(400).json({ error: "Password is required" });
     }
     
-    if (bcrypt.compareSync(password, ADMIN_PASSWORD_HASH) || password === ADMIN_PASSWORD) {
-      res.json({ success: true, token: ADMIN_PASSWORD });
+    if (bcrypt.compareSync(password, ADMIN_PASSWORD_HASH)) {
+      const token = generateToken();
+      res.json({ success: true, token });
     } else {
       res.status(401).json({ error: "Invalid password" });
+    }
+  });
+  
+  app.post("/api/admin/verify", (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ valid: false });
+    }
+    
+    const token = authHeader.substring(7);
+    const decoded = verifyToken(token);
+    
+    if (decoded && decoded.role === "admin") {
+      res.json({ valid: true });
+    } else {
+      res.status(401).json({ valid: false });
     }
   });
 

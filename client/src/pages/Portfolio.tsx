@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { SEO } from "@/components/SEO";
 import { Play, Loader2, Film } from "lucide-react";
 import { VideoModal } from "@/components/VideoPlayer";
 
@@ -288,6 +289,10 @@ export default function Portfolio() {
 
   return (
     <Layout>
+      <SEO 
+        title="Portfolio" 
+        description="Explore our creative portfolio showcasing website development, graphic design, video editing, and more." 
+      />
       {/* Hero Section */}
       <div className="relative py-24 border-b border-white/[0.08]">
         <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.03] via-transparent to-purple-500/[0.03]" />
