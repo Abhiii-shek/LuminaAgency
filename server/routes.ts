@@ -70,13 +70,21 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
+const isProduction = process.env.NODE_ENV === "production";
+
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD && isProduction) {
+  throw new Error("ADMIN_PASSWORD environment variable is required in production");
+}
 if (!ADMIN_PASSWORD) {
   console.warn("WARNING: ADMIN_PASSWORD not set. Using insecure default. Set ADMIN_PASSWORD in production!");
 }
 const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD || "admin", 10);
 
 const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET && isProduction) {
+  throw new Error("JWT_SECRET environment variable is required in production");
+}
 if (!JWT_SECRET) {
   console.warn("WARNING: JWT_SECRET not set. Tokens will be invalidated on restart. Set JWT_SECRET in production!");
 }
