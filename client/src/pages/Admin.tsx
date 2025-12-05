@@ -6,10 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, X, Check, ImageIcon, FileText, Save, Star, Briefcase, Tag, MessageSquare, Wifi, WifiOff } from "lucide-react";
+import { Trash2, Mail, Plus, LogOut, Loader2, Upload, Pencil, RotateCcw, Globe, X, Check, ImageIcon, FileText, Save, Star, Briefcase, Tag, MessageSquare, Wifi, WifiOff, GripVertical } from "lucide-react";
 import { format } from "date-fns";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { FileUploadBox } from "@/components/FileUploadBox";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, rectSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Message {
   id: string;
@@ -38,6 +41,7 @@ interface PortfolioItem {
   image: string;
   client?: string;
   isVideo: number;
+  sortOrder?: number;
   createdAt?: string;
 }
 
@@ -95,6 +99,131 @@ interface SiteContent {
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/webm"];
+
+interface SortablePortfolioCardProps {
+  item: PortfolioItem;
+  categories: PortfolioCategory[];
+  isEditing: boolean;
+  editForm: Partial<PortfolioItem>;
+  editPreview: string | null;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSaveEdit: () => void;
+  onDelete: () => void;
+  onEditFormChange: (form: Partial<PortfolioItem>) => void;
+  onFileSelect: (file: File) => void;
+  onFileClear: () => void;
+}
+
+function SortablePortfolioCard({
+  item,
+  categories,
+  isEditing,
+  editForm,
+  editPreview,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onDelete,
+  onEditFormChange,
+  onFileSelect,
+  onFileClear
+}: SortablePortfolioCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: item.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 1000 : 1
+  };
+
+  return (
+    <div 
+      ref={setNodeRef} 
+      style={style} 
+      className={`bg-[#0A0E27] rounded-lg overflow-hidden ${isDragging ? 'ring-2 ring-[#00D9FF]' : ''}`}
+      data-testid={`card-portfolio-${item.id}`}
+    >
+      <div className="aspect-video relative">
+        {!isEditing && (
+          <div 
+            {...attributes} 
+            {...listeners} 
+            className="absolute top-2 left-2 z-10 p-1.5 bg-black/60 rounded cursor-grab hover:bg-[#00D9FF]/20 transition-colors"
+            title="Drag to reorder"
+            data-testid={`drag-portfolio-${item.id}`}
+          >
+            <GripVertical className="w-4 h-4 text-white" />
+          </div>
+        )}
+        {item.isVideo ? (
+          <video src={item.image} className="w-full h-full object-cover" />
+        ) : (
+          <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+        )}
+      </div>
+      <div className="p-4">
+        {isEditing ? (
+          <div className="space-y-2">
+            <Input 
+              value={editForm.title || ""} 
+              onChange={(e) => onEditFormChange({ ...editForm, title: e.target.value })} 
+              className="bg-[#1a1f3a] border-[#2a2f4a] text-white" 
+              placeholder="Title" 
+            />
+            <Select value={editForm.category} onValueChange={(v) => onEditFormChange({ ...editForm, category: v })}>
+              <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map(cat => (
+                  <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FileUploadBox
+              currentUrl={item.image}
+              previewUrl={editPreview}
+              onFileSelect={onFileSelect}
+              onClear={onFileClear}
+              allowVideo={true}
+              compact={true}
+              testId={`edit-portfolio-${item.id}`}
+            />
+            <div className="flex gap-2">
+              <Button onClick={onSaveEdit} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
+              <Button onClick={onCancelEdit} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <h4 className="font-medium text-white">{item.title}</h4>
+            <p className="text-sm text-gray-400">
+              {item.category}
+              {item.subCategoryId && (() => {
+                const subCat = categories.find(c => c.id === item.subCategoryId);
+                return subCat ? ` → ${subCat.name}` : "";
+              })()}
+              {item.client && ` • ${item.client}`}
+            </p>
+            <div className="flex gap-2 mt-2">
+              <Button onClick={onStartEdit} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
+              <Button onClick={onDelete} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -194,6 +323,12 @@ export default function Admin() {
 
   // Site content editing
   const [editingContent, setEditingContent] = useState<Record<string, string>>({});
+
+  // Drag and drop sensors for portfolio reordering
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   // Auth header helper - uses token from param or localStorage/sessionStorage as fallback
   const getAuthHeaders = (token?: string) => {
@@ -847,6 +982,43 @@ export default function Admin() {
       toast({ title: "Deleted", description: "Portfolio item removed" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete item", variant: "destructive" });
+    }
+  };
+
+  const handlePortfolioDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = portfolio.findIndex(item => item.id === active.id);
+    const newIndex = portfolio.findIndex(item => item.id === over.id);
+    
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const previousOrder = [...portfolio];
+    const reordered = arrayMove(portfolio, oldIndex, newIndex);
+    setPortfolio(reordered);
+
+    const updates = reordered.map((item, index) => ({
+      id: item.id,
+      sortOrder: index
+    }));
+
+    try {
+      const response = await fetch("/api/portfolio/reorder", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ items: updates })
+      });
+      
+      if (response.ok) {
+        toast({ title: "Reordered", description: "Portfolio order updated" });
+      } else {
+        setPortfolio(previousOrder);
+        toast({ title: "Error", description: "Failed to save order", variant: "destructive" });
+      }
+    } catch (error) {
+      setPortfolio(previousOrder);
+      toast({ title: "Error", description: "Failed to save order", variant: "destructive" });
     }
   };
 
@@ -1864,65 +2036,32 @@ export default function Admin() {
                     {categories.length === 0 && <p className="text-yellow-500 text-sm">Please create a category first.</p>}
                   </form>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {portfolio.map(item => (
-                      <div key={item.id} className="bg-[#0A0E27] rounded-lg overflow-hidden">
-                        <div className="aspect-video relative">
-                          {item.isVideo ? (
-                            <video src={item.image} className="w-full h-full object-cover" />
-                          ) : (
-                            <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
-                          )}
-                        </div>
-                        <div className="p-4">
-                          {editingPortfolio === item.id ? (
-                            <div className="space-y-2">
-                              <Input value={editPortfolioForm.title || ""} onChange={(e) => setEditPortfolioForm({ ...editPortfolioForm, title: e.target.value })} className="bg-[#1a1f3a] border-[#2a2f4a] text-white" placeholder="Title" />
-                              <Select value={editPortfolioForm.category} onValueChange={(v) => setEditPortfolioForm({ ...editPortfolioForm, category: v })}>
-                                <SelectTrigger className="bg-[#1a1f3a] border-[#2a2f4a] text-white">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {categories.map(cat => (
-                                    <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FileUploadBox
-                                currentUrl={item.image}
-                                previewUrl={editPortfolioPreview}
-                                onFileSelect={(f) => { setEditPortfolioFile(f); setEditPortfolioPreview(URL.createObjectURL(f)); }}
-                                onClear={() => { setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }}
-                                allowVideo={true}
-                                compact={true}
-                                testId={`edit-portfolio-${item.id}`}
-                              />
-                              <div className="flex gap-2">
-                                <Button onClick={() => handleUpdatePortfolio(item.id)} size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4" /></Button>
-                                <Button onClick={() => { setEditingPortfolio(null); setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }} size="sm" variant="outline"><X className="w-4 h-4" /></Button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              <h4 className="font-medium text-white">{item.title}</h4>
-                              <p className="text-sm text-gray-400">
-                                {item.category}
-                                {item.subCategoryId && (() => {
-                                  const subCat = categories.find(c => c.id === item.subCategoryId);
-                                  return subCat ? ` → ${subCat.name}` : "";
-                                })()}
-                                {item.client && ` • ${item.client}`}
-                              </p>
-                              <div className="flex gap-2 mt-2">
-                                <Button onClick={() => { setEditingPortfolio(item.id); setEditPortfolioForm(item); }} size="sm" variant="outline"><Pencil className="w-4 h-4" /></Button>
-                                <Button onClick={() => handleDeletePortfolio(item.id)} size="sm" variant="outline" className="text-red-500 border-red-500"><Trash2 className="w-4 h-4" /></Button>
-                              </div>
-                            </>
-                          )}
-                        </div>
+                  <p className="text-sm text-gray-400 flex items-center gap-2 mb-4">
+                    <GripVertical className="w-4 h-4" /> Drag items to reorder
+                  </p>
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handlePortfolioDragEnd}>
+                    <SortableContext items={portfolio.map(p => p.id)} strategy={rectSortingStrategy}>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {portfolio.map(item => (
+                          <SortablePortfolioCard
+                            key={item.id}
+                            item={item}
+                            categories={categories}
+                            isEditing={editingPortfolio === item.id}
+                            editForm={editPortfolioForm}
+                            editPreview={editPortfolioPreview}
+                            onStartEdit={() => { setEditingPortfolio(item.id); setEditPortfolioForm(item); }}
+                            onCancelEdit={() => { setEditingPortfolio(null); setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }}
+                            onSaveEdit={() => handleUpdatePortfolio(item.id)}
+                            onDelete={() => handleDeletePortfolio(item.id)}
+                            onEditFormChange={setEditPortfolioForm}
+                            onFileSelect={(f) => { setEditPortfolioFile(f); setEditPortfolioPreview(URL.createObjectURL(f)); }}
+                            onFileClear={() => { setEditPortfolioFile(null); if (editPortfolioPreview) URL.revokeObjectURL(editPortfolioPreview); setEditPortfolioPreview(null); }}
+                          />
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </SortableContext>
+                  </DndContext>
                 </CardContent>
               </Card>
             </TabsContent>

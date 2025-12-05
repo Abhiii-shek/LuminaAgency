@@ -101,7 +101,7 @@ const generateToken = (): string => {
   return jwt.sign(
     { role: "admin", iss: "lumina-agency", aud: "lumina-admin" }, 
     JWT_SECRET_ACTUAL, 
-    { expiresIn: JWT_EXPIRES_IN }
+    { expiresIn: JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"] }
   );
 };
 

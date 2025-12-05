@@ -74,7 +74,7 @@ class WebSocketManager {
     });
   }
 
-  broadcastDataUpdate(entity: string, action: "create" | "update" | "delete", data?: any) {
+  broadcastDataUpdate(entity: string, action: "create" | "update" | "delete" | "reorder", data?: any) {
     this.broadcast("data_update", { entity, action, data });
   }
 }
