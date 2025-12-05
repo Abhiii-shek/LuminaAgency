@@ -106,15 +106,27 @@ Preferred communication style: Simple, everyday language.
 ### Authentication & Security
 
 **Current Implementation**
-- User schema supports authentication (username/password)
-- No active authentication middleware (placeholder for future implementation)
-- Admin panel accessible without authentication (demo mode)
-- Contact form stores messages in localStorage for demo purposes
+- JWT-based authentication for admin panel
+- Bcrypt password hashing for secure credential storage
+- JWT tokens with iss/aud claims and 24-hour expiration
+- Production-mandatory environment variables (fails fast if missing)
 
-**Extension Points**
-- Dependencies include passport, passport-local, express-session
-- Ready for session-based authentication implementation
-- bcrypt/password hashing not yet implemented
+**Security Headers (Helmet)**
+- Content Security Policy (CSP) - strict in production, relaxed for Vite dev
+- HSTS with 1-year max-age and includeSubDomains
+- X-Content-Type-Options, X-Frame-Options, Referrer-Policy
+- Cross-Origin-Resource-Policy set to cross-origin for assets
+
+**Rate Limiting**
+- Auth endpoints: 5 attempts per 15 minutes
+- Contact form: 10 submissions per hour
+- File uploads: 50 per hour
+- Global limit: 1000 requests per 15 minutes
+
+**Required Environment Variables (Production)**
+- `ADMIN_PASSWORD` - Admin login password (required in production)
+- `JWT_SECRET` - Secret for signing JWT tokens (required in production)
+- `JWT_EXPIRES_IN` - Token expiration (default: 24h)
 
 ## External Dependencies
 
@@ -162,3 +174,18 @@ Preferred communication style: Simple, everyday language.
 - Client hook `useWebSocket.ts` handles connection and message handling
 - 10-second polling fallback for mobile browser compatibility
 - Admin authentication uses localStorage for cross-device persistence
+
+### Performance Optimizations
+- **Route-level code splitting** - React.lazy with Suspense for all page routes
+- **Lazy image loading** - OptimizedImage component with IntersectionObserver
+- **Skeleton loaders** - PageSkeleton fallback during route transitions
+- **Asset caching** - 1-day cache headers for static assets
+
+### SEO & Accessibility
+- **SEO Component** - Dynamic meta tags (title, description, canonical, OG/Twitter) per page
+- **Structured Data** - JSON-LD for Organization schema
+- **Sitemap & Robots** - Dynamic /sitemap.xml and /robots.txt routes
+- **Skip-to-content** - Keyboard-accessible skip link
+- **Loading bar** - Top progress indicator for route transitions
+- **Reduced motion** - Respects prefers-reduced-motion media query
+- **ARIA labels** - Proper landmark roles and focus management
