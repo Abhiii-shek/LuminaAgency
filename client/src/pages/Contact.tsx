@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { SEO } from "@/components/SEO";
 import { Mail, MapPin, Phone, Loader2, Send, CheckCircle } from "lucide-react";
 
 const formSchema = z.object({
@@ -86,6 +87,10 @@ export default function Contact() {
 
   return (
     <Layout>
+      <SEO 
+        title="Contact" 
+        description="Get in touch with Lumina Creative Agency. Let's discuss your next project and bring your vision to life." 
+      />
       <div className="relative py-24 border-b border-white/[0.08]">
         <div className="absolute inset-0 bg-[#030303]" />
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />

@@ -2,6 +2,7 @@ import { Layout } from "@/components/layout/Layout";
 import { useWebsiteImages } from "@/hooks/useWebsiteImages";
 import { motion } from "framer-motion";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/ScrollReveal";
+import { SEO } from "@/components/SEO";
 
 export default function About() {
   const { images } = useWebsiteImages();
@@ -21,6 +22,10 @@ export default function About() {
   
   return (
     <Layout>
+      <SEO 
+        title="About Us" 
+        description="Learn about Lumina Creative Agency - our mission, team, and passion for crafting exceptional digital experiences." 
+      />
       <section className="pt-20 pb-12 md:pt-32 md:pb-20 container px-4 md:px-6 relative">
         <div className="flex flex-col md:flex-row gap-12 items-center relative z-10">
           <motion.div 

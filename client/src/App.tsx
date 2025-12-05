@@ -6,6 +6,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AnimatePresence } from "framer-motion";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageTransition } from "@/components/PageTransition";
+import { LoadingBar } from "@/components/LoadingBar";
+import { SkipToContent } from "@/components/Accessibility";
+import { JsonLdOrganization } from "@/components/SEO";
 import Home from "@/pages/Home";
 import Services from "@/pages/Services";
 import Portfolio from "@/pages/Portfolio";
@@ -41,6 +44,9 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
+          <SkipToContent />
+          <LoadingBar />
+          <JsonLdOrganization />
           <Toaster />
           <AnimatedRoutes />
         </TooltipProvider>

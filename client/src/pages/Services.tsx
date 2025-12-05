@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { ServiceSkeleton } from "@/components/PageSkeleton";
+import { SEO } from "@/components/SEO";
 import { Link } from "wouter";
 
 interface Service {
@@ -42,6 +43,10 @@ export default function Services() {
 
   return (
     <Layout>
+      <SEO 
+        title="Services" 
+        description="Explore our comprehensive range of creative services including website development, graphic design, and video editing." 
+      />
       <div className="relative py-20 overflow-hidden">
         <div className="absolute inset-0 bg-[#030303]" />
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />

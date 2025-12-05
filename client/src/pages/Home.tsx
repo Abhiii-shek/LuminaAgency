@@ -8,6 +8,7 @@ import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/Scroll
 import { HeroGeometric } from "@/components/ui/shape-landing-hero";
 import { ClientLogoCarousel } from "@/components/ClientLogoCarousel";
 import { CardSkeleton, TestimonialSkeleton } from "@/components/PageSkeleton";
+import { SEO } from "@/components/SEO";
 import { Link } from "wouter";
 
 interface Service {
@@ -58,6 +59,7 @@ export default function Home() {
 
   return (
     <Layout>
+      <SEO />
       <div className="relative -mx-4 md:-mx-6">
         <HeroGeometric
           badge="Premium Creative Agency"

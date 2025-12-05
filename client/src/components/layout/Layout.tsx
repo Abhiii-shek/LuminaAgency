@@ -10,7 +10,7 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen flex flex-col font-sans bg-background text-foreground selection:bg-primary/10 selection:text-primary">
       <Navbar />
-      <main className="flex-grow pt-20">
+      <main id="main-content" className="flex-grow pt-20 focus:outline-none" role="main">
         {children}
       </main>
       <Footer />

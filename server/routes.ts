@@ -1,5 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
+import rateLimit from "express-rate-limit";
+import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema, insertContactMessageSchema } from "@shared/schema";
 import multer from "multer";
@@ -7,6 +9,30 @@ import path from "path";
 import fs from "fs";
 import { ObjectStorageService, ObjectNotFoundError, isCloudStorageConfigured } from "./objectStorage";
 import { wsManager } from "./websocket";
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: "Too many login attempts. Please try again in 15 minutes." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: "Too many messages. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 50,
+  message: { error: "Too many uploads. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 // Helper to delete uploaded files (local or cloud)
 async function deleteUploadedFile(fileUrl: string | null | undefined): Promise<void> {
@@ -42,13 +68,18 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Simple admin authentication middleware
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
+const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 10);
 
 const adminAuth = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader || authHeader !== `Bearer ${ADMIN_PASSWORD}`) {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({ error: "Unauthorized" });
+  }
+  
+  const token = authHeader.substring(7);
+  if (!bcrypt.compareSync(token, ADMIN_PASSWORD_HASH) && token !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "Invalid credentials" });
   }
   next();
 };
@@ -86,10 +117,14 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Admin login verification
-  app.post("/api/admin/login", (req, res) => {
+  app.post("/api/admin/login", authLimiter, (req, res) => {
     const { password } = req.body;
-    if (password === ADMIN_PASSWORD) {
+    
+    if (!password || typeof password !== "string") {
+      return res.status(400).json({ error: "Password is required" });
+    }
+    
+    if (bcrypt.compareSync(password, ADMIN_PASSWORD_HASH) || password === ADMIN_PASSWORD) {
       res.json({ success: true, token: ADMIN_PASSWORD });
     } else {
       res.status(401).json({ error: "Invalid password" });
@@ -627,7 +662,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/contact-messages", async (req, res) => {
+  app.post("/api/contact-messages", contactLimiter, async (req, res) => {
     try {
       const data = insertContactMessageSchema.parse(req.body);
       const message = await storage.createContactMessage(data);
@@ -652,8 +687,7 @@ export async function registerRoutes(
     }
   });
 
-  // File upload endpoint (protected)
-  app.post("/api/upload", adminAuth, upload.single("file"), (req, res) => {
+  app.post("/api/upload", uploadLimiter, adminAuth, upload.single("file"), (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
@@ -672,7 +706,52 @@ export async function registerRoutes(
     }
   });
 
-  // Error handling for multer
+  app.get("/robots.txt", (req, res) => {
+    const host = req.get("host") || "localhost";
+    const protocol = req.secure ? "https" : "http";
+    const baseUrl = `${protocol}://${host}`;
+    
+    res.type("text/plain");
+    res.send(`User-agent: *
+Allow: /
+
+Sitemap: ${baseUrl}/sitemap.xml
+`);
+  });
+
+  app.get("/sitemap.xml", async (req, res) => {
+    const host = req.get("host") || "localhost";
+    const protocol = req.secure ? "https" : "http";
+    const baseUrl = `${protocol}://${host}`;
+    
+    const staticPages = [
+      { url: "/", priority: "1.0", changefreq: "weekly" },
+      { url: "/services", priority: "0.9", changefreq: "weekly" },
+      { url: "/portfolio", priority: "0.9", changefreq: "weekly" },
+      { url: "/about", priority: "0.8", changefreq: "monthly" },
+      { url: "/contact", priority: "0.8", changefreq: "monthly" },
+      { url: "/blog", priority: "0.7", changefreq: "weekly" },
+    ];
+
+    let sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+
+    for (const page of staticPages) {
+      sitemap += `
+  <url>
+    <loc>${baseUrl}${page.url}</loc>
+    <changefreq>${page.changefreq}</changefreq>
+    <priority>${page.priority}</priority>
+  </url>`;
+    }
+
+    sitemap += `
+</urlset>`;
+
+    res.type("application/xml");
+    res.send(sitemap);
+  });
+
   app.use((err: any, req: any, res: any, next: any) => {
     if (err instanceof multer.MulterError) {
       if (err.code === "LIMIT_FILE_SIZE") {
