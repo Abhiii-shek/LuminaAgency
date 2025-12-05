@@ -27,6 +27,7 @@ export const portfolioItems = pgTable("portfolio_items", {
   image: text("image").notNull(),
   client: text("client"),
   isVideo: integer("is_video").default(0),
+  sortOrder: integer("sort_order").default(0),
   createdAt: varchar("created_at").default(sql`now()`),
 });
 

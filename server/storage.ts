@@ -33,6 +33,7 @@ export interface IStorage {
   createPortfolioItem(item: InsertPortfolioItem): Promise<PortfolioItem>;
   deletePortfolioItem(id: string): Promise<void>;
   updatePortfolioItem(id: string, item: Partial<InsertPortfolioItem>): Promise<PortfolioItem | undefined>;
+  reorderPortfolioItems(items: { id: string; sortOrder: number }[]): Promise<void>;
   
   // Service methods
   getServices(): Promise<Service[]>;
@@ -115,15 +116,15 @@ export class DbStorage implements IStorage {
 
   // Portfolio Items
   async getPortfolioItems(): Promise<PortfolioItem[]> {
-    return db.select().from(portfolioItems).orderBy(portfolioItems.createdAt);
+    return db.select().from(portfolioItems).orderBy(asc(portfolioItems.sortOrder), desc(portfolioItems.createdAt));
   }
 
   async getPortfolioItemsByCategory(category: string): Promise<PortfolioItem[]> {
-    return db.select().from(portfolioItems).where(eq(portfolioItems.category, category));
+    return db.select().from(portfolioItems).where(eq(portfolioItems.category, category)).orderBy(asc(portfolioItems.sortOrder));
   }
 
   async getPortfolioItemsBySubCategory(subCategoryId: string): Promise<PortfolioItem[]> {
-    return db.select().from(portfolioItems).where(eq(portfolioItems.subCategoryId, subCategoryId));
+    return db.select().from(portfolioItems).where(eq(portfolioItems.subCategoryId, subCategoryId)).orderBy(asc(portfolioItems.sortOrder));
   }
 
   async createPortfolioItem(item: InsertPortfolioItem): Promise<PortfolioItem> {
@@ -138,6 +139,14 @@ export class DbStorage implements IStorage {
   async updatePortfolioItem(id: string, item: Partial<InsertPortfolioItem>): Promise<PortfolioItem | undefined> {
     const result = await db.update(portfolioItems).set(item).where(eq(portfolioItems.id, id)).returning();
     return result[0];
+  }
+
+  async reorderPortfolioItems(items: { id: string; sortOrder: number }[]): Promise<void> {
+    for (const item of items) {
+      await db.update(portfolioItems)
+        .set({ sortOrder: item.sortOrder })
+        .where(eq(portfolioItems.id, item.id));
+    }
   }
 
   // Services
