@@ -115,3 +115,41 @@ export function PortfolioGridSkeleton({ count = 6 }: { count?: number }) {
     </div>
   );
 }
+
+export function PageSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#030303]">
+      <div className="py-20">
+        <div className="container px-4 md:px-6">
+          <motion.div
+            animate={{ opacity: [0.3, 0.6, 0.3] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+            className="space-y-8"
+          >
+            <div className="text-center space-y-4">
+              <div className="h-12 w-64 bg-white/10 rounded-xl mx-auto" />
+              <div className="h-6 w-96 bg-white/5 rounded-lg mx-auto max-w-full" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="bg-white/[0.03] rounded-2xl overflow-hidden border border-white/[0.08]"
+                >
+                  <div className="h-48 bg-white/5" />
+                  <div className="p-6 space-y-4">
+                    <div className="h-6 w-3/4 bg-white/10 rounded-lg" />
+                    <div className="space-y-2">
+                      <div className="h-4 w-full bg-white/5 rounded" />
+                      <div className="h-4 w-5/6 bg-white/5 rounded" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
