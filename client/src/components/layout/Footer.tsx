@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, MapPin } from "lucide-react";
+import { motion } from "framer-motion";
+import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, MapPin, ArrowUpRight, Heart } from "lucide-react";
 import { useSiteContent } from "@/hooks/useSiteContent";
 
 interface Service {
@@ -32,113 +33,208 @@ export function Footer() {
   const instagramUrl = get("footer-instagram");
   const linkedinUrl = get("footer-linkedin");
 
+  const socialLinks = [
+    { url: facebookUrl, icon: Facebook, label: "Facebook" },
+    { url: twitterUrl, icon: Twitter, label: "Twitter" },
+    { url: instagramUrl, icon: Instagram, label: "Instagram" },
+    { url: linkedinUrl, icon: Linkedin, label: "LinkedIn" },
+  ].filter(link => link.url);
+
+  const companyLinks = [
+    { href: "/about", label: "About Us" },
+    { href: "/portfolio", label: "Portfolio" },
+    { href: "/blog", label: "Blog" },
+    { href: "/contact", label: "Contact" },
+  ];
+
   return (
-    <footer className="bg-[#030303] border-t border-white/[0.08] pt-16 pb-8">
-      <div className="container mx-auto px-4 md:px-6">
+    <footer className="bg-[#030303] border-t border-white/[0.08] pt-16 pb-8 relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-t from-rose-500/[0.02] to-transparent pointer-events-none" />
+      
+      <div className="container mx-auto px-4 md:px-6 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-          <div className="space-y-4">
-            <Link href="/" className="font-serif text-2xl font-medium tracking-tight text-white block mb-4">
-              {get("footer-company-name", "Lumina")}.
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="space-y-4"
+          >
+            <Link href="/">
+              <motion.span 
+                whileHover={{ scale: 1.02 }}
+                className="font-serif text-2xl font-medium tracking-tight text-white block mb-4 cursor-pointer inline-block"
+              >
+                {get("footer-company-name", "Lumina")}.
+              </motion.span>
             </Link>
             <p className="text-white/60 text-sm leading-relaxed max-w-xs">
               {get("footer-description", "Elevating brands through thoughtful design, robust development, and compelling storytelling.")}
             </p>
-            <div className="flex gap-4 pt-2">
-              {facebookUrl && (
-                <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
-                  <Facebook className="h-5 w-5" />
-                </a>
-              )}
-              {twitterUrl && (
-                <a href={twitterUrl} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
-                  <Twitter className="h-5 w-5" />
-                </a>
-              )}
-              {instagramUrl && (
-                <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
-                  <Instagram className="h-5 w-5" />
-                </a>
-              )}
-              {linkedinUrl && (
-                <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white transition-colors">
-                  <Linkedin className="h-5 w-5" />
-                </a>
-              )}
-              {!facebookUrl && !twitterUrl && !instagramUrl && !linkedinUrl && (
+            <div className="flex gap-3 pt-2">
+              {socialLinks.length > 0 ? (
+                socialLinks.map((social, i) => (
+                  <motion.a 
+                    key={social.label}
+                    href={social.url!}
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    initial={{ opacity: 0, scale: 0 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1 }}
+                    whileHover={{ scale: 1.1, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-10 h-10 rounded-full bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.1] hover:border-rose-500/30 transition-all"
+                    aria-label={social.label}
+                  >
+                    <social.icon className="h-4 w-4" />
+                  </motion.a>
+                ))
+              ) : (
                 <span className="text-white/40 text-sm">Add social links in admin</span>
               )}
             </div>
-          </div>
+          </motion.div>
 
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+          >
             <h4 className="font-serif text-lg font-medium mb-6 text-white">Services</h4>
-            <ul className="space-y-3 text-sm text-white/60">
+            <ul className="space-y-3 text-sm">
               {services.length > 0 ? (
-                services.slice(0, 5).map((service) => (
-                  <li key={service.id}>
-                    <Link href="/services" className="hover:text-white transition-colors">{service.title}</Link>
-                  </li>
+                services.slice(0, 5).map((service, i) => (
+                  <motion.li 
+                    key={service.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.05 }}
+                  >
+                    <Link href="/services">
+                      <motion.span 
+                        whileHover={{ x: 3, color: "#fff" }}
+                        className="text-white/60 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1 group"
+                      >
+                        {service.title}
+                        <ArrowUpRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </motion.span>
+                    </Link>
+                  </motion.li>
                 ))
               ) : (
-                <>
-                  <li>
-                    <Link href="/services" className="hover:text-white transition-colors">Our Services</Link>
-                  </li>
-                </>
+                <li>
+                  <Link href="/services" className="text-white/60 hover:text-white transition-colors">Our Services</Link>
+                </li>
               )}
             </ul>
-          </div>
+          </motion.div>
 
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
             <h4 className="font-serif text-lg font-medium mb-6 text-white">Company</h4>
-            <ul className="space-y-3 text-sm text-white/60">
-              <li>
-                <Link href="/about" className="hover:text-white transition-colors">About Us</Link>
-              </li>
-              <li>
-                <Link href="/portfolio" className="hover:text-white transition-colors">Portfolio</Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
-              </li>
+            <ul className="space-y-3 text-sm">
+              {companyLinks.map((link, i) => (
+                <motion.li 
+                  key={link.href}
+                  initial={{ opacity: 0, x: -10 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.05 }}
+                >
+                  <Link href={link.href}>
+                    <motion.span 
+                      whileHover={{ x: 3, color: "#fff" }}
+                      className="text-white/60 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1 group"
+                    >
+                      {link.label}
+                      <ArrowUpRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </motion.span>
+                  </Link>
+                </motion.li>
+              ))}
             </ul>
-          </div>
+          </motion.div>
 
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+          >
             <h4 className="font-serif text-lg font-medium mb-6 text-white">Contact</h4>
             <ul className="space-y-4 text-sm text-white/60">
               {get("contact-address") && (
-                <li className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
-                  <span>{get("contact-address")}</span>
-                </li>
+                <motion.li 
+                  whileHover={{ x: 3 }}
+                  className="flex items-start gap-3 group cursor-default"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0 group-hover:bg-rose-500/20 transition-colors">
+                    <MapPin className="h-4 w-4 text-rose-400" />
+                  </div>
+                  <span className="group-hover:text-white transition-colors whitespace-pre-line">{get("contact-address")}</span>
+                </motion.li>
               )}
               {get("contact-phone") && (
-                <li className="flex items-center gap-3">
-                  <Phone className="h-5 w-5 text-rose-500 shrink-0" />
-                  <a href={`tel:${get("contact-phone")}`} className="hover:text-white transition-colors">
+                <motion.li 
+                  whileHover={{ x: 3 }}
+                  className="flex items-center gap-3 group"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0 group-hover:bg-rose-500/20 transition-colors">
+                    <Phone className="h-4 w-4 text-rose-400" />
+                  </div>
+                  <a href={`tel:${get("contact-phone")}`} className="group-hover:text-white transition-colors">
                     {get("contact-phone")}
                   </a>
-                </li>
+                </motion.li>
               )}
               {get("contact-email") && (
-                <li className="flex items-center gap-3">
-                  <Mail className="h-5 w-5 text-rose-500 shrink-0" />
-                  <a href={`mailto:${get("contact-email")}`} className="hover:text-white transition-colors">
+                <motion.li 
+                  whileHover={{ x: 3 }}
+                  className="flex items-center gap-3 group"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0 group-hover:bg-rose-500/20 transition-colors">
+                    <Mail className="h-4 w-4 text-rose-400" />
+                  </div>
+                  <a href={`mailto:${get("contact-email")}`} className="group-hover:text-white transition-colors">
                     {get("contact-email")}
                   </a>
-                </li>
+                </motion.li>
               )}
             </ul>
-          </div>
+          </motion.div>
         </div>
 
-        <div className="border-t border-white/[0.08] pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-white/40">
-          <p>{get("footer-copyright", `© ${new Date().getFullYear()} Lumina Agency. All rights reserved.`)}</p>
+        <motion.div 
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+          className="border-t border-white/[0.08] pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-white/40"
+        >
+          <p className="flex items-center gap-1">
+            {get("footer-copyright", `© ${new Date().getFullYear()} Lumina Agency.`)} 
+            <span className="hidden sm:inline">Made with</span>
+            <Heart className="h-3 w-3 text-rose-500 fill-rose-500 hidden sm:inline" />
+          </p>
           <div className="flex gap-6">
-            <Link href="/admin" className="hover:text-white transition-colors">Admin</Link>
+            <Link href="/admin">
+              <motion.span 
+                whileHover={{ color: "#fff" }}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Admin
+              </motion.span>
+            </Link>
           </div>
-        </div>
+        </motion.div>
       </div>
     </footer>
   );
