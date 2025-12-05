@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
@@ -14,7 +15,7 @@ export function Navbar() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -28,77 +29,130 @@ export function Navbar() {
   ];
 
   return (
-    <nav
+    <motion.nav
+      initial={{ y: -20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent",
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b border-transparent",
         scrolled
-          ? "bg-[#030303]/80 backdrop-blur-md shadow-sm border-white/[0.08] py-3"
+          ? "bg-[#030303]/90 backdrop-blur-xl shadow-lg shadow-black/20 border-white/[0.08] py-3"
           : "bg-transparent py-5"
       )}
     >
       <div className="container mx-auto px-4 md:px-6 flex items-center justify-between">
-        <Link href="/" className="font-serif text-2xl font-medium tracking-tight text-white cursor-pointer">
-          Lumina.
+        <Link href="/">
+          <motion.span 
+            whileHover={{ scale: 1.02 }}
+            className="font-serif text-2xl font-medium tracking-tight text-white cursor-pointer inline-block"
+          >
+            Lumina.
+          </motion.span>
         </Link>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <Link 
-              key={link.href} 
-              href={link.href}
-              className={cn(
-                "text-sm font-medium transition-colors hover:text-white",
-                location === link.href
-                  ? "text-white font-semibold"
-                  : "text-white/60"
-              )}
+        <div className="hidden md:flex items-center gap-1">
+          {navLinks.map((link, i) => (
+            <motion.div
+              key={link.href}
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 + 0.2, duration: 0.3 }}
             >
-              {link.label}
-            </Link>
+              <Link href={link.href}>
+                <motion.span
+                  className={cn(
+                    "relative px-4 py-2 text-sm font-medium transition-colors rounded-full cursor-pointer inline-block",
+                    location === link.href
+                      ? "text-white"
+                      : "text-white/60 hover:text-white"
+                  )}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  {link.label}
+                  {location === link.href && (
+                    <motion.span
+                      layoutId="navbar-indicator"
+                      className="absolute inset-0 bg-white/10 rounded-full -z-10"
+                      transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
+                    />
+                  )}
+                </motion.span>
+              </Link>
+            </motion.div>
           ))}
-          <Link href="/contact">
-            <Button className="rounded-full px-6 font-medium shadow-[0_0_20px_-5px_rgba(244,63,94,0.4)] hover:shadow-[0_0_25px_-5px_rgba(244,63,94,0.6)] bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white">
-              Get Started
-            </Button>
-          </Link>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.5, duration: 0.3 }}
+            className="ml-4"
+          >
+            <Link href="/contact">
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                <Button className="rounded-full px-6 font-medium shadow-[0_0_20px_-5px_rgba(244,63,94,0.4)] hover:shadow-[0_0_30px_-5px_rgba(244,63,94,0.6)] bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white transition-shadow duration-300">
+                  Get Started
+                </Button>
+              </motion.div>
+            </Link>
+          </motion.div>
         </div>
 
-        {/* Mobile Nav */}
         <div className="md:hidden">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white">
-                <Menu className="h-6 w-6" />
-              </Button>
+              <motion.div whileTap={{ scale: 0.9 }}>
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white">
+                  <Menu className="h-6 w-6" />
+                </Button>
+              </motion.div>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-[#030303] border-white/[0.08]">
-              <div className="flex flex-col gap-8 mt-10">
-                {navLinks.map((link) => (
-                  <Link 
-                    key={link.href} 
-                    href={link.href}
-                    className={cn(
-                      "text-lg font-medium transition-colors hover:text-white",
-                      location === link.href
-                        ? "text-white"
-                        : "text-white/60"
-                    )}
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {link.label}
+            <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-[#030303]/95 backdrop-blur-xl border-white/[0.08]">
+              <div className="flex flex-col gap-2 mt-10">
+                <AnimatePresence>
+                  {navLinks.map((link, i) => (
+                    <motion.div
+                      key={link.href}
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.05, duration: 0.3 }}
+                    >
+                      <Link href={link.href}>
+                        <motion.span
+                          whileHover={{ x: 10 }}
+                          className={cn(
+                            "block text-lg font-medium transition-colors py-3 px-4 rounded-xl cursor-pointer",
+                            location === link.href
+                              ? "text-white bg-white/10"
+                              : "text-white/60 hover:text-white hover:bg-white/5"
+                          )}
+                          onClick={() => setIsOpen(false)}
+                        >
+                          {link.label}
+                        </motion.span>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3, duration: 0.3 }}
+                  className="mt-4"
+                >
+                  <Link href="/contact">
+                    <Button 
+                      className="w-full rounded-full bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white h-12" 
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Get Started
+                    </Button>
                   </Link>
-                ))}
-                <Link href="/contact">
-                  <Button className="w-full rounded-full bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white" onClick={() => setIsOpen(false)}>
-                    Get Started
-                  </Button>
-                </Link>
+                </motion.div>
               </div>
             </SheetContent>
           </Sheet>
         </div>
       </div>
-    </nav>
+    </motion.nav>
   );
 }

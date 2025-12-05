@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { ServiceSkeleton } from "@/components/PageSkeleton";
 import { Link } from "wouter";
 
 interface Service {
@@ -45,101 +47,149 @@ export default function Services() {
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl" />
         
         <div className="container px-4 md:px-6 text-center relative z-10">
-          <h1 className="font-serif text-5xl font-medium mb-4 text-white">Our Services</h1>
-          <p className="text-lg text-white/60 max-w-2xl mx-auto">
-            We provide a comprehensive range of creative solutions to help your business grow.
-          </p>
+          <ScrollReveal variant="fadeUp">
+            <motion.span 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="inline-block text-rose-400 font-medium tracking-wider text-sm uppercase mb-4"
+            >
+              What We Do
+            </motion.span>
+            <h1 className="font-serif text-5xl font-medium mb-4 text-white">Our Services</h1>
+            <p className="text-lg text-white/60 max-w-2xl mx-auto">
+              We provide a comprehensive range of creative solutions to help your business grow.
+            </p>
+          </ScrollReveal>
         </div>
       </div>
 
-      <div className="container px-4 md:px-6 py-20 space-y-20 relative">
+      <div className="container px-4 md:px-6 py-20 space-y-24 relative">
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-rose-400 animate-spin" />
+          <div className="space-y-24">
+            <ServiceSkeleton />
+            <ServiceSkeleton />
+            <ServiceSkeleton />
           </div>
         ) : services.length === 0 ? (
-          <div className="text-center py-20">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-white/[0.03] border border-white/[0.08] flex items-center justify-center">
-              <svg className="w-10 h-10 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
+          <ScrollReveal variant="fadeUp">
+            <div className="text-center py-20">
+              <motion.div 
+                initial={{ scale: 0.8 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", bounce: 0.4 }}
+                className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-rose-500/20 to-indigo-500/20 border border-white/[0.08] flex items-center justify-center"
+              >
+                <svg className="w-12 h-12 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </motion.div>
+              <h3 className="text-2xl font-serif font-medium text-white mb-2">Services Coming Soon</h3>
+              <p className="text-white/50 max-w-md mx-auto">
+                We're preparing our service offerings. Check back soon to see what we can do for you.
+              </p>
             </div>
-            <h3 className="text-xl font-medium text-white/80 mb-2">Services Coming Soon</h3>
-            <p className="text-white/50 max-w-md mx-auto">
-              We're preparing our service offerings. Check back soon to see what we can do for you.
-            </p>
-          </div>
+          </ScrollReveal>
         ) : (
           services.map((service, index) => (
-            <motion.div
-              key={service.id}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.7 }}
-              className={`flex flex-col ${index % 2 === 1 ? 'md:flex-row-reverse' : 'md:flex-row'} gap-12 items-center`}
+            <ScrollReveal 
+              key={service.id} 
+              variant={index % 2 === 0 ? "slideRight" : "slideLeft"}
+              delay={0.1}
             >
-              <div className="w-full md:w-1/2">
-                {service.imageUrl ? (
-                  <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-black/40 aspect-[4/3] border border-white/[0.08]">
-                    <img 
-                      src={service.imageUrl} 
-                      alt={service.title} 
-                      className="w-full h-full object-cover transition-transform duration-700 hover:scale-105 opacity-90"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-transparent to-transparent opacity-40" />
-                  </div>
-                ) : (
-                  <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-black/40 aspect-[4/3] border border-white/[0.08] bg-gradient-to-br from-rose-500/20 to-indigo-500/20 flex items-center justify-center">
-                    <span className="text-6xl font-serif text-white/20">{service.title.charAt(0)}</span>
-                  </div>
-                )}
-              </div>
-              
-              <div className="w-full md:w-1/2 space-y-6">
-                <h2 className="font-serif text-4xl font-medium text-white">{service.title}</h2>
-                <p className="text-lg text-white/60 leading-relaxed">
-                  {service.description}
-                </p>
-                
-                {service.features && service.features.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    {service.features.map((feature) => (
-                      <div key={feature} className="flex items-center gap-2">
-                        <div className="bg-white/[0.05] p-1 rounded-full text-rose-400 border border-white/[0.1]">
-                          <Check className="h-4 w-4" />
-                        </div>
-                        <span className="text-sm font-medium text-white/80">{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                
-                <div className="pt-6 flex items-center gap-6">
-                  {service.price && (
-                    <div className="text-xl font-serif font-medium text-rose-300">
-                      {service.price}
+              <motion.div
+                className={`flex flex-col ${index % 2 === 1 ? 'md:flex-row-reverse' : 'md:flex-row'} gap-12 items-center`}
+              >
+                <motion.div 
+                  className="w-full md:w-1/2"
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {service.imageUrl ? (
+                    <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-black/40 aspect-[4/3] border border-white/[0.08] group">
+                      <img 
+                        src={service.imageUrl} 
+                        alt={service.title} 
+                        className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 opacity-90 group-hover:opacity-100"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-transparent to-transparent opacity-40 transition-opacity group-hover:opacity-20" />
+                    </div>
+                  ) : (
+                    <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-black/40 aspect-[4/3] border border-white/[0.08] bg-gradient-to-br from-rose-500/20 to-indigo-500/20 flex items-center justify-center">
+                      <span className="text-7xl font-serif text-white/20">{service.title.charAt(0)}</span>
                     </div>
                   )}
-                  <Link href="/contact">
-                    <Button className="rounded-full px-8 bg-white text-black hover:bg-white/90">
-                      Book Now
-                    </Button>
-                  </Link>
+                </motion.div>
+                
+                <div className="w-full md:w-1/2 space-y-6">
+                  <motion.h2 
+                    className="font-serif text-4xl font-medium text-white"
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
+                    transition={{ delay: 0.2 }}
+                  >
+                    {service.title}
+                  </motion.h2>
+                  <p className="text-lg text-white/60 leading-relaxed">
+                    {service.description}
+                  </p>
+                  
+                  {service.features && service.features.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      {service.features.map((feature, i) => (
+                        <motion.div 
+                          key={feature} 
+                          className="flex items-center gap-2"
+                          initial={{ opacity: 0, x: -10 }}
+                          whileInView={{ opacity: 1, x: 0 }}
+                          transition={{ delay: i * 0.1 }}
+                          viewport={{ once: true }}
+                        >
+                          <motion.div 
+                            className="bg-gradient-to-br from-rose-500/20 to-indigo-500/20 p-1.5 rounded-full text-rose-400 border border-white/[0.1]"
+                            whileHover={{ scale: 1.1 }}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </motion.div>
+                          <span className="text-sm font-medium text-white/80">{feature}</span>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  <div className="pt-6 flex items-center gap-6">
+                    {service.price && (
+                      <motion.div 
+                        className="text-xl font-serif font-medium text-transparent bg-clip-text bg-gradient-to-r from-rose-300 to-indigo-300"
+                        whileHover={{ scale: 1.05 }}
+                      >
+                        {service.price}
+                      </motion.div>
+                    )}
+                    <Link href="/contact">
+                      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                        <Button className="rounded-full px-8 bg-white text-black hover:bg-white/90 shadow-lg shadow-white/10">
+                          Book Now
+                        </Button>
+                      </motion.div>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            </ScrollReveal>
           ))
         )}
       </div>
       
-      {/* FAQ Section */}
       <section className="py-20 relative border-t border-white/[0.08]">
         <div className="absolute inset-0 bg-[#030303]" />
         <div className="container px-4 md:px-6 relative z-10">
-          <div className="text-center mb-12">
-            <h2 className="font-serif text-3xl font-medium mb-4 text-white">Frequently Asked Questions</h2>
-          </div>
+          <ScrollReveal variant="fadeUp">
+            <div className="text-center mb-12">
+              <h2 className="font-serif text-3xl font-medium mb-4 text-white">Frequently Asked Questions</h2>
+            </div>
+          </ScrollReveal>
           
           <div className="max-w-3xl mx-auto space-y-4">
             {[
@@ -156,10 +206,15 @@ export default function Services() {
                 a: "Simply reach out via our contact form. We'll schedule a discovery call to discuss your needs and provide a custom proposal."
               }
             ].map((faq, i) => (
-              <div key={i} className="bg-white/[0.03] rounded-xl p-6 shadow-sm border border-white/[0.08] hover:bg-white/[0.05] transition-colors">
-                <h3 className="font-medium text-lg mb-2 text-white">{faq.q}</h3>
-                <p className="text-white/60">{faq.a}</p>
-              </div>
+              <ScrollReveal key={i} variant="fadeUp" delay={i * 0.1}>
+                <motion.div 
+                  whileHover={{ scale: 1.01, x: 5 }}
+                  className="bg-white/[0.03] rounded-xl p-6 shadow-sm border border-white/[0.08] hover:bg-white/[0.05] transition-all cursor-default"
+                >
+                  <h3 className="font-medium text-lg mb-2 text-white">{faq.q}</h3>
+                  <p className="text-white/60">{faq.a}</p>
+                </motion.div>
+              </ScrollReveal>
             ))}
           </div>
         </div>

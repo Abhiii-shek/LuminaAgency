@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Star, Loader2 } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
-import { ScrollReveal } from "@/components/ScrollReveal";
+import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/ScrollReveal";
 import { HeroGeometric } from "@/components/ui/shape-landing-hero";
 import { ClientLogoCarousel } from "@/components/ClientLogoCarousel";
+import { CardSkeleton, TestimonialSkeleton } from "@/components/PageSkeleton";
 import { Link } from "wouter";
 
 interface Service {
@@ -57,7 +58,6 @@ export default function Home() {
 
   return (
     <Layout>
-      {/* Hero Section - Shape Landing Hero */}
       <div className="relative -mx-4 md:-mx-6">
         <HeroGeometric
           badge="Premium Creative Agency"
@@ -66,7 +66,12 @@ export default function Home() {
         />
         <div className="absolute bottom-0 left-0 right-0 z-20 translate-y-1/2">
           <div className="container px-4 md:px-6">
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8, duration: 0.5 }}
+              className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+            >
               <Link href="/contact">
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                   <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all">
@@ -75,78 +80,100 @@ export default function Home() {
                 </motion.div>
               </Link>
               <Link href="/portfolio">
-                <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-base bg-white/50 backdrop-blur-sm border-white/60 hover:bg-white/80">
-                  View Portfolio
-                </Button>
+                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                  <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-base bg-white/50 backdrop-blur-sm border-white/60 hover:bg-white/80">
+                    View Portfolio
+                  </Button>
+                </motion.div>
               </Link>
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>
 
       <div className="h-20 md:h-24" />
 
-      {/* Client Logo Carousel */}
       <ClientLogoCarousel />
 
-      {/* Services Section */}
       <section className="py-24 relative">
         <div className="absolute inset-0 bg-gradient-to-b from-[#030303] to-[#050505]" />
         <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="font-serif text-4xl font-medium mb-4 text-white">Our Expertise</h2>
+            <motion.span 
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              className="text-rose-400 font-medium tracking-wider text-sm uppercase mb-4 block"
+            >
+              Our Expertise
+            </motion.span>
+            <h2 className="font-serif text-4xl font-medium mb-4 text-white">What We Do Best</h2>
             <p className="text-white/60">
               We offer a comprehensive suite of creative services designed to help your business thrive in the digital landscape.
             </p>
           </ScrollReveal>
 
           {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 text-rose-400 animate-spin" />
-            </div>
+            <CardSkeleton count={3} />
           ) : services.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-white/50">Services coming soon...</p>
-            </div>
+            <ScrollReveal variant="fadeUp">
+              <div className="text-center py-12">
+                <p className="text-white/50">Services coming soon...</p>
+              </div>
+            </ScrollReveal>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {services.slice(0, 6).map((service, i) => (
-                <ScrollReveal key={service.id} variant="fadeUp" delay={i * 0.15}>
-                  <Card className="overflow-hidden border-white/[0.08] shadow-lg shadow-black/20 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 bg-white/[0.03] backdrop-blur-sm h-full group">
-                    {service.imageUrl && (
-                      <div className="h-48 overflow-hidden relative">
-                        <img 
-                          src={service.imageUrl} 
-                          alt={service.title}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#030303] to-transparent opacity-60" />
-                      </div>
-                    )}
-                    <CardContent className="p-8">
-                      <h3 className="font-serif text-2xl font-medium mb-3 text-white group-hover:text-rose-300 transition-colors">{service.title}</h3>
-                      <p className="text-white/60 mb-6 leading-relaxed">
-                        {service.description}
-                      </p>
-                      <Link href="/services">
-                        <motion.div whileHover={{ x: 5 }} className="inline-flex items-center text-white font-medium hover:text-rose-300 transition-colors cursor-pointer">
-                          Learn More <ArrowRight className="ml-2 h-4 w-4" />
-                        </motion.div>
-                      </Link>
-                    </CardContent>
-                  </Card>
-                </ScrollReveal>
+            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" staggerDelay={0.15}>
+              {services.slice(0, 6).map((service) => (
+                <StaggerItem key={service.id}>
+                  <motion.div 
+                    whileHover={{ y: -8, scale: 1.02 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Card className="overflow-hidden border-white/[0.08] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-rose-500/10 transition-all duration-300 bg-white/[0.03] backdrop-blur-sm h-full group cursor-default">
+                      {service.imageUrl && (
+                        <div className="h-48 overflow-hidden relative">
+                          <img 
+                            src={service.imageUrl} 
+                            alt={service.title}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
+                            loading="lazy"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#030303] to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
+                        </div>
+                      )}
+                      <CardContent className="p-8">
+                        <h3 className="font-serif text-2xl font-medium mb-3 text-white group-hover:text-rose-300 transition-colors">{service.title}</h3>
+                        <p className="text-white/60 mb-6 leading-relaxed line-clamp-3">
+                          {service.description}
+                        </p>
+                        <Link href="/services">
+                          <motion.span 
+                            whileHover={{ x: 5 }} 
+                            className="inline-flex items-center text-white font-medium hover:text-rose-300 transition-colors cursor-pointer"
+                          >
+                            Learn More <ArrowRight className="ml-2 h-4 w-4" />
+                          </motion.span>
+                        </Link>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerContainer>
           )}
         </div>
       </section>
 
-      {/* Testimonials */}
       <section className="py-24 relative">
         <div className="absolute inset-0 bg-[#030303]" />
         <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
+            <motion.span 
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              className="text-rose-400 font-medium tracking-wider text-sm uppercase mb-4 block"
+            >
+              Testimonials
+            </motion.span>
             <h2 className="font-serif text-4xl font-medium mb-4 text-white">Client Stories</h2>
             <p className="text-white/60">
               Don't just take our word for it. Here's what our partners have to say about working with Lumina.
@@ -154,29 +181,46 @@ export default function Home() {
           </ScrollReveal>
 
           {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 text-rose-400 animate-spin" />
-            </div>
+            <TestimonialSkeleton count={3} />
           ) : testimonials.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-white/50">Testimonials coming soon...</p>
-            </div>
+            <ScrollReveal variant="fadeUp">
+              <div className="text-center py-12">
+                <p className="text-white/50">Testimonials coming soon...</p>
+              </div>
+            </ScrollReveal>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {testimonials.map((testimonial, i) => (
-                <ScrollReveal key={testimonial.id} variant="scale" delay={i * 0.15}>
-                  <div className="bg-white/[0.03] p-8 rounded-3xl border border-white/[0.08] hover:bg-white/[0.05] transition-all duration-300 hover:-translate-y-1 h-full">
+            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" staggerDelay={0.15}>
+              {testimonials.map((testimonial) => (
+                <StaggerItem key={testimonial.id}>
+                  <motion.div 
+                    whileHover={{ y: -5, scale: 1.02 }}
+                    transition={{ duration: 0.3 }}
+                    className="bg-gradient-to-br from-white/[0.05] to-white/[0.02] p-8 rounded-3xl border border-white/[0.08] hover:border-rose-500/20 transition-all duration-300 h-full cursor-default"
+                  >
                     <div className="flex gap-1 text-rose-400 mb-4">
                       {[...Array(testimonial.rating || 5)].map((_, j) => (
-                        <Star key={j} className="h-4 w-4 fill-current" />
+                        <motion.div
+                          key={j}
+                          initial={{ opacity: 0, scale: 0 }}
+                          whileInView={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: j * 0.1 }}
+                          viewport={{ once: true }}
+                        >
+                          <Star className="h-4 w-4 fill-current" />
+                        </motion.div>
                       ))}
                     </div>
-                    <p className="text-lg font-serif italic mb-6 text-white/80">"{testimonial.quote}"</p>
+                    <p className="text-lg font-serif italic mb-6 text-white/80 leading-relaxed">"{testimonial.quote}"</p>
                     <div className="flex items-center gap-3">
                       {testimonial.avatarUrl ? (
-                        <img src={testimonial.avatarUrl} alt={testimonial.name} className="w-10 h-10 rounded-full object-cover" />
+                        <img 
+                          src={testimonial.avatarUrl} 
+                          alt={testimonial.name} 
+                          className="w-10 h-10 rounded-full object-cover ring-2 ring-white/10"
+                          loading="lazy"
+                        />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400 font-bold">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500/30 to-indigo-500/30 flex items-center justify-center text-rose-400 font-bold ring-2 ring-white/10">
                           {testimonial.name.charAt(0)}
                         </div>
                       )}
@@ -185,17 +229,24 @@ export default function Home() {
                         <div className="text-sm text-white/40">{testimonial.role}{testimonial.company && `, ${testimonial.company}`}</div>
                       </div>
                     </div>
-                  </div>
-                </ScrollReveal>
+                  </motion.div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerContainer>
           )}
         </div>
       </section>
 
-      {/* CTA Section */}
       <section className="py-24 relative overflow-hidden border-t border-white/[0.08]">
         <div className="absolute inset-0 bg-gradient-to-b from-[#030303] to-[#050505]" />
+        <motion.div 
+          animate={{ 
+            scale: [1, 1.2, 1],
+            opacity: [0.1, 0.2, 0.1]
+          }}
+          transition={{ duration: 8, repeat: Infinity }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-rose-500/10 rounded-full blur-3xl pointer-events-none"
+        />
         <div className="container px-4 md:px-6 text-center relative z-10">
           <ScrollReveal variant="scale">
             <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6 text-white">Ready to Elevate Your Brand?</h2>
@@ -205,7 +256,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/contact">
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-xl shadow-primary/20">
+                  <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-shadow">
                     Get Started Today
                   </Button>
                 </motion.div>
