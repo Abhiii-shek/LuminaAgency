@@ -258,7 +258,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/contact">
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button size="lg" className="rounded-full px-10 h-14 text-lg shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-shadow">
+                  <Button size="lg" className="rounded-full px-10 h-14 text-lg bg-[#009688] hover:bg-[#00796b] shadow-xl shadow-[#009688]/20 hover:shadow-[#009688]/40 transition-shadow">
                     Get Started Today
                   </Button>
                 </motion.div>
