@@ -418,6 +418,20 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/portfolio/reorder", adminAuth, async (req, res) => {
+    try {
+      const { items } = req.body;
+      if (!Array.isArray(items)) {
+        return res.status(400).json({ error: "Invalid reorder data" });
+      }
+      await storage.reorderPortfolioItems(items);
+      wsManager.broadcastDataUpdate("portfolio", "reorder", items);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reorder portfolio items" });
+    }
+  });
+
   // Services API routes
   app.get("/api/services", async (req, res) => {
     try {
