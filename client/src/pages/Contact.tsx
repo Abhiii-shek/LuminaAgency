@@ -270,7 +270,7 @@ export default function Contact() {
                       <Button 
                         type="submit" 
                         disabled={isSubmitting || isSuccess}
-                        className="w-full rounded-full h-12 text-lg bg-gradient-to-r from-indigo-500 to-rose-500 hover:opacity-90 disabled:opacity-50 shadow-lg shadow-rose-500/20 transition-all"
+                        className="w-full rounded-full h-12 text-lg bg-[#009688] hover:bg-[#00796b] disabled:opacity-50 shadow-lg shadow-[#009688]/20 transition-all"
                         data-testid="button-submit-contact"
                       >
                         {isSuccess ? (

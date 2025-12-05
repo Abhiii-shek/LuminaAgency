@@ -191,7 +191,7 @@ export default function Blog() {
       </div>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-indigo-500/10 via-transparent to-rose-500/10 border-t border-white/[0.08]">
+      <section className="py-20 bg-gradient-to-r from-[#009688]/10 via-transparent to-[#00796b]/10 border-t border-white/[0.08]">
         <div className="container px-4 md:px-6">
           <ScrollReveal variant="scale" className="text-center max-w-2xl mx-auto">
             <h2 className="font-serif text-4xl font-medium mb-4 text-white">Ready to Start Your Project?</h2>
@@ -199,7 +199,7 @@ export default function Blog() {
               Let's discuss your next big idea and how we can bring it to life.
             </p>
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Button size="lg" className="rounded-full px-10 h-12 shadow-[0_0_20px_-5px_rgba(244,63,94,0.4)] hover:shadow-[0_0_25px_-5px_rgba(244,63,94,0.6)] bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white">
+              <Button size="lg" className="rounded-full px-10 h-12 shadow-[0_0_20px_-5px_rgba(0,150,136,0.4)] hover:shadow-[0_0_25px_-5px_rgba(0,150,136,0.6)] bg-[#009688] hover:bg-[#00796b] border-0 text-white">
                 Get Started Today <ArrowRight className="ml-2" size={18} />
               </Button>
             </motion.div>

@@ -89,7 +89,7 @@ export function Navbar() {
           >
             <Link href="/contact">
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button className="rounded-full px-6 font-medium shadow-[0_0_20px_-5px_rgba(244,63,94,0.4)] hover:shadow-[0_0_30px_-5px_rgba(244,63,94,0.6)] bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white transition-shadow duration-300">
+                <Button className="rounded-full px-6 font-medium shadow-[0_0_20px_-5px_rgba(0,150,136,0.4)] hover:shadow-[0_0_30px_-5px_rgba(0,150,136,0.6)] bg-[#009688] hover:bg-[#00796b] border-0 text-white transition-shadow duration-300">
                   Get Started
                 </Button>
               </motion.div>

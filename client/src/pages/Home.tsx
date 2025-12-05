@@ -76,7 +76,7 @@ export default function Home() {
             >
               <Link href="/contact">
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all">
+                  <Button size="lg" className="rounded-full px-8 h-12 text-base bg-[#009688] hover:bg-[#00796b] shadow-xl shadow-[#009688]/20 hover:shadow-[#009688]/30 transition-all">
                     Start Your Project <ArrowRight className="ml-2" size={18} />
                   </Button>
                 </motion.div>
