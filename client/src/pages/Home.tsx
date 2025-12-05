@@ -62,38 +62,11 @@ export default function Home() {
       <SEO />
       <div className="relative -mx-4 md:-mx-6">
         <HeroGeometric
-          badge="Premium Creative Agency"
-          title1="We Craft Digital"
-          title2="Masterpieces."
+          title1="Relate to our creative designs that"
+          title2="are beyond your expectations"
+          subtitle="Leading digital agency with solid design and development expertise."
         />
-        <div className="absolute bottom-0 left-0 right-0 z-20 translate-y-1/2">
-          <div className="container px-4 md:px-6">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.5 }}
-              className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-            >
-              <Link href="/contact">
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button size="lg" className="rounded-full px-8 h-12 text-base bg-[#009688] hover:bg-[#00796b] shadow-xl shadow-[#009688]/20 hover:shadow-[#009688]/30 transition-all">
-                    Start Your Project <ArrowRight className="ml-2" size={18} />
-                  </Button>
-                </motion.div>
-              </Link>
-              <Link href="/portfolio">
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-base bg-white/50 backdrop-blur-sm border-white/60 hover:bg-white/80">
-                    View Portfolio
-                  </Button>
-                </motion.div>
-              </Link>
-            </motion.div>
-          </div>
-        </div>
       </div>
-
-      <div className="h-20 md:h-24" />
 
       <ClientLogoCarousel />
 
