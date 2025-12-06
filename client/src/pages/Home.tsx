@@ -247,7 +247,7 @@ function TestimonialsSection({ testimonials, loading }: { testimonials: Testimon
               disabled={!canScrollRight}
               className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${
                 canScrollRight 
-                  ? 'border-[#009688] bg-[#009688] text-white hover:bg-[#00796b]' 
+                  ? 'border-[#110a29] bg-[#110a29] text-white hover:bg-[#1a1040]' 
                   : 'border-gray-200 bg-gray-100 text-gray-300 cursor-not-allowed'
               }`}
               data-testid="button-testimonial-next"

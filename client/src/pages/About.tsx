@@ -185,7 +185,7 @@ export default function About() {
                   href="/contact"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="inline-flex items-center justify-center rounded-full px-8 h-12 bg-[#009688] hover:bg-[#00796b] text-white font-medium shadow-lg shadow-[#009688]/20 hover:shadow-[#009688]/40 transition-shadow"
+                  className="inline-flex items-center justify-center rounded-full px-8 h-12 bg-[#110a29] hover:bg-[#1a1040] text-white font-medium border-2 border-[#110a29] hover:border-[#3d2a6d] shadow-lg shadow-[#110a29]/30 hover:shadow-[#110a29]/50 transition-all duration-300"
                 >
                   Start a Project
                 </motion.a>
