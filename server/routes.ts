@@ -432,6 +432,35 @@ export async function registerRoutes(
     }
   });
 
+  // Featured Portfolio API routes
+  app.get("/api/portfolio/featured", async (req, res) => {
+    try {
+      const items = await storage.getFeaturedPortfolioItems();
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch featured portfolio items" });
+    }
+  });
+
+  app.put("/api/admin/portfolio/featured", adminAuth, async (req, res) => {
+    try {
+      const { items } = req.body;
+      if (!Array.isArray(items) || items.length > 4) {
+        return res.status(400).json({ error: "Invalid featured items data (max 4 items)" });
+      }
+      const validatedItems = items.map((item: { portfolioItemId: string; sortOrder: number }, index: number) => ({
+        portfolioItemId: item.portfolioItemId,
+        sortOrder: item.sortOrder ?? index,
+      }));
+      await storage.setFeaturedPortfolioItems(validatedItems);
+      const updated = await storage.getFeaturedPortfolioItems();
+      wsManager.broadcastDataUpdate("featured_portfolio", "update", updated);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update featured portfolio items" });
+    }
+  });
+
   // Services API routes
   app.get("/api/services", async (req, res) => {
     try {
