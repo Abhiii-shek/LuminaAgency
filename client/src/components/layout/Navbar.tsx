@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { preloadRoute } from "@/hooks/useRoutePreload";
 
 export function Navbar() {
   const [location] = useLocation();
@@ -55,6 +56,8 @@ export function Navbar() {
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 + 0.2, duration: 0.3 }}
+              onMouseEnter={() => preloadRoute(link.href)}
+              onFocus={() => preloadRoute(link.href)}
             >
               <Link href={link.href}>
                 <motion.span
@@ -86,6 +89,7 @@ export function Navbar() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.4, duration: 0.3 }}
           className="hidden md:block"
+          onMouseEnter={() => preloadRoute("/contact")}
         >
           <Link href="/contact">
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>

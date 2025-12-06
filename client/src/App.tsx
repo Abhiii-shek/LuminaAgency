@@ -1,5 +1,5 @@
 import { Switch, Route, useLocation } from "wouter";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -11,6 +11,7 @@ import { LoadingBar } from "@/components/LoadingBar";
 import { SkipToContent } from "@/components/Accessibility";
 import { JsonLdOrganization } from "@/components/SEO";
 import { PageSkeleton } from "@/components/PageSkeleton";
+import { preloadAllRoutes } from "@/hooks/useRoutePreload";
 
 const Home = lazy(() => import("@/pages/Home"));
 const Services = lazy(() => import("@/pages/Services"));
@@ -45,6 +46,13 @@ function AnimatedRoutes() {
 }
 
 function App() {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      preloadAllRoutes();
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>

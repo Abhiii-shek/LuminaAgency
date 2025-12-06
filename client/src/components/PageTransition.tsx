@@ -9,7 +9,7 @@ interface PageTransitionProps {
 const pageVariants = {
   initial: {
     opacity: 0,
-    y: 20,
+    y: 8,
   },
   enter: {
     opacity: 1,
@@ -17,13 +17,13 @@ const pageVariants = {
   },
   exit: {
     opacity: 0,
-    y: -10,
+    y: -4,
   },
 };
 
 const pageTransition = {
-  duration: 0.4,
-  ease: [0.25, 0.46, 0.45, 0.94] as const,
+  duration: 0.15,
+  ease: [0.25, 0.1, 0.25, 1] as const,
 };
 
 export function PageTransition({ children, className }: PageTransitionProps) {
