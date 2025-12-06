@@ -1116,11 +1116,30 @@ export default function Admin() {
     
     if (oldIndex === -1 || newIndex === -1) return;
 
+    const previousOrder = [...featuredItems];
     const reordered = arrayMove(featuredItems, oldIndex, newIndex);
     setFeaturedItems(reordered);
     
     const updates = reordered.map((item, idx) => ({ portfolioItemId: item.portfolioItemId, sortOrder: idx }));
-    await saveFeaturedItems(updates);
+    
+    try {
+      const response = await fetch("/api/admin/portfolio/featured", {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ items: updates })
+      });
+      
+      if (response.ok) {
+        await loadFeaturedItems();
+        toast({ title: "Reordered", description: "Featured items order updated" });
+      } else {
+        setFeaturedItems(previousOrder);
+        toast({ title: "Error", description: "Failed to save order", variant: "destructive" });
+      }
+    } catch (error) {
+      setFeaturedItems(previousOrder);
+      toast({ title: "Error", description: "Failed to save order", variant: "destructive" });
+    }
   };
 
   const saveFeaturedItems = async (items: { portfolioItemId: string; sortOrder: number }[]) => {

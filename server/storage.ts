@@ -344,7 +344,7 @@ export class DbStorage implements IStorage {
 
   // Featured Portfolio Items
   async getFeaturedPortfolioItems(): Promise<(FeaturedPortfolioItem & { portfolioItem: PortfolioItem })[]> {
-    const featured = await db.select().from(featuredPortfolioItems).orderBy(asc(featuredPortfolioItems.sortOrder));
+    const featured = await db.select().from(featuredPortfolioItems).orderBy(asc(featuredPortfolioItems.sortOrder)).limit(4);
     const results: (FeaturedPortfolioItem & { portfolioItem: PortfolioItem })[] = [];
     
     for (const item of featured) {
@@ -358,10 +358,13 @@ export class DbStorage implements IStorage {
   }
 
   async setFeaturedPortfolioItems(items: { portfolioItemId: string; sortOrder: number }[]): Promise<void> {
-    await db.delete(featuredPortfolioItems);
-    if (items.length > 0) {
-      await db.insert(featuredPortfolioItems).values(items);
-    }
+    const limitedItems = items.slice(0, 4);
+    await db.transaction(async (tx) => {
+      await tx.delete(featuredPortfolioItems);
+      if (limitedItems.length > 0) {
+        await tx.insert(featuredPortfolioItems).values(limitedItems);
+      }
+    });
   }
 }
 

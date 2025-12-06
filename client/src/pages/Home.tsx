@@ -60,15 +60,15 @@ function FeaturedProjectsSection() {
 
   if (loading) {
     return (
-      <section className="py-24 relative bg-white">
-        <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-7xl">
-          <div className="flex justify-between items-center mb-12">
+      <section className="py-20 relative bg-white">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
+          <div className="flex justify-between items-center mb-10">
             <div className="h-12 w-64 bg-gray-100 animate-pulse rounded" />
             <div className="h-6 w-24 bg-gray-100 animate-pulse rounded" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
             {[1, 2, 3, 4].map(i => (
-              <div key={i} className="aspect-[4/3] bg-gray-100 animate-pulse rounded-2xl" />
+              <div key={i} className="aspect-square bg-gray-100 animate-pulse rounded-xl" />
             ))}
           </div>
         </div>
@@ -79,29 +79,29 @@ function FeaturedProjectsSection() {
   if (featuredItems.length === 0) return null;
 
   return (
-    <section className="py-24 relative bg-white">
-      <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-7xl">
-        <div className="flex justify-between items-center mb-12">
+    <section className="py-20 relative bg-white">
+      <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
+        <div className="flex justify-between items-center mb-10">
           <ScrollReveal variant="fadeUp">
             <h2 className="font-serif text-4xl md:text-5xl font-medium text-gray-900 italic">Our Latest Project's</h2>
           </ScrollReveal>
           <ScrollReveal variant="fadeUp" delay={0.1}>
             <Link href="/portfolio">
-              <span className="text-gray-600 hover:text-violet-600 transition-colors flex items-center gap-2 text-sm font-medium cursor-pointer" data-testid="link-see-all-featured">
-                See All <ArrowRight className="w-4 h-4" />
+              <span className="text-gray-600 hover:text-[#009688] transition-colors flex items-center gap-2 text-base md:text-lg font-medium cursor-pointer group" data-testid="link-see-all-featured">
+                See All <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </span>
             </Link>
           </ScrollReveal>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
           {featuredItems.slice(0, 4).map((item, index) => {
             const isLast = index === featuredItems.slice(0, 4).length - 1 && featuredItems.length >= 2;
             
             return (
               <ScrollReveal key={item.id} variant="fadeUp" delay={index * 0.1}>
                 <motion.div
-                  className="relative overflow-hidden rounded-2xl aspect-[4/3] group cursor-pointer"
+                  className="relative overflow-hidden rounded-xl aspect-square group cursor-pointer"
                   whileHover={{ scale: 1.02 }}
                   transition={{ duration: 0.3 }}
                   data-testid={`card-featured-project-${item.portfolioItem.id}`}
@@ -109,7 +109,7 @@ function FeaturedProjectsSection() {
                   {item.portfolioItem.isVideo ? (
                     <video
                       src={item.portfolioItem.image}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       muted
                       loop
                       playsInline
@@ -128,12 +128,12 @@ function FeaturedProjectsSection() {
                     <Link href="/portfolio">
                       <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center transition-all duration-300 hover:bg-black/70 cursor-pointer">
                         <motion.div
-                          className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mb-4"
+                          className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mb-3"
                           whileHover={{ scale: 1.1 }}
                         >
-                          <ArrowRight className="w-6 h-6 text-white" />
+                          <ArrowRight className="w-5 h-5 text-white" />
                         </motion.div>
-                        <span className="text-white text-lg font-medium">See More</span>
+                        <span className="text-white text-base font-medium">See More</span>
                       </div>
                     </Link>
                   )}
