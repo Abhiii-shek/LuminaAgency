@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 interface ImageModalProps {
   isOpen: boolean;
@@ -16,25 +17,35 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
     };
     if (isOpen) {
       document.addEventListener("keydown", handleEscape);
+      document.documentElement.style.overflow = "hidden";
       document.body.style.overflow = "hidden";
+      document.body.style.position = "fixed";
+      document.body.style.width = "100%";
+      document.body.style.top = `-${window.scrollY}px`;
     }
     return () => {
       document.removeEventListener("keydown", handleEscape);
+      const scrollY = document.body.style.top;
+      document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
+      document.body.style.position = "";
+      document.body.style.width = "";
+      document.body.style.top = "";
+      window.scrollTo(0, parseInt(scrollY || "0") * -1);
     };
   }, [isOpen, onClose]);
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {isOpen && (
-        <>
+        <div className="fixed inset-0" style={{ zIndex: 99999 }}>
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black backdrop-blur-md z-[9999]"
+            className="absolute inset-0 bg-black"
           />
           
           {/* Modal */}
@@ -43,7 +54,7 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed inset-0 z-[10000] flex flex-col items-center justify-center p-4 md:p-8"
+            className="absolute inset-0 flex flex-col items-center justify-center p-4 md:p-8"
           >
             {/* Close Button */}
             <motion.button
@@ -56,14 +67,13 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
             </motion.button>
 
             {/* Image Container */}
-            <div className="relative max-w-6xl w-full flex flex-col items-center">
+            <div className="relative max-w-6xl w-full flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
               <motion.img
                 initial={{ y: 20 }}
                 animate={{ y: 0 }}
                 src={image}
                 alt={title}
                 className="w-full h-auto rounded-2xl shadow-2xl object-contain max-h-[80vh]"
-                onClick={(e) => e.stopPropagation()}
               />
               
               {/* Title */}
@@ -79,8 +89,10 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
               )}
             </div>
           </motion.div>
-        </>
+        </div>
       )}
     </AnimatePresence>
   );
+
+  return createPortal(modalContent, document.body);
 }
