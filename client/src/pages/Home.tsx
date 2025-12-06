@@ -265,11 +265,11 @@ function TestimonialsSection({ testimonials, loading }: { testimonials: Testimon
           {testimonials.map((testimonial, index) => (
             <ScrollReveal key={testimonial.id} variant="fadeUp" delay={index * 0.1}>
               <motion.div 
-                className="flex-shrink-0 w-72 md:w-80"
+                className="flex-shrink-0 w-64 md:w-72"
                 whileHover={{ y: -5 }}
                 transition={{ duration: 0.3 }}
               >
-                <div className="aspect-[4/5] rounded-lg overflow-hidden mb-4 bg-gray-100">
+                <div className="aspect-[4/3] rounded-lg overflow-hidden mb-4 bg-gray-100">
                   {testimonial.avatarUrl ? (
                     <img 
                       src={testimonial.avatarUrl} 
@@ -279,12 +279,12 @@ function TestimonialsSection({ testimonials, loading }: { testimonials: Testimon
                     />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                      <span className="text-6xl font-serif text-gray-400">{testimonial.name.charAt(0)}</span>
+                      <span className="text-5xl font-serif text-gray-400">{testimonial.name.charAt(0)}</span>
                     </div>
                   )}
                 </div>
-                <div className="flex items-baseline gap-3 mb-2">
-                  <h3 className="font-semibold text-gray-900 text-lg">{testimonial.name}</h3>
+                <div className="mb-2">
+                  <h3 className="font-semibold text-gray-900 text-xl mb-1">{testimonial.name}</h3>
                   <span className="text-gray-500 text-sm">{testimonial.role}{testimonial.company && ` ${testimonial.company}`}</span>
                 </div>
                 <p className="text-gray-600 text-sm leading-relaxed line-clamp-4">{testimonial.quote}</p>
