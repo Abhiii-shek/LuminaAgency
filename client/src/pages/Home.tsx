@@ -118,13 +118,28 @@ export default function Home() {
                         </p>
                         
                         <Link href="/services">
-                          <motion.div
-                            whileHover={{ scale: 1.1, x: 3 }}
-                            whileTap={{ scale: 0.95 }}
-                            className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-gray-300 flex items-center justify-center hover:border-violet-500 hover:bg-violet-50 transition-colors cursor-pointer flex-shrink-0"
-                          >
-                            <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-gray-600 group-hover:text-violet-600 transition-colors" />
-                          </motion.div>
+                          <div className="relative group/arrow">
+                            <motion.div
+                              whileHover={{ scale: 1.1, x: 3 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-gray-300 flex items-center justify-center hover:border-violet-500 hover:bg-violet-50 transition-colors cursor-pointer flex-shrink-0"
+                            >
+                              <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-gray-600 group-hover:text-violet-600 transition-colors" />
+                            </motion.div>
+                            
+                            {service.imageUrl && (
+                              <div className="absolute bottom-full right-0 mb-3 opacity-0 group-hover/arrow:opacity-100 transition-all duration-300 pointer-events-none z-50 transform translate-y-2 group-hover/arrow:translate-y-0">
+                                <div className="w-48 h-32 rounded-xl overflow-hidden shadow-2xl border border-gray-200 bg-white">
+                                  <img 
+                                    src={service.imageUrl} 
+                                    alt={service.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div className="absolute -bottom-1 right-4 w-3 h-3 bg-white border-r border-b border-gray-200 transform rotate-45" />
+                              </div>
+                            )}
+                          </div>
                         </Link>
                       </div>
                     </div>
