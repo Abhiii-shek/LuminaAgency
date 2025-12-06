@@ -106,13 +106,14 @@ function FeaturedProjectsSection() {
         <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
           <div className="flex justify-between items-center mb-8">
             <div className="h-10 w-56 bg-gray-100 animate-pulse rounded" />
-            <div className="h-7 w-28 bg-gray-100 animate-pulse rounded" />
+            <div className="h-7 w-28 bg-gray-100 animate-pulse rounded hidden sm:block" />
           </div>
-          <div className="grid grid-cols-2 gap-3 md:gap-4 max-w-4xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-4xl">
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="aspect-[4/3] bg-gray-100 animate-pulse rounded-lg" />
             ))}
           </div>
+          <div className="h-7 w-28 bg-gray-100 animate-pulse rounded mx-auto mt-6 sm:hidden" />
         </div>
       </section>
     );
@@ -123,11 +124,11 @@ function FeaturedProjectsSection() {
   return (
     <ParallaxBackground className="py-16 bg-white">
       <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-8">
+        <div className="flex justify-between items-center mb-8">
           <ScrollReveal variant="fadeUp">
             <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic">Our Latest Project's</h2>
           </ScrollReveal>
-          <ScrollReveal variant="fadeUp" delay={0.1}>
+          <ScrollReveal variant="fadeUp" delay={0.1} className="hidden sm:block">
             <Link href="/portfolio">
               <span className="text-gray-500 hover:text-[#009688] transition-colors duration-300 flex items-center gap-2 text-lg md:text-xl font-semibold cursor-pointer group" data-testid="link-see-all-featured">
                 See All <ArrowRight className="w-5 h-5 md:w-6 md:h-6 transition-transform group-hover:translate-x-1" />
@@ -136,7 +137,7 @@ function FeaturedProjectsSection() {
           </ScrollReveal>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:gap-4 max-w-4xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-4 max-w-4xl">
           {featuredItems.slice(0, 4).map((item, index) => {
             const isLast = index === featuredItems.slice(0, 4).length - 1 && featuredItems.length >= 2;
             
@@ -188,6 +189,15 @@ function FeaturedProjectsSection() {
             );
           })}
         </div>
+
+        {/* See All button at bottom for mobile */}
+        <ScrollReveal variant="fadeUp" delay={0.2} className="sm:hidden mt-6">
+          <Link href="/portfolio">
+            <span className="text-gray-500 hover:text-[#009688] transition-colors duration-300 flex items-center justify-center gap-2 text-lg font-semibold cursor-pointer group" data-testid="link-see-all-featured-mobile">
+              See All <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+            </span>
+          </Link>
+        </ScrollReveal>
       </div>
 
       <ImageModal
