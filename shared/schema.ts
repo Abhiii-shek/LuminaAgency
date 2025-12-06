@@ -92,6 +92,13 @@ export const contactMessages = pgTable("contact_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const featuredPortfolioItems = pgTable("featured_portfolio_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  portfolioItemId: varchar("portfolio_item_id").notNull(),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: varchar("created_at").default(sql`now()`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -135,6 +142,11 @@ export const insertContactMessageSchema = createInsertSchema(contactMessages).om
   createdAt: true,
 });
 
+export const insertFeaturedPortfolioItemSchema = createInsertSchema(featuredPortfolioItems).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPortfolioCategory = z.infer<typeof insertPortfolioCategorySchema>;
@@ -153,3 +165,5 @@ export type InsertSiteContent = z.infer<typeof insertSiteContentSchema>;
 export type SiteContent = typeof siteContent.$inferSelect;
 export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
 export type ContactMessage = typeof contactMessages.$inferSelect;
+export type InsertFeaturedPortfolioItem = z.infer<typeof insertFeaturedPortfolioItemSchema>;
+export type FeaturedPortfolioItem = typeof featuredPortfolioItems.$inferSelect;
