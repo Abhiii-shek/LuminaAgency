@@ -10,6 +10,7 @@ import { ClientLogoCarousel } from "@/components/ClientLogoCarousel";
 import { CardSkeleton, TestimonialSkeleton } from "@/components/PageSkeleton";
 import { SEO } from "@/components/SEO";
 import { Link } from "wouter";
+import { ImageModal } from "@/components/ImageModal";
 
 function ParallaxSection({ children, className = "", speed = 0.3 }: { children: React.ReactNode; className?: string; speed?: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -89,6 +90,7 @@ interface FeaturedItem {
 function FeaturedProjectsSection() {
   const [featuredItems, setFeaturedItems] = useState<FeaturedItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedImage, setSelectedImage] = useState<{ image: string; title: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/portfolio/featured")
@@ -163,6 +165,7 @@ function FeaturedProjectsSection() {
                         src={item.portfolioItem.image}
                         alt={item.portfolioItem.title}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        onClick={() => !isLast && setSelectedImage({ image: item.portfolioItem.image, title: item.portfolioItem.title })}
                       />
                     )}
                     
@@ -186,6 +189,13 @@ function FeaturedProjectsSection() {
           })}
         </div>
       </div>
+
+      <ImageModal
+        isOpen={!!selectedImage}
+        image={selectedImage?.image || ""}
+        title={selectedImage?.title || ""}
+        onClose={() => setSelectedImage(null)}
+      />
     </ParallaxBackground>
   );
 }
