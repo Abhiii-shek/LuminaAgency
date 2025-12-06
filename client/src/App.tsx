@@ -4,7 +4,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageTransition } from "@/components/PageTransition";
 import { LoadingBar } from "@/components/LoadingBar";
@@ -55,15 +55,17 @@ function App() {
 
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <SkipToContent />
-          <LoadingBar />
-          <JsonLdOrganization />
-          <Toaster />
-          <AnimatedRoutes />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <MotionConfig reducedMotion="never">
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <SkipToContent />
+            <LoadingBar />
+            <JsonLdOrganization />
+            <Toaster />
+            <AnimatedRoutes />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }
