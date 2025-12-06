@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
@@ -61,12 +61,12 @@ function FeaturedProjectsSection() {
   if (loading) {
     return (
       <section className="py-16 relative bg-white">
-        <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-5xl">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
           <div className="flex justify-between items-center mb-8">
             <div className="h-10 w-56 bg-gray-100 animate-pulse rounded" />
             <div className="h-7 w-28 bg-gray-100 animate-pulse rounded" />
           </div>
-          <div className="grid grid-cols-2 gap-2 md:gap-3">
+          <div className="grid grid-cols-2 gap-3 md:gap-4 max-w-4xl">
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="aspect-[4/3] bg-gray-100 animate-pulse rounded-lg" />
             ))}
@@ -80,7 +80,7 @@ function FeaturedProjectsSection() {
 
   return (
     <section className="py-16 relative bg-white">
-      <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-5xl">
+      <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
         <div className="flex justify-between items-center mb-8">
           <ScrollReveal variant="fadeUp">
             <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic">Our Latest Project's</h2>
@@ -94,7 +94,7 @@ function FeaturedProjectsSection() {
           </ScrollReveal>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 md:gap-3">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 max-w-4xl">
           {featuredItems.slice(0, 4).map((item, index) => {
             const isLast = index === featuredItems.slice(0, 4).length - 1 && featuredItems.length >= 2;
             
@@ -148,6 +148,155 @@ function FeaturedProjectsSection() {
   );
 }
 
+function TestimonialsSection({ testimonials, loading }: { testimonials: Testimonial[]; loading: boolean }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const checkScroll = () => {
+    if (scrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+      setCanScrollLeft(scrollLeft > 0);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }
+  };
+
+  const scroll = (direction: 'left' | 'right') => {
+    if (scrollRef.current) {
+      const scrollAmount = 400;
+      scrollRef.current.scrollBy({
+        left: direction === 'left' ? -scrollAmount : scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
+
+  useEffect(() => {
+    checkScroll();
+    const ref = scrollRef.current;
+    if (ref) {
+      ref.addEventListener('scroll', checkScroll);
+      return () => ref.removeEventListener('scroll', checkScroll);
+    }
+  }, [testimonials]);
+
+  if (loading) {
+    return (
+      <section className="py-16 relative bg-white">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
+          <div className="flex justify-between items-center mb-8">
+            <div className="h-10 w-64 bg-gray-100 animate-pulse rounded" />
+            <div className="flex gap-2">
+              <div className="w-10 h-10 bg-gray-100 animate-pulse rounded-full" />
+              <div className="w-10 h-10 bg-gray-100 animate-pulse rounded-full" />
+            </div>
+          </div>
+          <div className="flex gap-6">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="flex-shrink-0 w-80">
+                <div className="aspect-[4/5] bg-gray-100 animate-pulse rounded-lg mb-4" />
+                <div className="h-5 w-32 bg-gray-100 animate-pulse rounded mb-2" />
+                <div className="h-4 w-48 bg-gray-100 animate-pulse rounded" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (testimonials.length === 0) {
+    return (
+      <section className="py-16 relative bg-white">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
+          <ScrollReveal variant="fadeUp">
+            <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic mb-8">What they say about us</h2>
+          </ScrollReveal>
+          <p className="text-gray-500 text-center py-8">Testimonials coming soon...</p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="py-16 relative bg-white">
+      <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
+        <div className="flex justify-between items-center mb-8">
+          <ScrollReveal variant="fadeUp">
+            <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic">What they say about us</h2>
+          </ScrollReveal>
+          <div className="flex gap-2">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => scroll('left')}
+              disabled={!canScrollLeft}
+              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${
+                canScrollLeft 
+                  ? 'border-gray-300 hover:border-[#009688] hover:text-[#009688]' 
+                  : 'border-gray-200 text-gray-300 cursor-not-allowed'
+              }`}
+              data-testid="button-testimonial-prev"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => scroll('right')}
+              disabled={!canScrollRight}
+              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${
+                canScrollRight 
+                  ? 'border-[#009688] bg-[#009688] text-white hover:bg-[#00796b]' 
+                  : 'border-gray-200 bg-gray-100 text-gray-300 cursor-not-allowed'
+              }`}
+              data-testid="button-testimonial-next"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </motion.button>
+          </div>
+        </div>
+
+        <div 
+          ref={scrollRef}
+          className="flex gap-6 overflow-x-auto scrollbar-hide pb-4 -mx-4 px-4"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          {testimonials.map((testimonial, index) => (
+            <ScrollReveal key={testimonial.id} variant="fadeUp" delay={index * 0.1}>
+              <motion.div 
+                className="flex-shrink-0 w-72 md:w-80"
+                whileHover={{ y: -5 }}
+                transition={{ duration: 0.3 }}
+              >
+                <div className="aspect-[4/5] rounded-lg overflow-hidden mb-4 bg-gray-100">
+                  {testimonial.avatarUrl ? (
+                    <img 
+                      src={testimonial.avatarUrl} 
+                      alt={testimonial.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                      <span className="text-6xl font-serif text-gray-400">{testimonial.name.charAt(0)}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-3 mb-2">
+                  <h3 className="font-semibold text-gray-900 text-lg">{testimonial.name}</h3>
+                  <span className="text-gray-500 text-sm">{testimonial.role}{testimonial.company && ` ${testimonial.company}`}</span>
+                </div>
+                <p className="text-gray-600 text-sm leading-relaxed line-clamp-4">{testimonial.quote}</p>
+              </motion.div>
+            </ScrollReveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const [services, setServices] = useState<Service[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -187,10 +336,10 @@ export default function Home() {
 
       <ClientLogoCarousel />
 
-      <section className="py-24 relative bg-white">
-        <div className="container mx-auto px-4 md:px-6 lg:px-12 relative z-10 max-w-7xl">
-          <ScrollReveal variant="fadeUp" className="mb-16">
-            <h2 className="font-serif text-4xl md:text-5xl font-medium text-gray-900 italic">What We're Good At</h2>
+      <section className="py-16 relative bg-white">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 relative z-10 max-w-6xl">
+          <ScrollReveal variant="fadeUp" className="mb-10">
+            <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic">What We're Good At</h2>
           </ScrollReveal>
 
           {loading ? (
@@ -271,87 +420,12 @@ export default function Home() {
 
       <FeaturedProjectsSection />
 
-      <section className="py-24 relative bg-white">
-        <div className="container mx-auto px-4 md:px-6 relative z-10 max-w-7xl">
-          <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
-            <motion.span 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              className="text-violet-600 font-medium tracking-wider text-sm uppercase mb-4 block"
-            >
-              Testimonials
-            </motion.span>
-            <h2 className="font-serif text-4xl font-medium mb-4 text-gray-900">Client Stories</h2>
-            <p className="text-gray-600">
-              Don't just take our word for it. Here's what our partners have to say about working with Lumina.
-            </p>
-          </ScrollReveal>
+      <TestimonialsSection testimonials={testimonials} loading={loading} />
 
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-64 bg-gray-100 animate-pulse rounded-3xl" />
-              ))}
-            </div>
-          ) : testimonials.length === 0 ? (
-            <ScrollReveal variant="fadeUp">
-              <div className="text-center py-12">
-                <p className="text-gray-500">Testimonials coming soon...</p>
-              </div>
-            </ScrollReveal>
-          ) : (
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" staggerDelay={0.15}>
-              {testimonials.map((testimonial) => (
-                <StaggerItem key={testimonial.id}>
-                  <motion.div 
-                    whileHover={{ y: -5, scale: 1.02 }}
-                    transition={{ duration: 0.3 }}
-                    className="bg-gray-50 p-8 rounded-3xl border border-gray-200 hover:border-violet-300 transition-all duration-300 h-full cursor-default"
-                  >
-                    <div className="flex gap-1 text-amber-500 mb-4">
-                      {[...Array(testimonial.rating || 5)].map((_, j) => (
-                        <motion.div
-                          key={j}
-                          initial={{ opacity: 0, scale: 0 }}
-                          whileInView={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: j * 0.1 }}
-                          viewport={{ once: true }}
-                        >
-                          <Star className="h-4 w-4 fill-current" />
-                        </motion.div>
-                      ))}
-                    </div>
-                    <p className="text-lg font-serif italic mb-6 text-gray-700 leading-relaxed">"{testimonial.quote}"</p>
-                    <div className="flex items-center gap-3">
-                      {testimonial.avatarUrl ? (
-                        <img 
-                          src={testimonial.avatarUrl} 
-                          alt={testimonial.name} 
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-gray-200"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold">
-                          {testimonial.name.charAt(0)}
-                        </div>
-                      )}
-                      <div>
-                        <div className="font-bold text-gray-900">{testimonial.name}</div>
-                        <div className="text-sm text-gray-500">{testimonial.role}{testimonial.company && `, ${testimonial.company}`}</div>
-                      </div>
-                    </div>
-                  </motion.div>
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          )}
-        </div>
-      </section>
-
-      <section className="py-24 relative overflow-hidden bg-white border-t border-gray-200">
-        <div className="container mx-auto px-4 md:px-6 text-center relative z-10 max-w-7xl">
+      <section className="py-16 relative overflow-hidden bg-white border-t border-gray-200">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 text-center relative z-10 max-w-6xl">
           <ScrollReveal variant="scale">
-            <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6 text-gray-900">Ready to Elevate Your Brand?</h2>
+            <h2 className="font-serif text-3xl md:text-4xl font-medium mb-6 text-gray-900">Ready to Elevate Your Brand?</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-10">
               Let's create something extraordinary together. Contact us today for a free consultation.
             </p>
