@@ -70,8 +70,7 @@ export default function Home() {
 
       <ClientLogoCarousel />
 
-      <section className="py-24 relative bg-gradient-to-b from-white to-gray-50">
-        <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-violet-100/50 to-transparent" />
+      <section className="py-24 relative bg-white">
         <div className="container px-4 md:px-6 lg:px-12 relative z-10">
           <ScrollReveal variant="fadeUp" className="mb-16">
             <h2 className="font-serif text-4xl md:text-5xl font-medium text-gray-900 italic">What We're Good At</h2>
