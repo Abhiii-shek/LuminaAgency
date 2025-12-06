@@ -158,3 +158,32 @@
     @apply transition-transform duration-300 hover:-translate-y-1;
   }
 }
+
+/* Force specific animations to always play regardless of reduced motion */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite !important;
+}
+
+.animate-marquee {
+  animation: marquee-scroll 25s linear infinite !important;
+}
+
+/* Ensure animations play even with reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow {
+    animation: spin-slow 20s linear infinite !important;
+  }
+  .animate-marquee {
+    animation: marquee-scroll 25s linear infinite !important;
+  }
+}

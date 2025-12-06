@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 
 interface ClientLogo {
   id: string;
@@ -33,7 +32,7 @@ export function ClientLogoCarousel() {
     return null;
   }
 
-  const duplicatedLogos = [...logos, ...logos, ...logos];
+  const duplicatedLogos = [...logos, ...logos, ...logos, ...logos];
 
   return (
     <section className="py-16 relative overflow-hidden border-y border-gray-200 bg-white">
@@ -47,25 +46,11 @@ export function ClientLogoCarousel() {
           <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-white to-transparent z-10" />
           <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10" />
           
-          <motion.div
-            className="flex gap-12 items-center"
-            animate={{
-              x: [0, -100 * logos.length],
-            }}
-            transition={{
-              x: {
-                repeat: Infinity,
-                repeatType: "loop",
-                duration: logos.length * 3,
-                ease: "linear",
-              },
-            }}
-          >
+          <div className="flex gap-12 items-center animate-marquee">
             {duplicatedLogos.map((logo, index) => (
-              <motion.div
+              <div
                 key={`${logo.id}-${index}`}
-                className="flex-shrink-0"
-                whileHover={{ scale: 1.1 }}
+                className="flex-shrink-0 hover:scale-110 transition-transform duration-300"
               >
                 {logo.websiteUrl ? (
                   <a 
@@ -95,9 +80,9 @@ export function ClientLogoCarousel() {
                     />
                   </div>
                 )}
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

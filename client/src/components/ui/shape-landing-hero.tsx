@@ -61,10 +61,8 @@ function ScrollIndicator() {
       transition={{ delay: 1.2, duration: 0.8 }}
       className="absolute bottom-8 right-8 md:bottom-12 md:right-12"
     >
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="relative w-24 h-24 md:w-28 md:h-28"
+      <div
+        className="relative w-24 h-24 md:w-28 md:h-28 animate-spin-slow"
       >
         <svg viewBox="0 0 100 100" className="w-full h-full">
           <defs>
@@ -92,7 +90,7 @@ function ScrollIndicator() {
             <ArrowDown className="w-5 h-5 text-white/80" />
           </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
