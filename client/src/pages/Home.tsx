@@ -89,51 +89,41 @@ export default function Home() {
               </div>
             </ScrollReveal>
           ) : (
-            <div className="space-y-0">
+            <div>
               {services.slice(0, 4).map((service, index) => (
                 <ScrollReveal key={service.id} variant="fadeUp" delay={index * 0.1}>
                   <motion.div 
-                    className="group border-t border-gray-200 py-8 md:py-10"
+                    className="group border-t border-gray-200 py-6 md:py-8"
                     whileHover={{ backgroundColor: "rgba(139, 92, 246, 0.02)" }}
                     transition={{ duration: 0.3 }}
                   >
-                    <div className="grid grid-cols-12 gap-4 md:gap-8 items-start">
-                      <div className="col-span-2 md:col-span-1">
-                        <span className="text-sm text-gray-400 font-medium">
+                    <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
+                      <div className="flex items-start md:items-center gap-4 md:gap-8 flex-1">
+                        <span className="text-sm text-gray-400 font-medium w-8 flex-shrink-0">
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                      </div>
-                      
-                      <div className="col-span-10 md:col-span-3">
-                        <h3 className="text-xl md:text-2xl font-semibold text-gray-900 group-hover:text-violet-600 transition-colors">
+                        
+                        <h3 className="text-lg md:text-xl font-semibold text-gray-900 group-hover:text-violet-600 transition-colors w-40 md:w-48 flex-shrink-0">
                           {service.title}
                         </h3>
-                      </div>
-                      
-                      <div className="col-span-12 md:col-span-5 md:col-start-5">
-                        <p className="text-gray-500 text-sm md:text-base leading-relaxed">
+                        
+                        <p className="hidden md:block text-gray-500 text-sm leading-relaxed flex-1 max-w-md">
                           {service.description}
                         </p>
                       </div>
                       
-                      <div className="col-span-12 md:col-span-3 flex justify-end items-center gap-4">
-                        {index === 0 && service.imageUrl && (
-                          <div className="hidden lg:block w-48 h-32 rounded-xl overflow-hidden shadow-lg">
-                            <img 
-                              src={service.imageUrl} 
-                              alt={service.title}
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                            />
-                          </div>
-                        )}
+                      <div className="flex items-center gap-4 ml-12 md:ml-0">
+                        <p className="md:hidden text-gray-500 text-sm leading-relaxed flex-1">
+                          {service.description}
+                        </p>
+                        
                         <Link href="/services">
                           <motion.div
                             whileHover={{ scale: 1.1, x: 3 }}
                             whileTap={{ scale: 0.95 }}
-                            className="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center hover:border-violet-500 hover:bg-violet-50 transition-colors cursor-pointer"
+                            className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-gray-300 flex items-center justify-center hover:border-violet-500 hover:bg-violet-50 transition-colors cursor-pointer flex-shrink-0"
                           >
-                            <ArrowRight className="w-5 h-5 text-gray-600 group-hover:text-violet-600 transition-colors" />
+                            <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-gray-600 group-hover:text-violet-600 transition-colors" />
                           </motion.div>
                         </Link>
                       </div>
