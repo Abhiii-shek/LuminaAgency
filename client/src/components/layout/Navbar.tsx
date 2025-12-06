@@ -48,7 +48,7 @@ export function Navbar() {
           </motion.span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-1">
+        <div className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
           {navLinks.map((link, i) => (
             <motion.div
               key={link.href}
@@ -79,21 +79,22 @@ export function Navbar() {
               </Link>
             </motion.div>
           ))}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.4, duration: 0.3 }}
-            className="ml-6"
-          >
-            <Link href="/contact">
-              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button variant="outline" className="rounded-full px-6 font-medium border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300">
-                  Contact Us
-                </Button>
-              </motion.div>
-            </Link>
-          </motion.div>
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.4, duration: 0.3 }}
+          className="hidden md:block"
+        >
+          <Link href="/contact">
+            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+              <Button variant="outline" className="rounded-full px-6 font-medium border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300">
+                Contact Us
+              </Button>
+            </motion.div>
+          </Link>
+        </motion.div>
 
         <div className="md:hidden">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
