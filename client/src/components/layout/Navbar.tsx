@@ -20,12 +20,10 @@ export function Navbar() {
   }, []);
 
   const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/services", label: "Services" },
-    { href: "/portfolio", label: "Portfolio" },
-    { href: "/blog", label: "Blog" },
-    { href: "/about", label: "About Us" },
-    { href: "/contact", label: "Contact" },
+    { href: "/", label: "HOME" },
+    { href: "/services", label: "OUR SERVICE" },
+    { href: "/portfolio", label: "PORTFOLIO" },
+    { href: "/about", label: "ABOUT US" },
   ];
 
   return (
@@ -84,13 +82,13 @@ export function Navbar() {
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.5, duration: 0.3 }}
-            className="ml-4"
+            transition={{ delay: 0.4, duration: 0.3 }}
+            className="ml-6"
           >
             <Link href="/contact">
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button className="rounded-full px-6 font-medium shadow-[0_0_20px_-5px_rgba(0,150,136,0.4)] hover:shadow-[0_0_30px_-5px_rgba(0,150,136,0.6)] bg-[#009688] hover:bg-[#00796b] border-0 text-white transition-shadow duration-300">
-                  Get Started
+                <Button variant="outline" className="rounded-full px-6 font-medium border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300">
+                  Contact Us
                 </Button>
               </motion.div>
             </Link>
@@ -136,15 +134,16 @@ export function Navbar() {
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.3 }}
+                  transition={{ delay: 0.25, duration: 0.3 }}
                   className="mt-4"
                 >
                   <Link href="/contact">
                     <Button 
-                      className="w-full rounded-full bg-gradient-to-r from-indigo-500 to-rose-500 border-0 text-white h-12" 
+                      variant="outline"
+                      className="w-full rounded-full border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white h-12" 
                       onClick={() => setIsOpen(false)}
                     >
-                      Get Started
+                      Contact Us
                     </Button>
                   </Link>
                 </motion.div>

@@ -43,7 +43,6 @@ export function Footer() {
   const companyLinks = [
     { href: "/about", label: "About Us" },
     { href: "/portfolio", label: "Portfolio" },
-    { href: "/blog", label: "Blog" },
     { href: "/contact", label: "Contact" },
   ];
 
