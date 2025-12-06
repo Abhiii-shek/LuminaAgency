@@ -122,28 +122,13 @@ function HeroGeometric({
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-start overflow-hidden bg-[#030303]">
-      <div className="absolute inset-0 overflow-hidden">
-        <GeometricCircle
-          delay={0.2}
-          size={800}
-          strokeWidth={1}
-          className="left-[-20%] top-[10%]"
+    <div className="relative min-h-screen w-full flex items-center justify-start overflow-hidden">
+      <div className="absolute inset-0">
+        <img 
+          src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_25_AM_1765046746151.png" 
+          alt="Hero background"
+          className="w-full h-full object-cover"
         />
-        <GeometricCircle
-          delay={0.4}
-          size={600}
-          strokeWidth={1}
-          className="left-[-15%] top-[20%]"
-        />
-        <GeometricCircle
-          delay={0.6}
-          size={400}
-          strokeWidth={1}
-          className="right-[-10%] bottom-[-10%]"
-        />
-        
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.03] via-transparent to-violet-500/[0.03]" />
       </div>
 
       <div className="relative z-10 container mx-auto px-6 md:px-12 lg:px-20 pt-32">
