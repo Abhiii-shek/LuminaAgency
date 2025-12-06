@@ -70,70 +70,80 @@ export default function Home() {
 
       <ClientLogoCarousel />
 
-      <section className="py-24 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#030303] to-[#050505]" />
-        <div className="container px-4 md:px-6 relative z-10">
-          <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
-            <motion.span 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              className="text-rose-400 font-medium tracking-wider text-sm uppercase mb-4 block"
-            >
-              Our Expertise
-            </motion.span>
-            <h2 className="font-serif text-4xl font-medium mb-4 text-white">What We Do Best</h2>
-            <p className="text-white/60">
-              We offer a comprehensive suite of creative services designed to help your business thrive in the digital landscape.
-            </p>
+      <section className="py-24 relative bg-gradient-to-b from-white to-gray-50">
+        <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-violet-100/50 to-transparent" />
+        <div className="container px-4 md:px-6 lg:px-12 relative z-10">
+          <ScrollReveal variant="fadeUp" className="mb-16">
+            <h2 className="font-serif text-4xl md:text-5xl font-medium text-gray-900 italic">What We're Good At</h2>
           </ScrollReveal>
 
           {loading ? (
-            <CardSkeleton count={3} />
+            <div className="space-y-8">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-24 bg-gray-100 animate-pulse rounded-lg" />
+              ))}
+            </div>
           ) : services.length === 0 ? (
             <ScrollReveal variant="fadeUp">
               <div className="text-center py-12">
-                <p className="text-white/50">Services coming soon...</p>
+                <p className="text-gray-500">Services coming soon...</p>
               </div>
             </ScrollReveal>
           ) : (
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" staggerDelay={0.15}>
-              {services.slice(0, 6).map((service) => (
-                <StaggerItem key={service.id}>
+            <div className="space-y-0">
+              {services.slice(0, 4).map((service, index) => (
+                <ScrollReveal key={service.id} variant="fadeUp" delay={index * 0.1}>
                   <motion.div 
-                    whileHover={{ y: -8, scale: 1.02 }}
+                    className="group border-t border-gray-200 py-8 md:py-10"
+                    whileHover={{ backgroundColor: "rgba(139, 92, 246, 0.02)" }}
                     transition={{ duration: 0.3 }}
                   >
-                    <Card className="overflow-hidden border-white/[0.08] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-rose-500/10 transition-all duration-300 bg-white/[0.03] backdrop-blur-sm h-full group cursor-default">
-                      {service.imageUrl && (
-                        <div className="h-48 overflow-hidden relative">
-                          <img 
-                            src={service.imageUrl} 
-                            alt={service.title}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#030303] to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
-                        </div>
-                      )}
-                      <CardContent className="p-8">
-                        <h3 className="font-serif text-2xl font-medium mb-3 text-white group-hover:text-rose-300 transition-colors">{service.title}</h3>
-                        <p className="text-white/60 mb-6 leading-relaxed line-clamp-3">
+                    <div className="grid grid-cols-12 gap-4 md:gap-8 items-start">
+                      <div className="col-span-2 md:col-span-1">
+                        <span className="text-sm text-gray-400 font-medium">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                      </div>
+                      
+                      <div className="col-span-10 md:col-span-3">
+                        <h3 className="text-xl md:text-2xl font-semibold text-gray-900 group-hover:text-violet-600 transition-colors">
+                          {service.title}
+                        </h3>
+                      </div>
+                      
+                      <div className="col-span-12 md:col-span-5 md:col-start-5">
+                        <p className="text-gray-500 text-sm md:text-base leading-relaxed">
                           {service.description}
                         </p>
+                      </div>
+                      
+                      <div className="col-span-12 md:col-span-3 flex justify-end items-center gap-4">
+                        {index === 0 && service.imageUrl && (
+                          <div className="hidden lg:block w-48 h-32 rounded-xl overflow-hidden shadow-lg">
+                            <img 
+                              src={service.imageUrl} 
+                              alt={service.title}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          </div>
+                        )}
                         <Link href="/services">
-                          <motion.span 
-                            whileHover={{ x: 5 }} 
-                            className="inline-flex items-center text-white font-medium hover:text-rose-300 transition-colors cursor-pointer"
+                          <motion.div
+                            whileHover={{ scale: 1.1, x: 3 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center hover:border-violet-500 hover:bg-violet-50 transition-colors cursor-pointer"
                           >
-                            Learn More <ArrowRight className="ml-2 h-4 w-4" />
-                          </motion.span>
+                            <ArrowRight className="w-5 h-5 text-gray-600 group-hover:text-violet-600 transition-colors" />
+                          </motion.div>
                         </Link>
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   </motion.div>
-                </StaggerItem>
+                </ScrollReveal>
               ))}
-            </StaggerContainer>
+              <div className="border-t border-gray-200" />
+            </div>
           )}
         </div>
       </section>
