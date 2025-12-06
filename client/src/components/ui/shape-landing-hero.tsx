@@ -73,7 +73,7 @@ function ScrollIndicator() {
           </defs>
           <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
             <textPath href="#circlePath" startOffset="0%">
-              CREATIVE DIGITAL AGENCY
+              CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
             </textPath>
           </text>
         </svg>
