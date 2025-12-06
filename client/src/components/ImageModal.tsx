@@ -34,7 +34,7 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/90 backdrop-blur-md z-[100]"
+            className="fixed inset-0 bg-black backdrop-blur-md z-[9999]"
           />
           
           {/* Modal */}
@@ -43,7 +43,7 @@ export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed inset-0 z-[101] flex flex-col items-center justify-center p-4 md:p-8"
+            className="fixed inset-0 z-[10000] flex flex-col items-center justify-center p-4 md:p-8"
           >
             {/* Close Button */}
             <motion.button
