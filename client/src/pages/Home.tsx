@@ -123,7 +123,7 @@ function FeaturedProjectsSection() {
   return (
     <ParallaxBackground className="py-16 bg-white">
       <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4 mb-8">
           <ScrollReveal variant="fadeUp">
             <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic">Our Latest Project's</h2>
           </ScrollReveal>
