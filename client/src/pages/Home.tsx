@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +10,46 @@ import { ClientLogoCarousel } from "@/components/ClientLogoCarousel";
 import { CardSkeleton, TestimonialSkeleton } from "@/components/PageSkeleton";
 import { SEO } from "@/components/SEO";
 import { Link } from "wouter";
+
+function ParallaxSection({ children, className = "", speed = 0.3 }: { children: React.ReactNode; className?: string; speed?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"]
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [100 * speed, -100 * speed]);
+
+  return (
+    <motion.div ref={ref} style={{ y }} className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+function ParallaxBackground({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"]
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
+  const opacity = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0.3, 1, 1, 0.3]);
+
+  return (
+    <div ref={ref} className={`relative overflow-hidden ${className}`}>
+      <motion.div 
+        className="absolute inset-0 pointer-events-none"
+        style={{ y }}
+      >
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-violet-500/5 to-transparent rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-tl from-rose-500/5 to-transparent rounded-full blur-3xl" />
+      </motion.div>
+      <motion.div style={{ opacity }} className="relative z-10">
+        {children}
+      </motion.div>
+    </div>
+  );
+}
 
 interface Service {
   id: string;
@@ -79,7 +119,7 @@ function FeaturedProjectsSection() {
   if (featuredItems.length === 0) return null;
 
   return (
-    <section className="py-16 relative bg-white">
+    <ParallaxBackground className="py-16 bg-white">
       <div className="container mx-auto px-4 md:px-6 lg:px-12 max-w-6xl">
         <div className="flex justify-between items-center mb-8">
           <ScrollReveal variant="fadeUp">
@@ -99,52 +139,54 @@ function FeaturedProjectsSection() {
             const isLast = index === featuredItems.slice(0, 4).length - 1 && featuredItems.length >= 2;
             
             return (
-              <ScrollReveal key={item.id} variant="fadeUp" delay={index * 0.1}>
-                <motion.div
-                  className="relative overflow-hidden rounded-lg aspect-[4/3] group cursor-pointer"
-                  whileHover={{ scale: 1.02 }}
-                  transition={{ duration: 0.3 }}
-                  data-testid={`card-featured-project-${item.portfolioItem.id}`}
-                >
-                  {item.portfolioItem.isVideo ? (
-                    <video
-                      src={item.portfolioItem.image}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      onMouseEnter={(e) => e.currentTarget.play()}
-                      onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0; }}
-                    />
-                  ) : (
-                    <img
-                      src={item.portfolioItem.image}
-                      alt={item.portfolioItem.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  )}
-                  
-                  {isLast && (
-                    <Link href="/portfolio">
-                      <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center transition-all duration-300 hover:bg-black/70 cursor-pointer">
-                        <motion.div
-                          className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mb-2 md:mb-3"
-                          whileHover={{ scale: 1.1 }}
-                        >
-                          <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-white" />
-                        </motion.div>
-                        <span className="text-white text-sm md:text-base font-medium">See More</span>
-                      </div>
-                    </Link>
-                  )}
-                </motion.div>
-              </ScrollReveal>
+              <ParallaxSection key={item.id} speed={0.1 + index * 0.05}>
+                <ScrollReveal variant="fadeUp" delay={index * 0.1}>
+                  <motion.div
+                    className="relative overflow-hidden rounded-lg aspect-[4/3] group cursor-pointer"
+                    whileHover={{ scale: 1.02 }}
+                    transition={{ duration: 0.3 }}
+                    data-testid={`card-featured-project-${item.portfolioItem.id}`}
+                  >
+                    {item.portfolioItem.isVideo ? (
+                      <video
+                        src={item.portfolioItem.image}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        onMouseEnter={(e) => e.currentTarget.play()}
+                        onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0; }}
+                      />
+                    ) : (
+                      <img
+                        src={item.portfolioItem.image}
+                        alt={item.portfolioItem.title}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    )}
+                    
+                    {isLast && (
+                      <Link href="/portfolio">
+                        <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center transition-all duration-300 hover:bg-black/70 cursor-pointer">
+                          <motion.div
+                            className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mb-2 md:mb-3"
+                            whileHover={{ scale: 1.1 }}
+                          >
+                            <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-white" />
+                          </motion.div>
+                          <span className="text-white text-sm md:text-base font-medium">See More</span>
+                        </div>
+                      </Link>
+                    )}
+                  </motion.div>
+                </ScrollReveal>
+              </ParallaxSection>
             );
           })}
         </div>
       </div>
-    </section>
+    </ParallaxBackground>
   );
 }
 
@@ -334,7 +376,7 @@ export default function Home() {
         />
       </div>
 
-      <section className="py-16 relative bg-white">
+      <ParallaxBackground className="py-16 bg-white">
         <div className="container mx-auto px-4 md:px-6 lg:px-12 relative z-10 max-w-6xl">
           <ScrollReveal variant="fadeUp" className="mb-10">
             <h2 className="font-serif text-3xl md:text-4xl font-medium text-gray-900 italic">What We're Good At</h2>
@@ -414,7 +456,7 @@ export default function Home() {
             </div>
           )}
         </div>
-      </section>
+      </ParallaxBackground>
 
       <FeaturedProjectsSection />
 
