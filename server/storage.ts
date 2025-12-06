@@ -8,7 +8,8 @@ import {
   type WebsiteImage, type InsertWebsiteImage, 
   type SiteContent, type InsertSiteContent,
   type ContactMessage, type InsertContactMessage,
-  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos, contactMessages 
+  type FeaturedPortfolioItem,
+  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos, contactMessages, featuredPortfolioItems 
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, asc, desc, isNull } from "drizzle-orm";
@@ -69,6 +70,10 @@ export interface IStorage {
   getContactMessages(): Promise<ContactMessage[]>;
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
   deleteContactMessage(id: string): Promise<void>;
+
+  // Featured portfolio methods
+  getFeaturedPortfolioItems(): Promise<(FeaturedPortfolioItem & { portfolioItem: PortfolioItem })[]>;
+  setFeaturedPortfolioItems(items: { portfolioItemId: string; sortOrder: number }[]): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -335,6 +340,28 @@ export class DbStorage implements IStorage {
 
   async deleteContactMessage(id: string): Promise<void> {
     await db.delete(contactMessages).where(eq(contactMessages.id, id));
+  }
+
+  // Featured Portfolio Items
+  async getFeaturedPortfolioItems(): Promise<(FeaturedPortfolioItem & { portfolioItem: PortfolioItem })[]> {
+    const featured = await db.select().from(featuredPortfolioItems).orderBy(asc(featuredPortfolioItems.sortOrder));
+    const results: (FeaturedPortfolioItem & { portfolioItem: PortfolioItem })[] = [];
+    
+    for (const item of featured) {
+      const portfolioItem = await db.select().from(portfolioItems).where(eq(portfolioItems.id, item.portfolioItemId)).limit(1);
+      if (portfolioItem[0]) {
+        results.push({ ...item, portfolioItem: portfolioItem[0] });
+      }
+    }
+    
+    return results;
+  }
+
+  async setFeaturedPortfolioItems(items: { portfolioItemId: string; sortOrder: number }[]): Promise<void> {
+    await db.delete(featuredPortfolioItems);
+    if (items.length > 0) {
+      await db.insert(featuredPortfolioItems).values(items);
+    }
   }
 }
 
