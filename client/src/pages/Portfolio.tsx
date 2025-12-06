@@ -5,6 +5,9 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import { SEO } from "@/components/SEO";
 import { Play, Loader2, Film } from "lucide-react";
 import { VideoModal } from "@/components/VideoPlayer";
+import { ImageModal } from "@/components/ImageModal";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 const YOUTUBE_THUMBNAIL_RESOLUTIONS = [
   'maxresdefault',
@@ -223,6 +226,7 @@ export default function Portfolio() {
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVideo, setSelectedVideo] = useState<PortfolioItem | null>(null);
+  const [selectedImage, setSelectedImage] = useState<PortfolioItem | null>(null);
   const [hoveredVideoId, setHoveredVideoId] = useState<string | null>(null);
 
   const mainCategories = categories.filter(c => !c.parentId);
@@ -427,13 +431,13 @@ export default function Portfolio() {
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.3, delay: index * 0.05 }}
                 data-testid={`portfolio-item-${item.id}`}
-                className="group relative overflow-hidden rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-cyan-500/30 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/20 hover:-translate-y-2"
-                onClick={() => item.isVideo === 1 && setSelectedVideo(item)}
+                className="group relative overflow-hidden rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-cyan-500/30 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/20 hover:-translate-y-2 cursor-pointer"
+                onClick={() => item.isVideo === 1 ? setSelectedVideo(item) : setSelectedImage(item)}
                 onMouseEnter={() => item.isVideo === 1 && setHoveredVideoId(item.id)}
                 onMouseLeave={() => setHoveredVideoId(null)}
               >
                 {/* Image/Video Container */}
-                <div className="relative h-72 overflow-hidden bg-gradient-to-br from-cyan-500/10 to-purple-500/10 cursor-pointer">
+                <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-cyan-500/10 to-purple-500/10 cursor-pointer">
                   {item.isVideo === 1 ? (
                     (() => {
                       const videoInfo = detectVideoUrl(item.image);
@@ -536,6 +540,21 @@ export default function Portfolio() {
             <p className="text-white/60 mb-8">
               Let's discuss your next big idea and how we can bring it to life with exceptional design and execution.
             </p>
+            <Link href="/contact">
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="inline-block"
+              >
+                <Button 
+                  size="lg" 
+                  className="rounded-full px-10 h-14 text-lg bg-[#110a29] hover:bg-[#1a1040] border-2 border-[#110a29] hover:border-[#3d2a6d] shadow-xl shadow-[#110a29]/30 hover:shadow-[#110a29]/50 hover:shadow-2xl transition-all duration-300"
+                  data-testid="button-cta-portfolio"
+                >
+                  Let's Work Together
+                </Button>
+              </motion.div>
+            </Link>
           </ScrollReveal>
         </div>
       </section>
@@ -549,6 +568,14 @@ export default function Portfolio() {
           title={selectedVideo.title}
         />
       )}
+
+      {/* Image Modal */}
+      <ImageModal
+        isOpen={!!selectedImage}
+        image={selectedImage?.image || ""}
+        title={selectedImage?.title || ""}
+        onClose={() => setSelectedImage(null)}
+      />
     </Layout>
   );
 }

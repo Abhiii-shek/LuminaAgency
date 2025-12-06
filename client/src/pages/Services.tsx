@@ -57,12 +57,12 @@ export default function Services() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="inline-block text-rose-400 font-medium tracking-wider text-sm uppercase mb-4"
+              className="inline-block text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-violet-400 font-semibold tracking-wider text-base md:text-lg uppercase mb-6"
             >
               What We Do
             </motion.span>
-            <h1 className="font-serif text-5xl font-medium mb-4 text-white">Our Services</h1>
-            <p className="text-lg text-white/60 max-w-2xl mx-auto">
+            <h1 className="font-serif text-5xl font-medium mb-6 text-white">Our Services</h1>
+            <p className="text-xl md:text-2xl text-white/70 max-w-2xl mx-auto leading-relaxed">
               We provide a comprehensive range of creative solutions to help your business grow.
             </p>
           </ScrollReveal>

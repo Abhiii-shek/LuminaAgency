@@ -58,7 +58,7 @@ export default function About() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
-              className="text-lg text-white/60 leading-relaxed mb-6"
+              className="text-xl md:text-2xl text-white/80 leading-relaxed mb-8 font-medium"
             >
               Founded in 2023, Lumina was born from a desire to bring clarity and elegance to the digital chaos. We are a team of thinkers, makers, and dreamers dedicated to crafting exceptional digital experiences.
             </motion.p>
@@ -66,7 +66,7 @@ export default function About() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              className="text-lg text-white/60 leading-relaxed"
+              className="text-lg md:text-xl text-white/70 leading-relaxed"
             >
               Our mission is simple: to help brands find their voice and tell their story through compelling design and technology. We believe that good design is not just about how things look, but how they work and how they make people feel.
             </motion.p>
