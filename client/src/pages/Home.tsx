@@ -283,8 +283,8 @@ function TestimonialsSection({ testimonials, loading }: { testimonials: Testimon
                     </div>
                   )}
                 </div>
-                <div className="mb-2">
-                  <h3 className="font-semibold text-gray-900 text-xl mb-1">{testimonial.name}</h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-semibold text-gray-900 text-xl">{testimonial.name}</h3>
                   <span className="text-gray-500 text-sm">{testimonial.role}{testimonial.company && ` ${testimonial.company}`}</span>
                 </div>
                 <p className="text-gray-600 text-sm leading-relaxed line-clamp-4">{testimonial.quote}</p>
@@ -333,8 +333,6 @@ export default function Home() {
           subtitle="Leading digital agency with solid design and development expertise."
         />
       </div>
-
-      <ClientLogoCarousel />
 
       <section className="py-16 relative bg-white">
         <div className="container mx-auto px-4 md:px-6 lg:px-12 relative z-10 max-w-6xl">
@@ -419,6 +417,8 @@ export default function Home() {
       </section>
 
       <FeaturedProjectsSection />
+
+      <ClientLogoCarousel />
 
       <TestimonialsSection testimonials={testimonials} loading={loading} />
 
