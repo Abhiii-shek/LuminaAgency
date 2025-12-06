@@ -111,17 +111,18 @@ export default function Contact() {
         </div>
       </div>
 
-      <div className="container px-4 md:px-6 py-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
+      <div className="bg-white py-20">
+        <div className="container px-4 md:px-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
           
-          <ScrollReveal variant="slideRight">
-            <div className="space-y-10">
-              <div>
-                <h2 className="font-serif text-3xl font-medium mb-6 text-white">Let's start a conversation</h2>
-                <p className="text-white/60 leading-relaxed">
-                  Whether you're interested in a new website, a branding overhaul, or professional video editing, our team is ready to help you achieve your goals.
-                </p>
-              </div>
+            <ScrollReveal variant="slideRight">
+              <div className="space-y-10">
+                <div>
+                  <h2 className="font-serif text-3xl font-medium mb-6 text-gray-900">Let's start a conversation</h2>
+                  <p className="text-gray-600 leading-relaxed">
+                    Whether you're interested in a new website, a branding overhaul, or professional video editing, our team is ready to help you achieve your goals.
+                  </p>
+                </div>
               
               {loading ? (
                 <div className="flex items-center justify-center py-10">
@@ -140,21 +141,21 @@ export default function Contact() {
                     >
                       <motion.div 
                         whileHover={{ scale: 1.1, rotate: 5 }}
-                        className="bg-gradient-to-br from-rose-500/20 to-indigo-500/20 p-3 rounded-2xl text-rose-400 border border-white/[0.08] group-hover:border-rose-500/30 transition-colors"
+                        className="bg-gradient-to-br from-rose-500/10 to-violet-500/10 p-3 rounded-2xl text-rose-500 border border-gray-200 group-hover:border-rose-500/50 transition-colors"
                       >
                         <item.icon className="h-6 w-6" />
                       </motion.div>
                       <div>
-                        <h3 className="font-medium text-lg text-white">{item.title}</h3>
+                        <h3 className="font-medium text-lg text-gray-900">{item.title}</h3>
                         {item.href ? (
-                          <a href={item.href} className="text-white/60 hover:text-rose-400 transition-colors">
+                          <a href={item.href} className="text-gray-600 hover:text-rose-500 transition-colors">
                             {item.content}
                           </a>
                         ) : (
-                          <p className="text-white/60 whitespace-pre-line">{item.content}</p>
+                          <p className="text-gray-600 whitespace-pre-line">{item.content}</p>
                         )}
                         {item.subtitle && (
-                          <p className="text-xs text-white/40 mt-1">{item.subtitle}</p>
+                          <p className="text-xs text-gray-400 mt-1">{item.subtitle}</p>
                         )}
                       </div>
                     </motion.div>
@@ -173,7 +174,7 @@ export default function Contact() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => window.open(`https://wa.me/${contactWhatsapp.replace(/\D/g, '')}`, "_blank")}
-                    className="w-full py-3 px-6 rounded-xl border border-green-500/50 text-green-400 hover:bg-green-500/10 hover:border-green-500 transition-all font-medium"
+                    className="w-full py-3 px-6 rounded-xl border border-green-500 text-green-600 hover:bg-green-50 hover:border-green-600 transition-all font-medium"
                   >
                     Chat on WhatsApp
                   </motion.button>
@@ -187,10 +188,10 @@ export default function Contact() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.3 }}
-              className="bg-gradient-to-br from-white/[0.05] to-white/[0.02] p-8 md:p-10 rounded-3xl shadow-xl shadow-black/20 border border-white/[0.08] backdrop-blur-md relative overflow-hidden"
+              className="bg-gray-50 p-8 md:p-10 rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-200 relative overflow-hidden"
             >
-              <div className="absolute top-0 right-0 w-40 h-40 bg-rose-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-              <div className="absolute bottom-0 left-0 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
+              <div className="absolute top-0 right-0 w-40 h-40 bg-rose-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+              <div className="absolute bottom-0 left-0 w-40 h-40 bg-violet-500/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
               
               <div className="relative z-10">
                 <Form {...form}>
@@ -200,15 +201,15 @@ export default function Contact() {
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white">Name</FormLabel>
+                          <FormLabel className="text-gray-700">Name</FormLabel>
                           <FormControl>
                             <Input 
                               placeholder="Your name" 
                               {...field} 
-                              className="rounded-xl h-12 bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] focus:border-rose-500/50 placeholder:text-white/30 transition-all" 
+                              className="rounded-xl h-12 bg-white border-gray-300 text-gray-900 focus:bg-white focus:border-rose-500 placeholder:text-gray-400 transition-all" 
                             />
                           </FormControl>
-                          <FormMessage className="text-rose-400" />
+                          <FormMessage className="text-rose-500" />
                         </FormItem>
                       )}
                     />
@@ -217,15 +218,15 @@ export default function Contact() {
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white">Email</FormLabel>
+                          <FormLabel className="text-gray-700">Email</FormLabel>
                           <FormControl>
                             <Input 
                               placeholder="your@email.com" 
                               {...field} 
-                              className="rounded-xl h-12 bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] focus:border-rose-500/50 placeholder:text-white/30 transition-all" 
+                              className="rounded-xl h-12 bg-white border-gray-300 text-gray-900 focus:bg-white focus:border-rose-500 placeholder:text-gray-400 transition-all" 
                             />
                           </FormControl>
-                          <FormMessage className="text-rose-400" />
+                          <FormMessage className="text-rose-500" />
                         </FormItem>
                       )}
                     />
@@ -234,15 +235,15 @@ export default function Contact() {
                       name="subject"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white">Subject</FormLabel>
+                          <FormLabel className="text-gray-700">Subject</FormLabel>
                           <FormControl>
                             <Input 
                               placeholder="Project Inquiry" 
                               {...field} 
-                              className="rounded-xl h-12 bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] focus:border-rose-500/50 placeholder:text-white/30 transition-all" 
+                              className="rounded-xl h-12 bg-white border-gray-300 text-gray-900 focus:bg-white focus:border-rose-500 placeholder:text-gray-400 transition-all" 
                             />
                           </FormControl>
-                          <FormMessage className="text-rose-400" />
+                          <FormMessage className="text-rose-500" />
                         </FormItem>
                       )}
                     />
@@ -251,15 +252,15 @@ export default function Contact() {
                       name="message"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white">Message</FormLabel>
+                          <FormLabel className="text-gray-700">Message</FormLabel>
                           <FormControl>
                             <Textarea 
                               placeholder="Tell us about your project..." 
                               {...field} 
-                              className="rounded-xl min-h-[150px] bg-white/[0.05] border-white/[0.1] text-white focus:bg-white/[0.1] focus:border-rose-500/50 placeholder:text-white/30 resize-none transition-all" 
+                              className="rounded-xl min-h-[150px] bg-white border-gray-300 text-gray-900 focus:bg-white focus:border-rose-500 placeholder:text-gray-400 resize-none transition-all" 
                             />
                           </FormControl>
-                          <FormMessage className="text-rose-400" />
+                          <FormMessage className="text-rose-500" />
                         </FormItem>
                       )}
                     />
@@ -300,6 +301,7 @@ export default function Contact() {
               </div>
             </motion.div>
           </ScrollReveal>
+          </div>
         </div>
       </div>
     </Layout>
