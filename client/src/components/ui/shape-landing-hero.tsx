@@ -122,7 +122,7 @@ function HeroGeometric({
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-start overflow-hidden">
+    <div className="relative min-h-screen w-full flex items-start justify-start overflow-hidden">
       <div className="absolute inset-0">
         <img 
           src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_25_AM_1765046746151.png" 
@@ -131,7 +131,7 @@ function HeroGeometric({
         />
       </div>
 
-      <div className="relative z-10 container mx-auto px-6 md:px-12 lg:px-20 pt-8 md:pt-12">
+      <div className="relative z-10 container mx-auto px-6 md:px-12 lg:px-20 mt-24 md:mt-32 lg:mt-40">
         <div className="max-w-5xl">
           <motion.h1
             custom={0}
