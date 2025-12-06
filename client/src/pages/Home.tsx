@@ -147,29 +147,32 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-24 relative">
-        <div className="absolute inset-0 bg-[#030303]" />
+      <section className="py-24 relative bg-white">
         <div className="container px-4 md:px-6 relative z-10">
           <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
             <motion.span 
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
-              className="text-rose-400 font-medium tracking-wider text-sm uppercase mb-4 block"
+              className="text-violet-600 font-medium tracking-wider text-sm uppercase mb-4 block"
             >
               Testimonials
             </motion.span>
-            <h2 className="font-serif text-4xl font-medium mb-4 text-white">Client Stories</h2>
-            <p className="text-white/60">
+            <h2 className="font-serif text-4xl font-medium mb-4 text-gray-900">Client Stories</h2>
+            <p className="text-gray-600">
               Don't just take our word for it. Here's what our partners have to say about working with Lumina.
             </p>
           </ScrollReveal>
 
           {loading ? (
-            <TestimonialSkeleton count={3} />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-64 bg-gray-100 animate-pulse rounded-3xl" />
+              ))}
+            </div>
           ) : testimonials.length === 0 ? (
             <ScrollReveal variant="fadeUp">
               <div className="text-center py-12">
-                <p className="text-white/50">Testimonials coming soon...</p>
+                <p className="text-gray-500">Testimonials coming soon...</p>
               </div>
             </ScrollReveal>
           ) : (
@@ -179,9 +182,9 @@ export default function Home() {
                   <motion.div 
                     whileHover={{ y: -5, scale: 1.02 }}
                     transition={{ duration: 0.3 }}
-                    className="bg-gradient-to-br from-white/[0.05] to-white/[0.02] p-8 rounded-3xl border border-white/[0.08] hover:border-rose-500/20 transition-all duration-300 h-full cursor-default"
+                    className="bg-gray-50 p-8 rounded-3xl border border-gray-200 hover:border-violet-300 transition-all duration-300 h-full cursor-default"
                   >
-                    <div className="flex gap-1 text-rose-400 mb-4">
+                    <div className="flex gap-1 text-amber-500 mb-4">
                       {[...Array(testimonial.rating || 5)].map((_, j) => (
                         <motion.div
                           key={j}
@@ -194,23 +197,23 @@ export default function Home() {
                         </motion.div>
                       ))}
                     </div>
-                    <p className="text-lg font-serif italic mb-6 text-white/80 leading-relaxed">"{testimonial.quote}"</p>
+                    <p className="text-lg font-serif italic mb-6 text-gray-700 leading-relaxed">"{testimonial.quote}"</p>
                     <div className="flex items-center gap-3">
                       {testimonial.avatarUrl ? (
                         <img 
                           src={testimonial.avatarUrl} 
                           alt={testimonial.name} 
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-white/10"
+                          className="w-10 h-10 rounded-full object-cover ring-2 ring-gray-200"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500/30 to-indigo-500/30 flex items-center justify-center text-rose-400 font-bold ring-2 ring-white/10">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold">
                           {testimonial.name.charAt(0)}
                         </div>
                       )}
                       <div>
-                        <div className="font-bold text-white">{testimonial.name}</div>
-                        <div className="text-sm text-white/40">{testimonial.role}{testimonial.company && `, ${testimonial.company}`}</div>
+                        <div className="font-bold text-gray-900">{testimonial.name}</div>
+                        <div className="text-sm text-gray-500">{testimonial.role}{testimonial.company && `, ${testimonial.company}`}</div>
                       </div>
                     </div>
                   </motion.div>
@@ -221,20 +224,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-24 relative overflow-hidden border-t border-white/[0.08]">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#030303] to-[#050505]" />
-        <motion.div 
-          animate={{ 
-            scale: [1, 1.2, 1],
-            opacity: [0.1, 0.2, 0.1]
-          }}
-          transition={{ duration: 8, repeat: Infinity }}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-rose-500/10 rounded-full blur-3xl pointer-events-none"
-        />
+      <section className="py-24 relative overflow-hidden bg-white border-t border-gray-200">
         <div className="container px-4 md:px-6 text-center relative z-10">
           <ScrollReveal variant="scale">
-            <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6 text-white">Ready to Elevate Your Brand?</h2>
-            <p className="text-lg text-white/60 max-w-2xl mx-auto mb-10">
+            <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6 text-gray-900">Ready to Elevate Your Brand?</h2>
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-10">
               Let's create something extraordinary together. Contact us today for a free consultation.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">

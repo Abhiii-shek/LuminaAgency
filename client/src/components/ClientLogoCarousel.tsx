@@ -36,17 +36,16 @@ export function ClientLogoCarousel() {
   const duplicatedLogos = [...logos, ...logos, ...logos];
 
   return (
-    <section className="py-16 relative overflow-hidden border-y border-white/[0.08]">
-      <div className="absolute inset-0 bg-[#030303]" />
+    <section className="py-16 relative overflow-hidden border-y border-gray-200 bg-white">
       <div className="container px-4 md:px-6 relative z-10">
         <div className="text-center mb-10">
-          <h2 className="text-sm uppercase tracking-widest text-white/40 mb-2">Trusted By</h2>
-          <p className="text-lg text-white/60">Leading brands we've had the pleasure to work with</p>
+          <h2 className="text-sm uppercase tracking-widest text-gray-400 mb-2">Trusted By</h2>
+          <p className="text-lg text-gray-600">Leading brands we've had the pleasure to work with</p>
         </div>
         
         <div className="relative overflow-hidden">
-          <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-[#030303] to-transparent z-10" />
-          <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-[#030303] to-transparent z-10" />
+          <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-white to-transparent z-10" />
+          <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10" />
           
           <motion.div
             className="flex gap-12 items-center"
