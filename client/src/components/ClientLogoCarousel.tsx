@@ -37,7 +37,7 @@ export function ClientLogoCarousel() {
 
   return (
     <section className="py-16 relative overflow-hidden border-y border-gray-200 bg-white">
-      <div className="container px-4 md:px-6 relative z-10">
+      <div className="container mx-auto px-4 md:px-6 relative z-10 max-w-7xl">
         <div className="text-center mb-10">
           <h2 className="text-sm uppercase tracking-widest text-gray-400 mb-2">Trusted By</h2>
           <p className="text-lg text-gray-600">Leading brands we've had the pleasure to work with</p>

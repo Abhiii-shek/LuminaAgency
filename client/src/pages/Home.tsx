@@ -60,7 +60,7 @@ export default function Home() {
   return (
     <Layout>
       <SEO />
-      <div className="relative -mx-4 md:-mx-6">
+      <div className="relative">
         <HeroGeometric
           title1="Relate to our creative designs that"
           title2="are beyond your expectations"
@@ -71,7 +71,7 @@ export default function Home() {
       <ClientLogoCarousel />
 
       <section className="py-24 relative bg-white">
-        <div className="container px-4 md:px-6 lg:px-12 relative z-10">
+        <div className="container mx-auto px-4 md:px-6 lg:px-12 relative z-10 max-w-7xl">
           <ScrollReveal variant="fadeUp" className="mb-16">
             <h2 className="font-serif text-4xl md:text-5xl font-medium text-gray-900 italic">What We're Good At</h2>
           </ScrollReveal>
@@ -148,7 +148,7 @@ export default function Home() {
       </section>
 
       <section className="py-24 relative bg-white">
-        <div className="container px-4 md:px-6 relative z-10">
+        <div className="container mx-auto px-4 md:px-6 relative z-10 max-w-7xl">
           <ScrollReveal variant="fadeUp" className="text-center max-w-2xl mx-auto mb-16">
             <motion.span 
               initial={{ opacity: 0 }}
@@ -225,7 +225,7 @@ export default function Home() {
       </section>
 
       <section className="py-24 relative overflow-hidden bg-white border-t border-gray-200">
-        <div className="container px-4 md:px-6 text-center relative z-10">
+        <div className="container mx-auto px-4 md:px-6 text-center relative z-10 max-w-7xl">
           <ScrollReveal variant="scale">
             <h2 className="font-serif text-4xl md:text-5xl font-medium mb-6 text-gray-900">Ready to Elevate Your Brand?</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-10">
