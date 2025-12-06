@@ -59,10 +59,10 @@ function ScrollIndicator() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 1.2, duration: 0.8 }}
-      className="absolute bottom-8 right-8 md:bottom-12 md:right-12"
+      className="absolute bottom-16 sm:bottom-8 right-4 sm:right-8 md:bottom-12 md:right-12"
     >
       <div
-        className="relative w-24 h-24 md:w-28 md:h-28 animate-spin-slow"
+        className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 animate-spin-slow"
       >
         <svg viewBox="0 0 100 100" className="w-full h-full">
           <defs>
@@ -120,23 +120,23 @@ function HeroGeometric({
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-start justify-start overflow-hidden">
+    <div className="relative min-h-[85vh] sm:min-h-screen w-full flex items-center sm:items-start justify-start overflow-hidden">
       <div className="absolute inset-0">
         <img 
           src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_25_AM_1765046746151.png" 
           alt="Hero background"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover object-center"
         />
       </div>
 
-      <div className="relative z-10 container mx-auto px-6 md:px-12 lg:px-20 mt-24 md:mt-32 lg:mt-40">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-20 sm:mt-24 md:mt-32 lg:mt-40">
         <div className="max-w-5xl">
           <motion.h1
             custom={0}
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal italic leading-[1.1] tracking-tight text-white mb-8"
+            className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-normal italic leading-[1.15] tracking-tight text-white mb-4 sm:mb-6 md:mb-8"
           >
             {title1}
             <br />
@@ -148,7 +148,7 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="text-base md:text-lg text-white/50 max-w-xl leading-relaxed"
+            className="text-sm sm:text-base md:text-lg text-white/50 max-w-md sm:max-w-lg md:max-w-xl leading-relaxed"
           >
             {subtitle}
           </motion.p>
@@ -157,7 +157,7 @@ function HeroGeometric({
 
       <ScrollIndicator />
 
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
+      <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
     </div>
   );
 }
