@@ -48,8 +48,14 @@ export function Footer() {
   ];
 
   return (
-    <footer className="bg-[#030303] border-t border-white/[0.08] pt-16 pb-8 relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-t from-rose-500/[0.02] to-transparent pointer-events-none" />
+    <footer className="relative border-t border-white/[0.08] pt-16 pb-8 overflow-hidden">
+      <div className="absolute inset-0">
+        <img 
+          src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_30_AM_1765047314033.png" 
+          alt="Footer background"
+          className="w-full h-full object-cover"
+        />
+      </div>
       
       <div className="container mx-auto px-4 md:px-6 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
