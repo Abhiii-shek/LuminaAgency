@@ -225,6 +225,55 @@ function SortablePortfolioCard({
   );
 }
 
+interface SortableFeaturedCardProps {
+  id: string;
+  item: PortfolioItem;
+  onRemove: () => void;
+}
+
+function SortableFeaturedCard({ id, item, onRemove }: SortableFeaturedCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center gap-3 bg-[#0A0E27] p-3 rounded-lg border border-[#2a2f4a] group"
+      data-testid={`card-featured-${item.id}`}
+    >
+      <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing p-1 hover:bg-[#2a2f4a] rounded">
+        <GripVertical className="w-5 h-5 text-gray-400" />
+      </div>
+      <div className="w-16 h-16 flex-shrink-0 rounded overflow-hidden">
+        {item.isVideo ? (
+          <video src={item.image} className="w-full h-full object-cover" muted />
+        ) : (
+          <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <h4 className="font-medium text-white truncate">{item.title}</h4>
+        <p className="text-sm text-gray-400 truncate">{item.category}</p>
+      </div>
+      <Button
+        onClick={onRemove}
+        size="sm"
+        variant="outline"
+        className="text-red-500 border-red-500 hover:bg-red-500/10 flex-shrink-0"
+        data-testid={`button-remove-featured-${item.id}`}
+      >
+        <X className="w-4 h-4" />
+      </Button>
+    </div>
+  );
+}
+
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authToken, setAuthToken] = useState("");
@@ -237,6 +286,7 @@ export default function Admin() {
   const [clientLogos, setClientLogos] = useState<ClientLogo[]>([]);
   const [websiteImages, setWebsiteImages] = useState<WebsiteImage[]>([]);
   const [siteContent, setSiteContent] = useState<SiteContent[]>([]);
+  const [featuredItems, setFeaturedItems] = useState<{ id: string; portfolioItemId: string; sortOrder: number; portfolioItem: PortfolioItem }[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   
@@ -362,6 +412,9 @@ export default function Admin() {
       case "portfolio":
         loadPortfolio();
         break;
+      case "featured_portfolio":
+        loadFeaturedItems();
+        break;
       case "categories":
         loadCategories();
         break;
@@ -412,6 +465,7 @@ export default function Admin() {
       loadMessages(token),
       loadCategories(),
       loadPortfolio(),
+      loadFeaturedItems(),
       loadServices(),
       loadTestimonials(),
       loadClientLogos(),
@@ -519,6 +573,15 @@ export default function Admin() {
       if (response.ok) setSiteContent(await response.json());
     } catch (error) {
       console.error("Failed to load site content:", error);
+    }
+  };
+
+  const loadFeaturedItems = async () => {
+    try {
+      const response = await fetch("/api/portfolio/featured");
+      if (response.ok) setFeaturedItems(await response.json());
+    } catch (error) {
+      console.error("Failed to load featured items:", error);
     }
   };
 
@@ -1019,6 +1082,63 @@ export default function Admin() {
     } catch (error) {
       setPortfolio(previousOrder);
       toast({ title: "Error", description: "Failed to save order", variant: "destructive" });
+    }
+  };
+
+  // Featured portfolio handlers
+  const handleAddFeaturedItem = async (portfolioItemId: string) => {
+    if (featuredItems.length >= 4) {
+      toast({ title: "Limit Reached", description: "Maximum 4 featured items allowed", variant: "destructive" });
+      return;
+    }
+    if (featuredItems.some(f => f.portfolioItemId === portfolioItemId)) {
+      toast({ title: "Already Featured", description: "This item is already featured", variant: "destructive" });
+      return;
+    }
+    
+    const newItems = [...featuredItems.map(f => ({ portfolioItemId: f.portfolioItemId, sortOrder: f.sortOrder })), { portfolioItemId, sortOrder: featuredItems.length }];
+    await saveFeaturedItems(newItems);
+  };
+
+  const handleRemoveFeaturedItem = async (portfolioItemId: string) => {
+    const newItems = featuredItems
+      .filter(f => f.portfolioItemId !== portfolioItemId)
+      .map((f, idx) => ({ portfolioItemId: f.portfolioItemId, sortOrder: idx }));
+    await saveFeaturedItems(newItems);
+  };
+
+  const handleFeaturedDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = featuredItems.findIndex(item => item.portfolioItemId === active.id);
+    const newIndex = featuredItems.findIndex(item => item.portfolioItemId === over.id);
+    
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(featuredItems, oldIndex, newIndex);
+    setFeaturedItems(reordered);
+    
+    const updates = reordered.map((item, idx) => ({ portfolioItemId: item.portfolioItemId, sortOrder: idx }));
+    await saveFeaturedItems(updates);
+  };
+
+  const saveFeaturedItems = async (items: { portfolioItemId: string; sortOrder: number }[]) => {
+    try {
+      const response = await fetch("/api/admin/portfolio/featured", {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ items })
+      });
+      
+      if (response.ok) {
+        await loadFeaturedItems();
+        toast({ title: "Success", description: "Featured items updated" });
+      } else {
+        toast({ title: "Error", description: "Failed to update featured items", variant: "destructive" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update featured items", variant: "destructive" });
     }
   };
 
@@ -1585,6 +1705,9 @@ export default function Admin() {
               <TabsTrigger value="portfolio" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
                 <Globe className="w-4 h-4 mr-2" /> Portfolio
               </TabsTrigger>
+              <TabsTrigger value="featured" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Star className="w-4 h-4 mr-2" /> Featured
+              </TabsTrigger>
               <TabsTrigger value="services" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
                 <Briefcase className="w-4 h-4 mr-2" /> Services
               </TabsTrigger>
@@ -2062,6 +2185,74 @@ export default function Admin() {
                       </div>
                     </SortableContext>
                   </DndContext>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Featured Tab */}
+            <TabsContent value="featured">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white">Featured Projects</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <p className="text-gray-400 text-sm">
+                    Select up to 4 portfolio items to feature on the home page. Drag to reorder.
+                  </p>
+
+                  {featuredItems.length > 0 && (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-medium text-white">Current Featured Items ({featuredItems.length}/4)</h3>
+                      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleFeaturedDragEnd}>
+                        <SortableContext items={featuredItems.map(f => f.portfolioItemId)} strategy={rectSortingStrategy}>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {featuredItems.map((featured, idx) => (
+                              <SortableFeaturedCard
+                                key={featured.portfolioItemId}
+                                id={featured.portfolioItemId}
+                                item={featured.portfolioItem}
+                                onRemove={() => handleRemoveFeaturedItem(featured.portfolioItemId)}
+                              />
+                            ))}
+                          </div>
+                        </SortableContext>
+                      </DndContext>
+                    </div>
+                  )}
+
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-medium text-white">Add from Portfolio</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {portfolio.filter(p => !featuredItems.some(f => f.portfolioItemId === p.id)).map(item => (
+                        <div 
+                          key={item.id}
+                          className="relative group cursor-pointer rounded-lg overflow-hidden bg-[#0A0E27] border border-[#2a2f4a] hover:border-[#00D9FF] transition-colors"
+                          onClick={() => handleAddFeaturedItem(item.id)}
+                          data-testid={`card-portfolio-add-featured-${item.id}`}
+                        >
+                          <div className="aspect-square">
+                            {item.isVideo ? (
+                              <video src={item.image} className="w-full h-full object-cover" muted />
+                            ) : (
+                              <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                            )}
+                          </div>
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Plus className="w-8 h-8 text-white" />
+                          </div>
+                          <div className="p-2">
+                            <p className="text-white text-sm truncate">{item.title}</p>
+                            <p className="text-gray-400 text-xs truncate">{item.category}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {portfolio.filter(p => !featuredItems.some(f => f.portfolioItemId === p.id)).length === 0 && (
+                      <p className="text-gray-400 text-sm text-center py-8">
+                        {portfolio.length === 0 ? "No portfolio items available. Add some in the Portfolio tab first." : "All portfolio items are already featured."}
+                      </p>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
