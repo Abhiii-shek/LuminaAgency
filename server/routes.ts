@@ -445,18 +445,27 @@ export async function registerRoutes(
   app.put("/api/admin/portfolio/featured", adminAuth, async (req, res) => {
     try {
       const { items } = req.body;
+      console.log("[Featured API] Received items:", JSON.stringify(items));
+      
       if (!Array.isArray(items) || items.length > 4) {
+        console.log("[Featured API] Validation failed - items:", items);
         return res.status(400).json({ error: "Invalid featured items data (max 4 items)" });
       }
+      
       const validatedItems = items.map((item: { portfolioItemId: string; sortOrder: number }, index: number) => ({
         portfolioItemId: item.portfolioItemId,
         sortOrder: item.sortOrder ?? index,
       }));
+      console.log("[Featured API] Validated items:", JSON.stringify(validatedItems));
+      
       await storage.setFeaturedPortfolioItems(validatedItems);
+      console.log("[Featured API] Items saved successfully");
+      
       const updated = await storage.getFeaturedPortfolioItems();
       wsManager.broadcastDataUpdate("featured_portfolio", "update", updated);
       res.json(updated);
     } catch (error) {
+      console.error("[Featured API] Error:", error);
       res.status(500).json({ error: "Failed to update featured portfolio items" });
     }
   });

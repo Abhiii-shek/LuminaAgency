@@ -1148,19 +1148,28 @@ export default function Admin() {
 
   const saveFeaturedItems = async (items: { portfolioItemId: string; sortOrder: number }[]) => {
     try {
+      console.log("[Featured] Saving items:", items);
+      const headers = getAuthHeaders();
+      console.log("[Featured] Auth headers:", { hasAuth: !!headers.Authorization && headers.Authorization !== "Bearer " });
+      
       const response = await fetch("/api/admin/portfolio/featured", {
         method: "PUT",
-        headers: getAuthHeaders(),
+        headers,
         body: JSON.stringify({ items })
       });
+      
+      console.log("[Featured] Response status:", response.status);
       
       if (response.ok) {
         await loadFeaturedItems();
         toast({ title: "Success", description: "Featured items updated" });
       } else {
-        toast({ title: "Error", description: "Failed to update featured items", variant: "destructive" });
+        const errorData = await response.text();
+        console.error("[Featured] Error response:", errorData);
+        toast({ title: "Error", description: `Failed to update: ${response.status}`, variant: "destructive" });
       }
     } catch (error) {
+      console.error("[Featured] Catch error:", error);
       toast({ title: "Error", description: "Failed to update featured items", variant: "destructive" });
     }
   };
