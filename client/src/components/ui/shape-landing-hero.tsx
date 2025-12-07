@@ -54,47 +54,6 @@ function GeometricCircle({
   );
 }
 
-function ScrollIndicator() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 1.2, duration: 0.8 }}
-      className="absolute bottom-16 sm:bottom-8 right-4 sm:right-8 md:bottom-12 md:right-12"
-    >
-      <div
-        className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 animate-spin-slow"
-      >
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          <defs>
-            <path
-              id="circlePath"
-              d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
-            />
-          </defs>
-          <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
-            <textPath href="#circlePath" startOffset="0%">
-              CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
-            </textPath>
-          </text>
-        </svg>
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: 1.5, duration: 0.5 }}
-          className="absolute inset-0 flex items-center justify-center"
-        >
-          <motion.div
-            animate={{ y: [0, 4, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <ArrowDown className="w-5 h-5 text-white/80" />
-          </motion.div>
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-}
 
 function HeroGeometric({
   badge,
@@ -159,7 +118,7 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col sm:flex-row gap-4 sm:gap-5"
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
           >
             <Link href="/portfolio">
               <button
@@ -179,11 +138,56 @@ function HeroGeometric({
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
+            <div className="hidden sm:block ml-4">
+              <div className="relative w-24 h-24 md:w-28 md:h-28 animate-spin-slow">
+                <svg viewBox="0 0 100 100" className="w-full h-full">
+                  <defs>
+                    <path
+                      id="ctaCirclePath"
+                      d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
+                    />
+                  </defs>
+                  <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
+                    <textPath href="#ctaCirclePath" startOffset="0%">
+                      CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
+                    </textPath>
+                  </text>
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
+                </div>
+              </div>
+            </div>
+          </motion.div>
+          
+          <motion.div
+            custom={3}
+            variants={fadeUpVariants}
+            initial="hidden"
+            animate="visible"
+            className="sm:hidden mt-6 flex justify-center"
+          >
+            <div className="relative w-20 h-20 animate-spin-slow">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <defs>
+                  <path
+                    id="ctaCirclePathMobile"
+                    d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
+                  />
+                </defs>
+                <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
+                  <textPath href="#ctaCirclePathMobile" startOffset="0%">
+                    CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
+                  </textPath>
+                </text>
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
+              </div>
+            </div>
           </motion.div>
         </div>
       </div>
-
-      <ScrollIndicator />
 
       <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
     </div>
