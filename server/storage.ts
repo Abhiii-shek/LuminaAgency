@@ -359,12 +359,11 @@ export class DbStorage implements IStorage {
 
   async setFeaturedPortfolioItems(items: { portfolioItemId: string; sortOrder: number }[]): Promise<void> {
     const limitedItems = items.slice(0, 4);
-    await db.transaction(async (tx) => {
-      await tx.delete(featuredPortfolioItems);
-      if (limitedItems.length > 0) {
-        await tx.insert(featuredPortfolioItems).values(limitedItems);
-      }
-    });
+    // Neon HTTP driver doesn't support transactions, so we do this sequentially
+    await db.delete(featuredPortfolioItems);
+    if (limitedItems.length > 0) {
+      await db.insert(featuredPortfolioItems).values(limitedItems);
+    }
   }
 }
 
