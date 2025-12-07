@@ -89,7 +89,7 @@ function HeroGeometric({
         />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-4 sm:mt-2 md:mt-0">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-6">
         <div className="max-w-5xl">
           <motion.h1
             custom={0}
@@ -118,82 +118,47 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
+            className="flex flex-row items-center gap-4 sm:gap-6 md:gap-8"
           >
             <Link href="/portfolio">
               <button
-                className="group inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-4 px-8 rounded-full transition-all duration-300 text-base sm:text-lg shadow-lg hover:shadow-xl"
+                className="group inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 text-sm sm:text-base md:text-lg shadow-lg hover:shadow-xl"
                 data-testid="button-hero-view-portfolio"
               >
                 View Our Work
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
             <Link href="/contact">
               <button
-                className="group inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-4 px-8 rounded-full transition-all duration-300 text-base sm:text-lg backdrop-blur-sm border border-white/20"
+                className="group inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 text-sm sm:text-base md:text-lg backdrop-blur-sm border border-white/20"
                 data-testid="button-hero-contact-us"
               >
                 Get In Touch
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
-          </motion.div>
-          
-          <motion.div
-            custom={3}
-            variants={fadeUpVariants}
-            initial="hidden"
-            animate="visible"
-            className="sm:hidden mt-6 flex justify-center"
-          >
-            <div className="relative w-20 h-20 animate-spin-slow">
+            <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 animate-spin-slow flex-shrink-0">
               <svg viewBox="0 0 100 100" className="w-full h-full">
                 <defs>
                   <path
-                    id="ctaCirclePathMobile"
+                    id="ctaCirclePath"
                     d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
                   />
                 </defs>
                 <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
-                  <textPath href="#ctaCirclePathMobile" startOffset="0%">
+                  <textPath href="#ctaCirclePath" startOffset="0%">
                     CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
                   </textPath>
                 </text>
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
+                <ArrowDown className="w-4 h-4 sm:w-5 sm:h-5 text-white/80 animate-bounce" />
               </div>
             </div>
           </motion.div>
         </div>
       </div>
-
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.2, duration: 0.8 }}
-        className="absolute top-1/2 -translate-y-1/2 right-4 sm:right-8 md:right-12 lg:right-20 hidden sm:block z-10 mt-16 sm:mt-20 md:mt-24"
-      >
-        <div className="relative w-24 h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 animate-spin-slow">
-          <svg viewBox="0 0 100 100" className="w-full h-full">
-            <defs>
-              <path
-                id="ctaCirclePath"
-                d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
-              />
-            </defs>
-            <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
-              <textPath href="#ctaCirclePath" startOffset="0%">
-                CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
-              </textPath>
-            </text>
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
-          </div>
-        </div>
-      </motion.div>
 
       <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
     </div>
