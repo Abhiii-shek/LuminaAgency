@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -92,13 +93,25 @@ function FeaturedProjectsSection() {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<{ image: string; title: string } | null>(null);
 
-  useEffect(() => {
+  const loadFeaturedItems = useCallback(() => {
     fetch("/api/portfolio/featured")
       .then(res => res.ok ? res.json() : [])
       .then(data => setFeaturedItems(data))
       .catch(() => setFeaturedItems([]))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDataUpdate = useCallback((entity: string) => {
+    if (entity === "featured_portfolio" || entity === "portfolio") {
+      loadFeaturedItems();
+    }
+  }, [loadFeaturedItems]);
+
+  useWebSocket(handleDataUpdate);
+
+  useEffect(() => {
+    loadFeaturedItems();
+  }, [loadFeaturedItems]);
 
   if (loading) {
     return (
@@ -364,11 +377,7 @@ export default function Home() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const [servRes, testRes] = await Promise.all([
@@ -383,7 +392,19 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const handleDataUpdate = useCallback((entity: string) => {
+    if (entity === "services" || entity === "testimonials") {
+      loadData();
+    }
+  }, [loadData]);
+
+  useWebSocket(handleDataUpdate);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   return (
     <Layout>
