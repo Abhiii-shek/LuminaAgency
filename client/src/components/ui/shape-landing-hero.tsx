@@ -37,13 +37,19 @@ function GeometricCircle({
         <circle
           cx={size / 2}
           cy={size / 2}
-          r={(size / 2) - strokeWidth}
+          r={size / 2 - strokeWidth}
           stroke="url(#circleGradient)"
           strokeWidth={strokeWidth}
           fill="none"
         />
         <defs>
-          <linearGradient id="circleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient
+            id="circleGradient"
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%"
+          >
             <stop offset="0%" stopColor="rgba(255,255,255,0.3)" />
             <stop offset="50%" stopColor="rgba(255,255,255,0.1)" />
             <stop offset="100%" stopColor="rgba(255,255,255,0)" />
@@ -53,7 +59,6 @@ function GeometricCircle({
     </motion.div>
   );
 }
-
 
 function HeroGeometric({
   badge,
@@ -80,23 +85,25 @@ function HeroGeometric({
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-start overflow-hidden">
+    <div className="relative min-h-screen w-full flex items-center justify-center sm:justify-start overflow-hidden px-4">
+      {/* Background */}
       <div className="absolute inset-0">
-        <img 
-          src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_25_AM_1765046746151.png" 
+        <img
+          src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_25_AM_1765046746151.png"
           alt="Hero background"
           className="w-full h-full object-cover object-center"
         />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 -mt-8 sm:mt-0 md:mt-6">
-        <div className="max-w-5xl">
+      {/* Content */}
+      <div className="relative mt-4 z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-4 sm:mt-0">
+        <div className="max-w-5xl text-center sm:text-left">
           <motion.h1
             custom={0}
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-normal italic leading-[1.1] tracking-tight text-white mb-4 sm:mb-6 md:mb-8"
+            className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-normal italic leading-tight tracking-tight text-white mb-4 sm:mb-6"
           >
             {title1}
             <br />
@@ -108,7 +115,7 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="text-base sm:text-lg md:text-xl text-white/60 max-w-md sm:max-w-lg md:max-w-xl leading-relaxed mb-8 sm:mb-10"
+            className="text-base sm:text-lg md:text-xl text-white/60 max-w-md sm:max-w-xl mx-auto sm:mx-0 leading-relaxed mb-8"
           >
             {subtitle}
           </motion.p>
@@ -118,27 +125,24 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-row items-center gap-4 sm:gap-6 md:gap-8"
+            className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6"
           >
             <Link href="/portfolio">
-              <button
-                className="group inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 text-sm sm:text-base md:text-lg shadow-lg hover:shadow-xl"
-                data-testid="button-hero-view-portfolio"
-              >
+              <button className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl">
                 View Our Work
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
+
             <Link href="/contact">
-              <button
-                className="group inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 text-sm sm:text-base md:text-lg backdrop-blur-sm border border-white/20"
-                data-testid="button-hero-contact-us"
-              >
+              <button className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 backdrop-blur-sm border border-white/20">
                 Get In Touch
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 animate-spin-slow flex-shrink-0">
+
+            {/* Spinning CTA */}
+            <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 animate-spin-slow flex-shrink-0 mt-4 sm:mt-0">
               <svg viewBox="0 0 100 100" className="w-full h-full">
                 <defs>
                   <path
@@ -147,22 +151,24 @@ function HeroGeometric({
                   />
                 </defs>
                 <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
-                  <textPath href="#ctaCirclePath" startOffset="0%">
-                    CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
+                  <textPath href="#ctaCirclePath">
+                    CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
                   </textPath>
                 </text>
               </svg>
+
               <div className="absolute inset-0 flex items-center justify-center">
-                <ArrowDown className="w-4 h-4 sm:w-5 sm:h-5 text-white/80 animate-bounce" />
+                <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
               </div>
             </div>
           </motion.div>
         </div>
       </div>
 
+      {/* Bottom Gradient */}
       <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
     </div>
   );
 }
 
-export { HeroGeometric }
+export { HeroGeometric };
