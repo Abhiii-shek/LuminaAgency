@@ -262,7 +262,11 @@ function SortableFeaturedCard({ id, item, onRemove }: SortableFeaturedCardProps)
         <p className="text-sm text-gray-400 truncate">{item.category}</p>
       </div>
       <Button
-        onClick={onRemove}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onRemove();
+        }}
         size="sm"
         variant="outline"
         className="text-red-500 border-red-500 hover:bg-red-500/10 flex-shrink-0"
@@ -2243,27 +2247,32 @@ export default function Admin() {
                     <h3 className="text-lg font-medium text-white">Add from Portfolio</h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                       {portfolio.filter(p => !featuredItems.some(f => f.portfolioItemId === p.id)).map(item => (
-                        <div 
+                        <button 
                           key={item.id}
-                          className="relative group cursor-pointer rounded-lg overflow-hidden bg-[#0A0E27] border border-[#2a2f4a] hover:border-[#00D9FF] transition-colors"
-                          onClick={() => handleAddFeaturedItem(item.id)}
+                          type="button"
+                          className="relative group cursor-pointer rounded-lg overflow-hidden bg-[#0A0E27] border border-[#2a2f4a] hover:border-[#00D9FF] transition-colors text-left w-full"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleAddFeaturedItem(item.id);
+                          }}
                           data-testid={`card-portfolio-add-featured-${item.id}`}
                         >
                           <div className="aspect-square">
                             {item.isVideo ? (
-                              <video src={item.image} className="w-full h-full object-cover" muted />
+                              <video src={item.image} className="w-full h-full object-cover pointer-events-none" muted />
                             ) : (
-                              <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                              <img src={item.image} alt={item.title} className="w-full h-full object-cover pointer-events-none" />
                             )}
                           </div>
-                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                             <Plus className="w-8 h-8 text-white" />
                           </div>
-                          <div className="p-2">
+                          <div className="p-2 pointer-events-none">
                             <p className="text-white text-sm truncate">{item.title}</p>
                             <p className="text-gray-400 text-xs truncate">{item.category}</p>
                           </div>
-                        </div>
+                        </button>
                       ))}
                     </div>
                     {portfolio.filter(p => !featuredItems.some(f => f.portfolioItemId === p.id)).length === 0 && (
