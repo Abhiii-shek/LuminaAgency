@@ -130,7 +130,7 @@ function HeroGeometric({
         />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 pt-24 sm:pt-28 md:pt-32 lg:pt-40">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 -mt-16 sm:-mt-12 md:-mt-8">
         <div className="max-w-5xl">
           <motion.h1
             custom={0}
