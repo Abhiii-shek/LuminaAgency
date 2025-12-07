@@ -138,26 +138,6 @@ function HeroGeometric({
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </button>
             </Link>
-            <div className="hidden sm:block ml-4">
-              <div className="relative w-24 h-24 md:w-28 md:h-28 animate-spin-slow">
-                <svg viewBox="0 0 100 100" className="w-full h-full">
-                  <defs>
-                    <path
-                      id="ctaCirclePath"
-                      d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
-                    />
-                  </defs>
-                  <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
-                    <textPath href="#ctaCirclePath" startOffset="0%">
-                      CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
-                    </textPath>
-                  </text>
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
-                </div>
-              </div>
-            </div>
           </motion.div>
           
           <motion.div
@@ -188,6 +168,32 @@ function HeroGeometric({
           </motion.div>
         </div>
       </div>
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 1.2, duration: 0.8 }}
+        className="absolute bottom-20 sm:bottom-24 md:bottom-28 right-4 sm:right-8 md:right-12 lg:right-20 hidden sm:block z-10"
+      >
+        <div className="relative w-24 h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 animate-spin-slow">
+          <svg viewBox="0 0 100 100" className="w-full h-full">
+            <defs>
+              <path
+                id="ctaCirclePath"
+                d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
+              />
+            </defs>
+            <text className="fill-white/60 text-[10px] uppercase tracking-[0.3em]">
+              <textPath href="#ctaCirclePath" startOffset="0%">
+                CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY • CREATIVE DIGITAL AGENCY •
+              </textPath>
+            </text>
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <ArrowDown className="w-5 h-5 text-white/80 animate-bounce" />
+          </div>
+        </div>
+      </motion.div>
 
       <div className="absolute bottom-0 left-0 right-0 h-24 sm:h-32 bg-gradient-to-t from-[#030303] to-transparent pointer-events-none" />
     </div>
