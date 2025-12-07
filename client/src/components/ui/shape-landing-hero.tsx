@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Link } from "wouter";
 
 function GeometricCircle({
   className,
@@ -120,7 +121,7 @@ function HeroGeometric({
   };
 
   return (
-    <div className="relative min-h-[85vh] sm:min-h-screen w-full flex items-center sm:items-start justify-start overflow-hidden">
+    <div className="relative min-h-screen w-full flex items-center justify-start overflow-hidden">
       <div className="absolute inset-0">
         <img 
           src="/attached_assets/ChatGPT_Image_Dec_7,_2025,_12_15_25_AM_1765046746151.png" 
@@ -129,14 +130,14 @@ function HeroGeometric({
         />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-20 sm:mt-24 md:mt-32 lg:mt-40">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 pt-24 sm:pt-28 md:pt-32 lg:pt-40">
         <div className="max-w-5xl">
           <motion.h1
             custom={0}
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-normal italic leading-[1.15] tracking-tight text-white mb-4 sm:mb-6 md:mb-8"
+            className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-normal italic leading-[1.1] tracking-tight text-white mb-4 sm:mb-6 md:mb-8"
           >
             {title1}
             <br />
@@ -148,10 +149,37 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="text-sm sm:text-base md:text-lg text-white/50 max-w-md sm:max-w-lg md:max-w-xl leading-relaxed"
+            className="text-base sm:text-lg md:text-xl text-white/60 max-w-md sm:max-w-lg md:max-w-xl leading-relaxed mb-8 sm:mb-10"
           >
             {subtitle}
           </motion.p>
+
+          <motion.div
+            custom={2}
+            variants={fadeUpVariants}
+            initial="hidden"
+            animate="visible"
+            className="flex flex-col sm:flex-row gap-4 sm:gap-5"
+          >
+            <Link href="/portfolio">
+              <button
+                className="group inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-4 px-8 rounded-full transition-all duration-300 text-base sm:text-lg shadow-lg hover:shadow-xl"
+                data-testid="button-hero-view-portfolio"
+              >
+                View Our Work
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+              </button>
+            </Link>
+            <Link href="/contact">
+              <button
+                className="group inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-4 px-8 rounded-full transition-all duration-300 text-base sm:text-lg backdrop-blur-sm border border-white/20"
+                data-testid="button-hero-contact-us"
+              >
+                Get In Touch
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+              </button>
+            </Link>
+          </motion.div>
         </div>
       </div>
 
