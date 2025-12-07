@@ -137,7 +137,7 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-normal italic leading-[1.1] tracking-tight text-white mb-4 sm:mb-6 md:mb-8"
+            className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-normal italic leading-[1.1] tracking-tight text-white mb-4 sm:mb-6 md:mb-8"
           >
             {title1}
             <br />
