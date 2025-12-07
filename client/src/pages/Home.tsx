@@ -121,7 +121,7 @@ function FeaturedProjectsSection() {
             <div className="h-8 sm:h-10 w-40 sm:w-56 bg-gray-100 animate-pulse rounded" />
             <div className="h-6 sm:h-7 w-20 sm:w-28 bg-gray-100 animate-pulse rounded hidden sm:block" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-4xl">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 max-w-4xl">
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="aspect-[4/3] bg-gray-100 animate-pulse rounded-lg" />
             ))}
@@ -150,7 +150,7 @@ function FeaturedProjectsSection() {
           </ScrollReveal>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-4xl">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 max-w-4xl">
           {featuredItems.slice(0, 4).map((item, index) => {
             const isLast = index === featuredItems.slice(0, 4).length - 1 && featuredItems.length >= 2;
             
