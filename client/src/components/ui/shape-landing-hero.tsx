@@ -173,7 +173,7 @@ function HeroGeometric({
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1.2, duration: 0.8 }}
-        className="absolute bottom-20 sm:bottom-24 md:bottom-28 right-4 sm:right-8 md:right-12 lg:right-20 hidden sm:block z-10"
+        className="absolute top-1/2 -translate-y-1/2 right-4 sm:right-8 md:right-12 lg:right-20 hidden sm:block z-10 mt-16 sm:mt-20 md:mt-24"
       >
         <div className="relative w-24 h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 animate-spin-slow">
           <svg viewBox="0 0 100 100" className="w-full h-full">
