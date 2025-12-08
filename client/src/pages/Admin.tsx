@@ -615,20 +615,21 @@ export default function Admin() {
     setUploadProgress(0);
     
     try {
-      const videoUrl = await uploadWithProgress(featuredVideoFile);
+      const videoUrl = await uploadFile(featuredVideoFile);
       if (!videoUrl) {
         toast({ title: "Upload failed", variant: "destructive" });
+        setUploading(false);
         return;
       }
       
       let thumbnailUrl = null;
       if (featuredThumbnailFile) {
-        thumbnailUrl = await uploadWithProgress(featuredThumbnailFile);
+        thumbnailUrl = await uploadFile(featuredThumbnailFile);
       }
       
       const response = await fetch("/api/featured-videos", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           brandName: featuredVideoForm.brandName,
           description: featuredVideoForm.description,
@@ -647,7 +648,9 @@ export default function Admin() {
         setFeaturedThumbnailPreview(null);
         loadFeaturedVideos();
       } else {
-        toast({ title: "Failed to add video", variant: "destructive" });
+        const errorData = await response.json().catch(() => ({}));
+        console.error("Failed to add video:", errorData);
+        toast({ title: "Failed to add video", description: errorData.error || "Unknown error", variant: "destructive" });
       }
     } catch (error) {
       console.error("Error adding video:", error);
@@ -662,7 +665,7 @@ export default function Admin() {
     try {
       const response = await fetch(`/api/featured-videos/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           brandName: editFeaturedVideoForm.brandName,
           description: editFeaturedVideoForm.description
