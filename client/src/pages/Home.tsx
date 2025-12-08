@@ -12,6 +12,7 @@ import { CardSkeleton, TestimonialSkeleton } from "@/components/PageSkeleton";
 import { SEO } from "@/components/SEO";
 import { Link } from "wouter";
 import { ImageModal } from "@/components/ImageModal";
+import { FeaturedVideoCarousel } from "@/components/FeaturedVideoCarousel";
 
 function ParallaxSection({ children, className = "", speed = 0.3 }: { children: React.ReactNode; className?: string; speed?: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -221,6 +222,46 @@ function FeaturedProjectsSection() {
       />
     </ParallaxBackground>
   );
+}
+
+interface FeaturedVideo {
+  id: string;
+  brandName: string;
+  description: string;
+  videoUrl: string;
+  thumbnailUrl?: string | null;
+  sortOrder?: number;
+}
+
+function FeaturedVideosSection() {
+  const [videos, setVideos] = useState<FeaturedVideo[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadVideos = useCallback(() => {
+    fetch("/api/featured-videos")
+      .then(res => res.ok ? res.json() : [])
+      .then(data => setVideos(data))
+      .catch(() => setVideos([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleDataUpdate = useCallback((entity: string) => {
+    if (entity === "featured_videos") {
+      loadVideos();
+    }
+  }, [loadVideos]);
+
+  useWebSocket(handleDataUpdate);
+
+  useEffect(() => {
+    loadVideos();
+  }, [loadVideos]);
+
+  if (!loading && videos.length === 0) {
+    return null;
+  }
+
+  return <FeaturedVideoCarousel videos={videos} loading={loading} />;
 }
 
 function TestimonialsSection({ testimonials, loading }: { testimonials: Testimonial[]; loading: boolean }) {
@@ -498,6 +539,8 @@ export default function Home() {
       </ParallaxBackground>
 
       <FeaturedProjectsSection />
+
+      <FeaturedVideosSection />
 
       <ClientLogoCarousel />
 

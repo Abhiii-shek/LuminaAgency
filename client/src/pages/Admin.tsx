@@ -374,6 +374,24 @@ export default function Admin() {
   // Edit client logo file upload
   const [editClientLogoFile, setEditClientLogoFile] = useState<File | null>(null);
   const [editClientLogoPreview, setEditClientLogoPreview] = useState<string | null>(null);
+  
+  // Featured Videos state
+  interface FeaturedVideo {
+    id: string;
+    brandName: string;
+    description: string;
+    videoUrl: string;
+    thumbnailUrl?: string | null;
+    sortOrder?: number;
+  }
+  const [featuredVideos, setFeaturedVideos] = useState<FeaturedVideo[]>([]);
+  const [featuredVideoForm, setFeaturedVideoForm] = useState({ brandName: "", description: "" });
+  const [featuredVideoFile, setFeaturedVideoFile] = useState<File | null>(null);
+  const [featuredVideoPreview, setFeaturedVideoPreview] = useState<string | null>(null);
+  const [featuredThumbnailFile, setFeaturedThumbnailFile] = useState<File | null>(null);
+  const [featuredThumbnailPreview, setFeaturedThumbnailPreview] = useState<string | null>(null);
+  const [editingFeaturedVideo, setEditingFeaturedVideo] = useState<string | null>(null);
+  const [editFeaturedVideoForm, setEditFeaturedVideoForm] = useState<Partial<FeaturedVideo>>({});
 
   // Site content editing
   const [editingContent, setEditingContent] = useState<Record<string, string>>({});
@@ -470,6 +488,7 @@ export default function Admin() {
       loadCategories(),
       loadPortfolio(),
       loadFeaturedItems(),
+      loadFeaturedVideos(),
       loadServices(),
       loadTestimonials(),
       loadClientLogos(),
@@ -577,6 +596,109 @@ export default function Admin() {
       if (response.ok) setSiteContent(await response.json());
     } catch (error) {
       console.error("Failed to load site content:", error);
+    }
+  };
+
+  const loadFeaturedVideos = async () => {
+    try {
+      const response = await fetch("/api/featured-videos");
+      if (response.ok) setFeaturedVideos(await response.json());
+    } catch (error) {
+      console.error("Failed to load featured videos:", error);
+    }
+  };
+
+  const handleAddFeaturedVideo = async () => {
+    if (!featuredVideoFile || !featuredVideoForm.brandName || !featuredVideoForm.description) return;
+    
+    setUploading(true);
+    setUploadProgress(0);
+    
+    try {
+      const videoUrl = await uploadWithProgress(featuredVideoFile);
+      if (!videoUrl) {
+        toast({ title: "Upload failed", variant: "destructive" });
+        return;
+      }
+      
+      let thumbnailUrl = null;
+      if (featuredThumbnailFile) {
+        thumbnailUrl = await uploadWithProgress(featuredThumbnailFile);
+      }
+      
+      const response = await fetch("/api/featured-videos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({
+          brandName: featuredVideoForm.brandName,
+          description: featuredVideoForm.description,
+          videoUrl,
+          thumbnailUrl,
+          sortOrder: featuredVideos.length
+        })
+      });
+      
+      if (response.ok) {
+        toast({ title: "Video added successfully" });
+        setFeaturedVideoForm({ brandName: "", description: "" });
+        setFeaturedVideoFile(null);
+        setFeaturedVideoPreview(null);
+        setFeaturedThumbnailFile(null);
+        setFeaturedThumbnailPreview(null);
+        loadFeaturedVideos();
+      } else {
+        toast({ title: "Failed to add video", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("Error adding video:", error);
+      toast({ title: "Error adding video", variant: "destructive" });
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleUpdateFeaturedVideo = async (id: string) => {
+    try {
+      const response = await fetch(`/api/featured-videos/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({
+          brandName: editFeaturedVideoForm.brandName,
+          description: editFeaturedVideoForm.description
+        })
+      });
+      
+      if (response.ok) {
+        toast({ title: "Video updated successfully" });
+        setEditingFeaturedVideo(null);
+        setEditFeaturedVideoForm({});
+        loadFeaturedVideos();
+      } else {
+        toast({ title: "Failed to update video", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("Error updating video:", error);
+      toast({ title: "Error updating video", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteFeaturedVideo = async (id: string) => {
+    try {
+      const response = await fetch(`/api/featured-videos/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
+      
+      if (response.ok) {
+        toast({ title: "Video deleted successfully" });
+        loadFeaturedVideos();
+      } else {
+        toast({ title: "Failed to delete video", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("Error deleting video:", error);
+      toast({ title: "Error deleting video", variant: "destructive" });
     }
   };
 
@@ -1743,6 +1865,9 @@ export default function Admin() {
               <TabsTrigger value="messages" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
                 <Mail className="w-4 h-4 mr-2" /> Messages ({messages.length})
               </TabsTrigger>
+              <TabsTrigger value="videos" className="data-[state=active]:bg-[#00D9FF] data-[state=active]:text-[#0A0E27]">
+                <Globe className="w-4 h-4 mr-2" /> Featured Videos
+              </TabsTrigger>
             </TabsList>
 
             {/* Site Content Tab */}
@@ -2801,6 +2926,155 @@ export default function Admin() {
                       ))}
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Featured Videos Tab */}
+            <TabsContent value="videos">
+              <Card className="bg-[#1a1f3a] border-[#2a2f4a]">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center justify-between">
+                    <span>Featured Videos</span>
+                    <span className="text-sm font-normal text-[#00D9FF]">({featuredVideos.length} total)</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="bg-[#0A0E27] p-6 rounded-lg">
+                    <h3 className="text-lg font-semibold text-[#00D9FF] mb-4">Add New Video</h3>
+                    <div className="grid gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Input
+                          placeholder="Brand Name"
+                          value={featuredVideoForm.brandName}
+                          onChange={(e) => setFeaturedVideoForm({ ...featuredVideoForm, brandName: e.target.value })}
+                          className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                          data-testid="input-video-brand"
+                        />
+                        <Input
+                          placeholder="Short Description"
+                          value={featuredVideoForm.description}
+                          onChange={(e) => setFeaturedVideoForm({ ...featuredVideoForm, description: e.target.value })}
+                          className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                          data-testid="input-video-description"
+                        />
+                      </div>
+                      <FileUploadBox
+                        currentUrl=""
+                        previewUrl={featuredVideoPreview}
+                        onFileSelect={(file) => {
+                          setFeaturedVideoFile(file);
+                          setFeaturedVideoPreview(URL.createObjectURL(file));
+                        }}
+                        onClear={() => {
+                          setFeaturedVideoFile(null);
+                          setFeaturedVideoPreview(null);
+                        }}
+                        allowVideo={true}
+                        testId="upload-featured-video"
+                      />
+                      <FileUploadBox
+                        currentUrl=""
+                        previewUrl={featuredThumbnailPreview}
+                        onFileSelect={(file) => {
+                          setFeaturedThumbnailFile(file);
+                          setFeaturedThumbnailPreview(URL.createObjectURL(file));
+                        }}
+                        onClear={() => {
+                          setFeaturedThumbnailFile(null);
+                          setFeaturedThumbnailPreview(null);
+                        }}
+                        allowVideo={false}
+                        testId="upload-featured-thumbnail"
+                        label="Upload Thumbnail (optional)"
+                      />
+                      <Button
+                        onClick={handleAddFeaturedVideo}
+                        disabled={loading || uploading || !featuredVideoForm.brandName || !featuredVideoForm.description || !featuredVideoFile}
+                        className="bg-[#00D9FF] hover:bg-[#00C4E6] text-[#0A0E27] font-medium"
+                        data-testid="button-add-video"
+                      >
+                        {uploading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Uploading... {uploadProgress}%
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Video
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold text-[#00D9FF] mb-4">Current Videos</h3>
+                    {featuredVideos.length === 0 ? (
+                      <p className="text-gray-400 text-center py-8">No featured videos yet. Add your first video above.</p>
+                    ) : (
+                      <div className="grid gap-4">
+                        {featuredVideos.map((video) => (
+                          <div key={video.id} className="bg-[#0A0E27] p-4 rounded-lg flex items-center gap-4" data-testid={`video-item-${video.id}`}>
+                            <div className="w-32 h-20 flex-shrink-0 rounded overflow-hidden bg-gray-800">
+                              <video src={video.videoUrl} className="w-full h-full object-cover" muted />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              {editingFeaturedVideo === video.id ? (
+                                <div className="space-y-2">
+                                  <Input
+                                    value={editFeaturedVideoForm.brandName || ""}
+                                    onChange={(e) => setEditFeaturedVideoForm({ ...editFeaturedVideoForm, brandName: e.target.value })}
+                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                    placeholder="Brand Name"
+                                  />
+                                  <Input
+                                    value={editFeaturedVideoForm.description || ""}
+                                    onChange={(e) => setEditFeaturedVideoForm({ ...editFeaturedVideoForm, description: e.target.value })}
+                                    className="bg-[#1a1f3a] border-[#2a2f4a] text-white"
+                                    placeholder="Description"
+                                  />
+                                  <div className="flex gap-2">
+                                    <Button onClick={() => handleUpdateFeaturedVideo(video.id)} size="sm" className="bg-green-600 hover:bg-green-700">
+                                      <Check className="w-4 h-4" />
+                                    </Button>
+                                    <Button onClick={() => { setEditingFeaturedVideo(null); setEditFeaturedVideoForm({}); }} size="sm" variant="outline">
+                                      <X className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <h4 className="font-medium text-white truncate">{video.brandName}</h4>
+                                  <p className="text-sm text-gray-400 truncate">{video.description}</p>
+                                </>
+                              )}
+                            </div>
+                            {editingFeaturedVideo !== video.id && (
+                              <div className="flex gap-2 flex-shrink-0">
+                                <Button
+                                  onClick={() => { setEditingFeaturedVideo(video.id); setEditFeaturedVideoForm(video); }}
+                                  size="sm"
+                                  variant="outline"
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  onClick={() => handleDeleteFeaturedVideo(video.id)}
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-red-500 border-red-500"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>

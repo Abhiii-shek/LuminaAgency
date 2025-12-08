@@ -9,7 +9,8 @@ import {
   type SiteContent, type InsertSiteContent,
   type ContactMessage, type InsertContactMessage,
   type FeaturedPortfolioItem,
-  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos, contactMessages, featuredPortfolioItems 
+  type FeaturedVideo, type InsertFeaturedVideo,
+  portfolioItems, users, websiteImages, siteContent, portfolioCategories, services, testimonials, clientLogos, contactMessages, featuredPortfolioItems, featuredVideos 
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql, asc, desc, isNull } from "drizzle-orm";
@@ -74,6 +75,13 @@ export interface IStorage {
   // Featured portfolio methods
   getFeaturedPortfolioItems(): Promise<(FeaturedPortfolioItem & { portfolioItem: PortfolioItem })[]>;
   setFeaturedPortfolioItems(items: { portfolioItemId: string; sortOrder: number }[]): Promise<void>;
+
+  // Featured videos methods
+  getFeaturedVideos(): Promise<FeaturedVideo[]>;
+  createFeaturedVideo(video: InsertFeaturedVideo): Promise<FeaturedVideo>;
+  updateFeaturedVideo(id: string, video: Partial<InsertFeaturedVideo>): Promise<FeaturedVideo | undefined>;
+  deleteFeaturedVideo(id: string): Promise<FeaturedVideo | undefined>;
+  reorderFeaturedVideos(items: { id: string; sortOrder: number }[]): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -363,6 +371,34 @@ export class DbStorage implements IStorage {
     await db.delete(featuredPortfolioItems);
     if (limitedItems.length > 0) {
       await db.insert(featuredPortfolioItems).values(limitedItems);
+    }
+  }
+
+  // Featured Videos
+  async getFeaturedVideos(): Promise<FeaturedVideo[]> {
+    return db.select().from(featuredVideos).orderBy(asc(featuredVideos.sortOrder));
+  }
+
+  async createFeaturedVideo(video: InsertFeaturedVideo): Promise<FeaturedVideo> {
+    const result = await db.insert(featuredVideos).values(video).returning();
+    return result[0];
+  }
+
+  async updateFeaturedVideo(id: string, video: Partial<InsertFeaturedVideo>): Promise<FeaturedVideo | undefined> {
+    const result = await db.update(featuredVideos).set(video).where(eq(featuredVideos.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteFeaturedVideo(id: string): Promise<FeaturedVideo | undefined> {
+    const result = await db.delete(featuredVideos).where(eq(featuredVideos.id, id)).returning();
+    return result[0];
+  }
+
+  async reorderFeaturedVideos(items: { id: string; sortOrder: number }[]): Promise<void> {
+    for (const item of items) {
+      await db.update(featuredVideos)
+        .set({ sortOrder: item.sortOrder })
+        .where(eq(featuredVideos.id, item.id));
     }
   }
 }

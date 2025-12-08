@@ -99,6 +99,16 @@ export const featuredPortfolioItems = pgTable("featured_portfolio_items", {
   createdAt: varchar("created_at").default(sql`now()`),
 });
 
+export const featuredVideos = pgTable("featured_videos", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandName: text("brand_name").notNull(),
+  description: text("description").notNull(),
+  videoUrl: text("video_url").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: varchar("created_at").default(sql`now()`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -147,6 +157,13 @@ export const insertFeaturedPortfolioItemSchema = createInsertSchema(featuredPort
   createdAt: true,
 });
 
+export const insertFeaturedVideoSchema = createInsertSchema(featuredVideos).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  thumbnailUrl: z.string().nullable().optional(),
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPortfolioCategory = z.infer<typeof insertPortfolioCategorySchema>;
@@ -167,3 +184,5 @@ export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
 export type ContactMessage = typeof contactMessages.$inferSelect;
 export type InsertFeaturedPortfolioItem = z.infer<typeof insertFeaturedPortfolioItemSchema>;
 export type FeaturedPortfolioItem = typeof featuredPortfolioItems.$inferSelect;
+export type InsertFeaturedVideo = z.infer<typeof insertFeaturedVideoSchema>;
+export type FeaturedVideo = typeof featuredVideos.$inferSelect;

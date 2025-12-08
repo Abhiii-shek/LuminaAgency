@@ -5,7 +5,7 @@ import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { storage } from "./storage";
-import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema, insertContactMessageSchema } from "@shared/schema";
+import { insertPortfolioSchema, insertPortfolioCategorySchema, insertServiceSchema, insertTestimonialSchema, insertClientLogoSchema, insertContactMessageSchema, insertFeaturedVideoSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -801,6 +801,95 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete contact message" });
+    }
+  });
+
+  // Featured Videos routes
+  app.get("/api/featured-videos", async (req, res) => {
+    try {
+      const videos = await storage.getFeaturedVideos();
+      res.json(videos);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch featured videos" });
+    }
+  });
+
+  app.post("/api/featured-videos", adminAuth, async (req, res) => {
+    try {
+      const data = insertFeaturedVideoSchema.parse(req.body);
+      const video = await storage.createFeaturedVideo(data);
+      wsManager.broadcastDataUpdate("featured_videos", "create", video);
+      res.status(201).json(video);
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ error: "Invalid video format", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create featured video" });
+      }
+    }
+  });
+
+  app.put("/api/featured-videos/:id", adminAuth, async (req, res) => {
+    try {
+      const data = insertFeaturedVideoSchema.partial().parse(req.body);
+      const video = await storage.updateFeaturedVideo(req.params.id, data);
+      if (!video) {
+        return res.status(404).json({ error: "Featured video not found" });
+      }
+      wsManager.broadcastDataUpdate("featured_videos", "update", video);
+      res.json(video);
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ error: "Invalid video format", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to update featured video" });
+      }
+    }
+  });
+
+  app.patch("/api/featured-videos/:id", adminAuth, async (req, res) => {
+    try {
+      const data = insertFeaturedVideoSchema.partial().parse(req.body);
+      const video = await storage.updateFeaturedVideo(req.params.id, data);
+      if (!video) {
+        return res.status(404).json({ error: "Featured video not found" });
+      }
+      wsManager.broadcastDataUpdate("featured_videos", "update", video);
+      res.json(video);
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        res.status(400).json({ error: "Invalid video format", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to update featured video" });
+      }
+    }
+  });
+
+  app.delete("/api/featured-videos/:id", adminAuth, async (req, res) => {
+    try {
+      const deleted = await storage.deleteFeaturedVideo(req.params.id);
+      if (deleted) {
+        await deleteUploadedFile(deleted.videoUrl);
+        await deleteUploadedFile(deleted.thumbnailUrl);
+      }
+      wsManager.broadcastDataUpdate("featured_videos", "delete", { id: req.params.id });
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete featured video" });
+    }
+  });
+
+  app.post("/api/featured-videos/reorder", adminAuth, async (req, res) => {
+    try {
+      const { items } = req.body;
+      if (!Array.isArray(items)) {
+        return res.status(400).json({ error: "Items must be an array" });
+      }
+      await storage.reorderFeaturedVideos(items);
+      wsManager.broadcastDataUpdate("featured_videos", "reorder", items);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reorder featured videos" });
     }
   });
 
