@@ -411,6 +411,18 @@ export default function Admin() {
     };
   };
 
+  // Fetch wrapper with credentials for session cookies
+  const authFetch = (url: string, options: RequestInit = {}) => {
+    return fetch(url, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        ...getAuthHeaders(),
+        ...(options.headers || {}),
+      },
+    });
+  };
+
   useEffect(() => {
     // Try localStorage first (more reliable on mobile), then sessionStorage as fallback
     const token = localStorage.getItem("lumina_admin_token") || sessionStorage.getItem("lumina_admin_token");
@@ -720,6 +732,7 @@ export default function Admin() {
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: 'include',
         body: JSON.stringify({ password })
       });
       
@@ -755,7 +768,15 @@ export default function Admin() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/logout", {
+        method: "POST",
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
     localStorage.removeItem("lumina_admin_token");
     sessionStorage.removeItem("lumina_admin_token");
     setAuthToken("");

@@ -117,19 +117,21 @@ const verifyToken = (token: string): JWTPayload | null => {
 };
 
 const adminAuth = (req: Request, res: Response, next: NextFunction) => {
+  if (req.session?.user?.role === "admin") {
+    return next();
+  }
+  
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Unauthorized" });
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.substring(7);
+    const decoded = verifyToken(token);
+    
+    if (decoded && decoded.role === "admin") {
+      return next();
+    }
   }
   
-  const token = authHeader.substring(7);
-  const decoded = verifyToken(token);
-  
-  if (!decoded || decoded.role !== "admin") {
-    return res.status(401).json({ error: "Invalid or expired token" });
-  }
-  
-  next();
+  return res.status(401).json({ error: "Unauthorized" });
 };
 
 // Configure multer for file uploads
@@ -173,27 +175,63 @@ export async function registerRoutes(
     }
     
     if (bcrypt.compareSync(password, ADMIN_PASSWORD_HASH)) {
-      const token = generateToken();
-      res.json({ success: true, token });
+      req.session.regenerate((err) => {
+        if (err) {
+          return res.status(500).json({ error: "Session error" });
+        }
+        req.session.user = { role: "admin", loginAt: Date.now() };
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            return res.status(500).json({ error: "Session save error" });
+          }
+          const token = generateToken();
+          res.json({ success: true, token });
+        });
+      });
     } else {
       res.status(401).json({ error: "Invalid password" });
     }
   });
   
+  app.post("/api/admin/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Logout failed" });
+      }
+      res.clearCookie("lumina.sid");
+      res.json({ success: true });
+    });
+  });
+  
   app.post("/api/admin/verify", (req, res) => {
+    if (req.session?.user?.role === "admin") {
+      return res.json({ valid: true });
+    }
+    
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ valid: false });
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.substring(7);
+      const decoded = verifyToken(token);
+      
+      if (decoded && decoded.role === "admin") {
+        req.session.user = { role: "admin", loginAt: Date.now() };
+        return res.json({ valid: true });
+      }
     }
     
-    const token = authHeader.substring(7);
-    const decoded = verifyToken(token);
-    
-    if (decoded && decoded.role === "admin") {
-      res.json({ valid: true });
-    } else {
-      res.status(401).json({ valid: false });
+    res.status(401).json({ valid: false });
+  });
+  
+  app.get("/api/session", (req, res) => {
+    if (!req.session.visitorId) {
+      req.session.visitorId = crypto.randomUUID();
+      req.session.createdAt = Date.now();
     }
+    res.json({
+      visitorId: req.session.visitorId,
+      isAdmin: req.session.user?.role === "admin",
+      createdAt: req.session.createdAt,
+    });
   });
 
   // Storage configuration status

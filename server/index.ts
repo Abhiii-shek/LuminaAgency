@@ -1,4 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
+import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { registerRoutes } from "./routes";
@@ -6,15 +8,51 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import path from "path";
 import { wsManager } from "./websocket";
+import crypto from "crypto";
 
 const app = express();
 const httpServer = createServer(app);
 
 app.set("trust proxy", 1);
 
+const PgSession = connectPgSimple(session);
+
+const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || crypto.randomBytes(64).toString("hex");
+const isProduction = process.env.NODE_ENV === "production";
+
+app.use(session({
+  store: new PgSession({
+    conString: process.env.DATABASE_URL,
+    tableName: "user_sessions",
+    createTableIfMissing: true,
+  }),
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  name: "lumina.sid",
+  cookie: {
+    secure: isProduction,
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 24 * 60 * 60 * 1000,
+  },
+  rolling: true,
+}));
+
 declare module "http" {
   interface IncomingMessage {
     rawBody: unknown;
+  }
+}
+
+declare module "express-session" {
+  interface SessionData {
+    user?: {
+      role: "admin" | "visitor";
+      loginAt?: number;
+    };
+    visitorId?: string;
+    createdAt?: number;
   }
 }
 
