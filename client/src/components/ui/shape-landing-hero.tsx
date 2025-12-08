@@ -96,7 +96,7 @@ function HeroGeometric({
       </div>
 
       {/* Content */}
-      <div className="relative mt-4 z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-4 sm:mt-0">
+      <div className="relative  z-10 container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 mt-2 sm:mt-0">
         <div className="max-w-5xl text-center sm:text-left">
           <motion.h1
             custom={0}
@@ -125,24 +125,26 @@ function HeroGeometric({
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6"
+            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-4 sm:gap-6 w-full"
           >
-            <Link href="/portfolio">
-              <button className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl">
-                View Our Work
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </button>
-            </Link>
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+              <Link href="/portfolio">
+                <button className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#110a29] hover:bg-[#1a1040] text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl">
+                  View Our Work
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </button>
+              </Link>
 
-            <Link href="/contact">
-              <button className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 backdrop-blur-sm border border-white/20">
-                Get In Touch
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </button>
-            </Link>
+              <Link href="/contact">
+                <button className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 sm:py-4 sm:px-8 rounded-full transition-all duration-300 backdrop-blur-sm border border-white/20">
+                  Get In Touch
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </button>
+              </Link>
+            </div>
 
-            {/* Spinning CTA */}
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 animate-spin-slow flex-shrink-0 mt-4 sm:mt-0">
+            {/* Spinning CTA - Hidden on mobile, visible on sm+ */}
+            <div className="hidden sm:flex relative w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 animate-spin-slow flex-shrink-0 ml-auto">
               <svg viewBox="0 0 100 100" className="w-full h-full">
                 <defs>
                   <path
