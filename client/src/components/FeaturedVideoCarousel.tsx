@@ -231,9 +231,6 @@ function FullWidthVideoCard({
             animate={{ y: isHovering ? -8 : 0 }}
             transition={{ duration: 0.3 }}
           >
-            <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-white/90 text-xs md:text-sm mb-3">
-              Featured Video
-            </span>
             <h3 className="text-white text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-2">
               {video.brandName}
             </h3>
@@ -360,9 +357,6 @@ function HeroVideoSlider({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-          <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-white/90 text-xs md:text-sm mb-3">
-            Featured Video
-          </span>
           <h3 className="text-white text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-semibold mb-2 md:mb-3">
             {currentVideo.brandName}
           </h3>
