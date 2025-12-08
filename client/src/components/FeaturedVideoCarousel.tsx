@@ -475,41 +475,6 @@ export function FeaturedVideoCarousel({ videos, loading }: FeaturedVideoCarousel
             videos={videos} 
             onPreview={setPreviewVideo}
           />
-
-          {videos.length > 1 && (
-            <div className="mt-8 md:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-              {videos.slice(1, 4).map((video, index) => (
-                <motion.div
-                  key={video.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className="relative overflow-hidden rounded-xl bg-gray-900 cursor-pointer group"
-                  style={{ aspectRatio: '16/9' }}
-                  onClick={() => setPreviewVideo(video)}
-                  data-testid={`video-thumb-${video.id}`}
-                >
-                  <img
-                    src={video.thumbnailUrl || video.videoUrl.replace(/\.[^/.]+$/, ".jpg")}
-                    alt={video.brandName}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-white/30 transition-colors">
-                      <Play className="w-5 h-5 md:w-6 md:h-6 text-white fill-white ml-0.5" />
-                    </div>
-                  </div>
-                  <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4">
-                    <h4 className="text-white text-sm md:text-base font-medium truncate">
-                      {video.brandName}
-                    </h4>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
