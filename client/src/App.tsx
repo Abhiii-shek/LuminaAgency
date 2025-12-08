@@ -12,6 +12,7 @@ import { SkipToContent } from "@/components/Accessibility";
 import { JsonLdOrganization } from "@/components/SEO";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { preloadAllRoutes } from "@/hooks/useRoutePreload";
+import { ScrollRestoration } from "@/components/ScrollRestoration";
 
 const Home = lazy(() => import("@/pages/Home"));
 const Services = lazy(() => import("@/pages/Services"));
@@ -58,6 +59,7 @@ function App() {
       <MotionConfig reducedMotion="never">
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
+            <ScrollRestoration />
             <SkipToContent />
             <LoadingBar />
             <JsonLdOrganization />

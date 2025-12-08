@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 
 interface ImageModalProps {
@@ -11,29 +11,59 @@ interface ImageModalProps {
 }
 
 export function ImageModal({ isOpen, image, title, onClose }: ImageModalProps) {
+  const scrollPositionRef = useRef(0);
+  const wasOpenRef = useRef(false);
+
+  const lockScroll = useCallback(() => {
+    scrollPositionRef.current = window.scrollY;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.width = "100%";
+    document.body.style.top = `-${scrollPositionRef.current}px`;
+  }, []);
+
+  const unlockScroll = useCallback(() => {
+    const savedPosition = scrollPositionRef.current;
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+    document.body.style.position = "";
+    document.body.style.width = "";
+    document.body.style.top = "";
+    requestAnimationFrame(() => {
+      window.scrollTo(0, savedPosition);
+    });
+  }, []);
+
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    if (isOpen) {
+
+    if (isOpen && !wasOpenRef.current) {
+      lockScroll();
       document.addEventListener("keydown", handleEscape);
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
-      document.body.style.position = "fixed";
-      document.body.style.width = "100%";
-      document.body.style.top = `-${window.scrollY}px`;
+      wasOpenRef.current = true;
     }
+
+    if (!isOpen && wasOpenRef.current) {
+      unlockScroll();
+      document.removeEventListener("keydown", handleEscape);
+      wasOpenRef.current = false;
+    }
+
     return () => {
       document.removeEventListener("keydown", handleEscape);
-      const scrollY = document.body.style.top;
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
-      document.body.style.position = "";
-      document.body.style.width = "";
-      document.body.style.top = "";
-      window.scrollTo(0, parseInt(scrollY || "0") * -1);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, lockScroll, unlockScroll]);
+
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current) {
+        unlockScroll();
+      }
+    };
+  }, [unlockScroll]);
 
   const modalContent = (
     <AnimatePresence>
