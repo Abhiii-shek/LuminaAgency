@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Calendar, User } from "lucide-react";
 import { useState } from "react";
+import { SEO } from "@/components/SEO";
 
 const blogPosts = [
   {
@@ -86,6 +87,7 @@ export default function Blog() {
 
   return (
     <Layout>
+      <SEO title="Blog" />
       {/* Hero Section */}
       <div className="relative py-24 border-b border-white/[0.08]">
         <div className="absolute inset-0 bg-[#030303]" />
